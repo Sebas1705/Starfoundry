@@ -90,6 +90,7 @@ public partial class Gallery : Node3D
             case "ship-skins": _focusPoint = new Vector3(88f, 2f, 40f); defDist = 160f; break;
             case "ship-row": _focusPoint = new Vector3(4f, 2f, 40f); defDist = 90f; break;
             case "ship-big": _focusPoint = new Vector3(8f, 4f, 24f); defDist = 90f; break;
+            case "span-demo": _focusPoint = new Vector3(20f, 2f, 12f); defDist = 60f; break;
             case "station-demo": _focusPoint = new Vector3(12f, 3f, 8f); defDist = 40f; break;
             case "ships": _focusPoint = new Vector3(-3.1f, 0.15f, -4.6f); defDist = 6f; break;
             case "workbench": _focusPoint = new Vector3(1.7f, 0.7f, 1.6f); defDist = 6.5f; break;
@@ -104,7 +105,7 @@ public partial class Gallery : Node3D
         if (Arg("--at") is { } at && at.Split(',') is { Length: 3 } p) _focusPoint = new Vector3(float.Parse(p[0], CultureInfo.InvariantCulture), float.Parse(p[1], CultureInfo.InvariantCulture), float.Parse(p[2], CultureInfo.InvariantCulture));
 
         BuildScene();
-        if (focus is "modules" or "ship-demo" or "station-demo" or "ship-starter" or "ship-row" or "ship-big" or "ship-nose" or "ship-tower" or "ship-skins") BuildModuleGallery(focus, (int)F("--variant", 0));
+        if (focus is "modules" or "ship-demo" or "station-demo" or "ship-starter" or "ship-row" or "ship-big" or "ship-nose" or "ship-tower" or "ship-skins" or "span-demo") BuildModuleGallery(focus, (int)F("--variant", 0));
         else if (focus == "deposits") BuildDepositGallery();
         else if (focus == "rocks") BuildRockSizeGallery();
         else if (focus == "materials") BuildMaterialGallery();
@@ -329,9 +330,9 @@ public partial class Gallery : Node3D
     /// <summary>--focus=modules: every module kind as a ship (front row) and as a station (back row); ship-demo and station-demo: small assembled structures.</summary>
     private void BuildModuleGallery(string focus, int variant)
     {
-        void Put(ModuleKind kind, bool ship, Vector3 at, string? label = null, int neighbours = 0)
+        void Put(ModuleKind kind, bool ship, Vector3 at, string? label = null, int neighbours = 0, int seams = 0)
         {
-            var m = ModuleModels.Build(kind, ship, variant, neighbours);
+            var m = ModuleModels.Build(kind, ship, variant, neighbours, seams);
             m.Position = at;
             AddChild(m);
             _auditModules.Add((kind, ship, at, neighbours, m));
@@ -407,6 +408,28 @@ public partial class Gallery : Node3D
             }
             ModuleKind? KindAt(int x, int y, int z) => parts.TryGetValue((x, y, z), out var kind) ? kind : null;
             foreach (var ((x, y, z), k) in parts) Put(k, true, new Vector3(x * 8f, y * 4f, z * 8f), null, ModuleModels.NeighbourMask(KindAt, x, y, z));
+        }
+        else if (focus == "span-demo")
+        {
+            // ADR 0051: a 2 x 2 workshop and a 3 x 3 cargo hall of a station beside a core, and a 2 x 2 cargo hall of a ship between a cockpit and an engine; the seams between the cells of a span carry no wall
+            var parts = new Dictionary<(int, int, int), (ModuleKind Kind, bool Ship)>();
+            var spans = new List<(int X, int Z, int Size, int Ox)>();
+            void Block(ModuleKind k, bool ship, int ox, int oz, int size) { for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) parts[(ox + x, 0, oz + z)] = (k, ship); spans.Add((ox, oz, size, ship ? 1 : 0)); }
+            parts[(-1, 0, 0)] = (ModuleKind.Core, false);
+            Block(ModuleKind.Workshop, false, 0, 0, 2);
+            parts[(2, 0, 0)] = (ModuleKind.Hull, false);
+            Block(ModuleKind.Cargo, false, 3, 0, 3);
+            parts[(8, 0, -1)] = (ModuleKind.Cockpit, true);
+            Block(ModuleKind.Cargo, true, 8, 0, 2);
+            parts[(8, 0, 2)] = (ModuleKind.Engine, true); parts[(9, 0, 2)] = (ModuleKind.Engine, true);
+            ModuleKind? KindAt(int x, int y, int z) => parts.TryGetValue((x, y, z), out var v) ? v.Kind : null;
+            int Seams(int x, int z) { foreach (var sp in spans) { if (x < sp.X || x >= sp.X + sp.Size || z < sp.Z || z >= sp.Z + sp.Size) continue; bool In(int a, int b) => a >= sp.X && a < sp.X + sp.Size && b >= sp.Z && b < sp.Z + sp.Size; return (In(x - 1, z) ? ModuleModels.Left : 0) | (In(x + 1, z) ? ModuleModels.Right : 0) | (In(x, z - 1) ? ModuleModels.Front : 0) | (In(x, z + 1) ? ModuleModels.Rear : 0); } return 0; }
+            foreach (var ((x, y, z), v) in parts)
+            {
+                int mask = ModuleModels.NeighbourMask(KindAt, x, y, z);
+                Put(v.Kind, v.Ship, new Vector3(x * 8f, y * 4f, z * 8f), null, v.Ship ? mask : mask & ~HullProfile.SkinMask, Seams(x, z));
+            }
+            foreach (var sp in spans) { var f = ModuleModels.SpanFrame(sp.Size, sp.Ox == 1); f.Position = new Vector3(sp.X * 8f, 0f, sp.Z * 8f); AddChild(f); }
         }
         else if (focus == "ship-demo")
         {

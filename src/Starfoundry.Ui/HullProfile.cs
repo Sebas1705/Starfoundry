@@ -8,9 +8,10 @@ public enum Fixture { None, Cockpit, Vessel, VesselMk2, Cargo, Engine, Hangar, D
 
 /// <summary>
 /// The shell of one module as the walking body sees it: whether it is a ship hull or a station box, the height of its roof, whether it
-/// carries a tapered nose or tail, and its neighbour mask (the <see cref="HullProfile"/> bits). Built by <see cref="HullProfile.ShellOf"/>.
+/// carries a tapered nose or tail, and its neighbour mask (the <see cref="HullProfile"/> bits). <c>Seams</c> are the lateral neighbour bits (Left, Right, Front, Rear)
+/// whose neighbour is a cell of the same large module (ADR 0051): no wall and no door frame stands there. Built by <see cref="HullProfile.ShellOf"/>.
 /// </summary>
-public readonly record struct HullShell(bool Ship, float RoofY, bool Nose, bool Tail, bool OpenRear, bool Kerb, int Mask, Fixture Fixture = Fixture.None, bool Pod = false);
+public readonly record struct HullShell(bool Ship, float RoofY, bool Nose, bool Tail, bool OpenRear, bool Kerb, int Mask, Fixture Fixture = Fixture.None, bool Pod = false, int Seams = 0);
 
 /// <summary>
 /// The single source of truth for the cross-section of a module shell. The model builder (<c>game/ModuleModels.cs</c>) draws its ship
@@ -379,7 +380,7 @@ public static class HullProfile
     };
 
     /// <summary>The shell of a module of <paramref name="kind"/> with the given neighbour mask.</summary>
-    public static HullShell ShellOf(ModuleKind kind, bool ship, int mask) => new(
+    public static HullShell ShellOf(ModuleKind kind, bool ship, int mask, int seams = 0) => new(
         ship, RoofOf(kind, ship),
         Nose: ship && kind == ModuleKind.Cockpit && (mask & Front) == 0 && Tapers(mask),
         Tail: ship && kind == ModuleKind.Engine && (mask & Rear) == 0 && Tapers(mask),
@@ -387,7 +388,8 @@ public static class HullProfile
         Kerb: kind == ModuleKind.Defence,
         Mask: mask,
         Fixture: FixtureOf(kind, ship),
-        Pod: ship && IsPod(kind));
+        Pod: ship && IsPod(kind),
+        Seams: seams & mask & (Left | Right | Front | Rear));
 
     // ---- the ship section ------------------------------------------------------------------------------------------------
 
@@ -560,6 +562,7 @@ public static class HullProfile
     {
         bool open = ((s.Mask & neighbour) != 0 && !(s.Ship && IsPodSide(s, neighbour))) || (!s.Ship && s.OpenRear && neighbour == Rear);
         if ((s.Mask & docked) != 0) return s.Ship ? new(ShipAirlockDepth, ShipAirlockHalf) : new(StationAirlockDepth, DoorHalf);
+        if (open && (s.Seams & neighbour) != 0) return new(0f, -1f); // the joined floor of a large module: no wall, no frame
         if (!s.Ship)
             return open ? new(far ? JointOwn : StationFace + StationWall, DoorHalf) : new(StationFace + StationWall, -1f);
         return open ? new(far ? JointOwn : JointNeighbour, DoorHalf) : new(0f, -1f);
