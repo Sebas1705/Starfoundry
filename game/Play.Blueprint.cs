@@ -162,6 +162,8 @@ public partial class Play
         Check("units: the decimal separator follows the language", Metric.Length(1500, cult) == (Loc.Lang == Language.Es ? "1,5 km" : "1.5 km"), Metric.Length(1500, cult));
         int cellWords = Loc.All.Count(p => System.Text.RegularExpressions.Regex.IsMatch(Loc.Lang == Language.Es ? p.Value.Es : p.Value.En, Loc.Lang == Language.Es ? @"\b\d+ celdas?\b|celdas/s" : @"\b\d+ cells?\b|cells/s"));
         Check("units: no text counts distances in cells", cellWords == 0, $"{cellWords} texts");
+        Check("marks: the rock marks are off by default and have a key", !GameSettings.Defaults().RockMarks && InputActions.Has("rockMarks"));
+        Check("marks: a rock readout is the gap to its surface", RockRange.Surface(100f, 33f, RockRange.ModuleHalfCells) == 63f && RockRange.Surface(10f, 33f) == 0f);
     }
 
     private void Check(string name, bool ok, string detail = "")

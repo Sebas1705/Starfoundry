@@ -13,7 +13,7 @@ public partial class MarkerLayer : Control
 {
     public readonly record struct Item(string Text, Color Color, MarkerPlacement Place, int Priority = 1, string Icon = "", string ShortText = "");
 
-    private const int FontSize = 13;
+    private const int FontSize = 12;
     private Item[] _items = Array.Empty<Item>();
 
     /// <summary>Labels stay left of this x (the build and research panels dock at the right and would hide them); 0 means the whole width.</summary>
@@ -38,7 +38,10 @@ public partial class MarkerLayer : Control
     }
 
     /// <summary>Distance (cells) beyond which a marker that is not top priority starts to fade, and where it bottoms out.</summary>
-    private const float FadeNear = 160f, FadeFar = 700f, FadeFloor = 0.4f;
+    private const float FadeNear = 90f, FadeFar = 450f, FadeFloor = 0.25f;
+
+    /// <summary>The quiet marks (priority 1) are drawn this much fainter than the ones that matter (threats, the dock, the next step).</summary>
+    private const float QuietAlpha = 0.7f;
     private const float LineHeight = FontSize + 5f;
 
     public override void _Draw()
@@ -55,7 +58,7 @@ public partial class MarkerLayer : Control
         {
             var p = item.Place;
             var at = new Vector2(p.X, p.Y);
-            float fade = item.Priority >= 3 ? 1f : 1f - (1f - FadeFloor) * Math.Clamp((p.Distance - FadeNear) / (FadeFar - FadeNear), 0f, 1f);
+            float fade = item.Priority >= 3 ? 1f : (1f - (1f - FadeFloor) * Math.Clamp((p.Distance - FadeNear) / (FadeFar - FadeNear), 0f, 1f)) * (item.Priority >= 2 ? 1f : QuietAlpha);
             var color = item.Color with { A = item.Color.A * fade };
             var sh = shadow with { A = shadow.A * fade };
             float w = font.GetStringSize(item.Text, HorizontalAlignment.Left, -1, FontSize).X;
@@ -75,8 +78,8 @@ public partial class MarkerLayer : Control
                 if (item.Icon.Length > 0) Chip(at, item.Icon, color, sh);
                 else
                 {
-                    DrawPolygon(Diamond(at, 8f), new[] { sh });
-                    DrawPolygon(Diamond(at, 6f), new[] { color });
+                    DrawPolygon(Diamond(at, 6f), new[] { sh });
+                    DrawPolygon(Diamond(at, 4.5f), new[] { color });
                 }
                 // The crosshair and the aim card beside it own the middle of the screen: a label that would land on them goes above
                 // its diamond, and when that is still in the way it is left out (the diamond stays).
@@ -91,10 +94,10 @@ public partial class MarkerLayer : Control
                 // Screen y grows down, the placement angle is counter-clockwise with up positive.
                 var d = new Vector2(MathF.Cos(p.AngleRadians), -MathF.Sin(p.AngleRadians));
                 var n = new Vector2(-d.Y, d.X);
-                DrawPolygon(new[] { at + d * 13f, at - d * 7f + n * 9f, at - d * 7f - n * 9f }, new[] { sh });
-                DrawPolygon(new[] { at + d * 10f, at - d * 5f + n * 6.5f, at - d * 5f - n * 6.5f }, new[] { color });
-                if (item.Icon.Length > 0) Chip(at - d * 24f, item.Icon, color, sh);
-                float chipPad = item.Icon.Length > 0 ? 24f : 0f; // the icon chip sits between the arrow and its label
+                DrawPolygon(new[] { at + d * 10f, at - d * 5f + n * 7f, at - d * 5f - n * 7f }, new[] { sh });
+                DrawPolygon(new[] { at + d * 8f, at - d * 4f + n * 5f, at - d * 4f - n * 5f }, new[] { color });
+                if (item.Icon.Length > 0) Chip(at - d * 19f, item.Icon, color, sh);
+                float chipPad = item.Icon.Length > 0 ? 19f : 0f; // the icon chip sits between the arrow and its label
                 // The label's box sits inward of the arrow (and of its chip), pushed back along the arrow's axis by its own half extent so
                 // that it never overlaps them whichever edge or corner the arrow is on.
                 float half = MathF.Abs(d.X) * (w / 2f + 3f) + MathF.Abs(d.Y) * (LineHeight / 2f);
@@ -126,9 +129,9 @@ public partial class MarkerLayer : Control
     /// <summary>The icon on a dark round chip with a ring in the mark's colour: readable over bright space.</summary>
     private void Chip(Vector2 at, string icon, Color color, Color shadow)
     {
-        DrawCircle(at, 14f, shadow with { A = shadow.A * 0.8f });
-        DrawArc(at, 13f, 0f, MathF.Tau, 28, color, 1.5f, true);
-        DrawTextureRect(Icons.Get(icon, 18), new Rect2(at - new Vector2(9f, 9f), new Vector2(18f, 18f)), false, color);
+        DrawCircle(at, 11f, shadow with { A = shadow.A * 0.7f });
+        DrawArc(at, 10f, 0f, MathF.Tau, 24, color, 1.2f, true);
+        DrawTextureRect(Icons.Get(icon, 14), new Rect2(at - new Vector2(7f, 7f), new Vector2(14f, 14f)), false, color);
     }
 
     private const float NearLabel = 60f;

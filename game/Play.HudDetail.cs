@@ -206,8 +206,7 @@ public partial class Play
                 int dep = Net.LaserFiring(Player) ? Net.MiningDeposit(Player) : _selectedDeposit;
                 if (Net.IsDeposit(dep) && Net.IsDepositRevealed(dep) && Net.DepositRemaining(dep) > 0)
                 {
-                    var q = Net.DepositPosition(dep);
-                    float dd = (View.FromCells(q.X, q.Y, q.Z) - ship).Length();
+                    float dd = RockGap(dep); // to the rock's surface from the hull, like every rock readout
                     string item = ItemName(Net.DepositItem(dep));
                     _tgtRow.Visible = true;
                     string text = Net.LaserFiring(Player) && Net.InMineRange(Player, dep)

@@ -214,7 +214,7 @@ public partial class Play
             if (Net.DepositRemaining(d) <= 0) continue;
             var q = Net.DepositPosition(d);
             var v = View.FromCells(q.X, q.Y, q.Z) - ship;
-            list.Add(new NavTarget(NavKind.Deposit, d, ItemName(Net.DepositItem(d)), v.Length(), NavFrame.TurnDegrees(V(v), shipCam),
+            list.Add(new NavTarget(NavKind.Deposit, d, ItemName(Net.DepositItem(d)), RockGap(d), NavFrame.TurnDegrees(V(v), shipCam),
                 Icons.ItemId(_content.Items[Net.DepositItem(d)].Id), d == _selectedDeposit, ShipLocal(v)));
         }
         if (Net.Scale is not null) // ADR 0053: the clusters within the nav range, known from the seed

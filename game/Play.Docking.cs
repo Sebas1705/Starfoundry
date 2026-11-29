@@ -98,7 +98,7 @@ public partial class Play
     }
 
     /// <summary>The marker over the port being guided to, only while it is close (see <see cref="DockGuideCells"/>).</summary>
-    private void DockMarker(Action<string, Color, Vector3, float> add)
+    private void DockMarker(MarkAdd add)
     {
         if (!_dockNear) return;
         var (_, station) = CandidatePorts(_dockCand);

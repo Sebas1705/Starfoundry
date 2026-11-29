@@ -50,7 +50,7 @@ public static partial class Loc
         ["hud.target.closing"] = ("se acerca {0} m/s", "closing {0} m/s"),
         ["hud.target.opening"] = ("se aleja {0} m/s", "opening {0} m/s"),
         ["hud.target.steady"] = ("a distancia constante", "steady range"),
-        ["hud.target.deposit"] = ("{0}: {1} · {2}", "{0}: {1} · {2}"),
+        ["hud.target.deposit"] = ("{0}: {1} · {2} de superficie", "{0}: {1} · {2} to surface"),
         ["hud.target.mining"] = ("minando {0}: quedan {1}", "mining {0}: {1} left"),
         ["hud.weapons.laser"] = ("Láser", "Laser"),
         ["hud.weapons.guns"] = ("Cañones", "Guns"),

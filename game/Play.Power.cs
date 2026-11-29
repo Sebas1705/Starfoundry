@@ -108,7 +108,7 @@ public partial class Play
     }
 
     /// <summary>While the guided step is making hydrogen: a marker on the nearest known ice deposit.</summary>
-    private void IceMarker(Action<string, Color, Vector3, float> add)
+    private void IceMarker(MarkAdd add)
     {
         if (_objectives.Current != Starfoundry.Ui.Objective.MakeFuel) return;
         int ice = _content.ItemIndex("core:ice");
@@ -125,6 +125,6 @@ public partial class Play
         }
         if (best < 0) return;
         var q = Net.DepositPosition(best);
-        add(L("mark.ice"), new Color(0.55f, 0.9f, 1f), View.FromCells(q.X, q.Y, q.Z), 6f);
+        add(L("mark.ice"), new Color(0.55f, 0.9f, 1f), View.FromCells(q.X, q.Y, q.Z), 6f, best);
     }
 }

@@ -139,15 +139,15 @@ public partial class Play
     }
 
     /// <summary>Markers: other assigned deposits, and during the guided step the nearest deposit in range of an unassigned bay.</summary>
-    private void DroneMarkers(Action<string, Color, Vector3, float> add)
+    private void DroneMarkers(MarkAdd add)
     {
         foreach (int id in _droneStructs)
         {
             int dep = Net.AssignedDeposit(id);
-            if (dep >= 0 && dep != _selectedDeposit && Net.IsDepositRevealed(dep))
+            if (RockMarksNow && dep >= 0 && dep != _selectedDeposit && Net.IsDepositRevealed(dep))
             {
                 var p = Net.DepositPosition(dep);
-                add($"{ItemName(Net.DepositItem(dep))} - {L("mark.drones")}", new Color(1f, 0.72f, 0.2f), View.FromCells(p.X, p.Y, p.Z), 6f);
+                add($"{ItemName(Net.DepositItem(dep))} - {L("mark.drones")}", new Color(1f, 0.72f, 0.2f), View.FromCells(p.X, p.Y, p.Z), 6f, dep);
             }
         }
         if (_objectives.Current != Starfoundry.Ui.Objective.Automate) return;
@@ -166,7 +166,7 @@ public partial class Play
             }
             if (best < 0) continue;
             var q = Net.DepositPosition(best);
-            add(L("mark.droneTarget"), new Color(1f, 0.72f, 0.2f), View.FromCells(q.X, q.Y, q.Z), 6f);
+            add(L("mark.droneTarget"), new Color(1f, 0.72f, 0.2f), View.FromCells(q.X, q.Y, q.Z), 6f, best);
             break;
         }
     }
