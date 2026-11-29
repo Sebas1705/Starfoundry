@@ -25,6 +25,14 @@ public struct SplitMix64
         ulong span = (ulong)((long)max - min + 1);
         return (int)(min + (long)(Next() % span));
     }
+
+    /// <summary>A uniform integer in [<paramref name="min"/>, <paramref name="max"/>] (both inclusive) for ranges that do not fit 32 bits (the system bubbles, ADR 0056).</summary>
+    public long NextLong(long min, long max)
+    {
+        if (max < min) throw new ArgumentOutOfRangeException(nameof(max));
+        ulong span = (ulong)(max - min) + 1UL;
+        return span == 0 ? (long)Next() : min + (long)(Next() % span);
+    }
 }
 
 /// <summary>A star system: an anchor position in cells, an archetype and lanes to other systems.</summary>
@@ -36,6 +44,11 @@ public sealed record StarSystem(int Id, string Name, long X, long Y, long Z, int
 /// A wreck holds <paramref name="LootCount"/> of item <paramref name="LootItem"/>. <paramref name="Seed"/> shapes the model.
 /// </summary>
 public sealed record GeneratedObstacle(int System, int Kind, long X, long Y, long Z, int Radius, int Seed, int Axis = 0, int Amplitude = 0, int Phase = 0, int LootItem = -1, int LootCount = 0);
+
+/// <summary>
+/// A planet of a system bubble (ADR 0056): a solid sphere the cruise governor keeps the ship off. Position and radius are in cells; <paramref name="Seed"/> shapes the model.
+/// </summary>
+public sealed record GeneratedPlanet(int System, long X, long Y, long Z, long Radius, int Seed);
 
 /// <summary>A deposit the generator created for a system; the world adds them in this order, so ids match indices.</summary>
 public sealed record GeneratedDeposit(int System, int Item, int Amount, long X, long Y, long Z, int Density = DepositRules.DefaultDensity);
@@ -57,12 +70,22 @@ public sealed class Galaxy
     /// <summary>True when this galaxy was made by the wide generator (ADR 0028).</summary>
     public bool Wide { get; }
 
+    /// <summary>The system bubbles of this galaxy (ADR 0056), or null for systems as flat working areas.</summary>
+    public BubbleRules? Bubbles { get; }
+
+    /// <summary>The planets of the system bubbles (empty without bubbles), in system order.</summary>
+    public IReadOnlyList<GeneratedPlanet> Planets { get; }
+
     private readonly int[][] _obstaclesBySystem;
+    private readonly int[][] _planetsBySystem;
+
+    /// <summary>Indices into <see cref="Planets"/> of the planets of a system.</summary>
+    public IReadOnlyList<int> PlanetsOf(int system) => (uint)system < (uint)_planetsBySystem.Length ? _planetsBySystem[system] : Array.Empty<int>();
 
     /// <summary>Indices into <see cref="Obstacles"/> of the obstacles of a system.</summary>
     public IReadOnlyList<int> ObstaclesOf(int system) => (uint)system < (uint)_obstaclesBySystem.Length ? _obstaclesBySystem[system] : Array.Empty<int>();
 
-    private Galaxy(ulong seed, GalaxyRules rules, StarSystem[] systems, GeneratedDeposit[] deposits, GeneratedObstacle[]? obstacles = null, bool wide = false)
+    private Galaxy(ulong seed, GalaxyRules rules, StarSystem[] systems, GeneratedDeposit[] deposits, GeneratedObstacle[]? obstacles = null, bool wide = false, BubbleRules? bubbles = null, GeneratedPlanet[]? planets = null)
     {
         Seed = seed;
         Rules = rules;
@@ -70,6 +93,9 @@ public sealed class Galaxy
         Deposits = deposits;
         Obstacles = obstacles ?? Array.Empty<GeneratedObstacle>();
         Wide = wide;
+        Bubbles = bubbles;
+        Planets = planets ?? Array.Empty<GeneratedPlanet>();
+        _planetsBySystem = Enumerable.Range(0, systems.Length).Select(sys => Enumerable.Range(0, Planets.Count).Where(i => Planets[i].System == sys).ToArray()).ToArray();
         _obstaclesBySystem = Enumerable.Range(0, systems.Length).Select(s => Enumerable.Range(0, Obstacles.Count).Where(i => Obstacles[i].System == s).ToArray()).ToArray();
     }
 
@@ -79,6 +105,18 @@ public sealed class Galaxy
     /// <summary>The system whose anchor is nearest to the position (units), if within the system radius; otherwise -1.</summary>
     public int SystemAt(long xUnits, long yUnits, long zUnits)
     {
+        if (Bubbles is { } b)
+        {
+            // A bubble is 1.5 Gm wide: the squares are in 128 bits.
+            Int128 cu = Units.CellUnits, br = (Int128)b.RadiusCells * cu, bbest = br * br + 1;
+            int bfound = -1;
+            foreach (var s in Systems)
+            {
+                Int128 dx = s.X * cu - xUnits, dy = s.Y * cu - yUnits, dz = s.Z * cu - zUnits, d = dx * dx + dy * dy + dz * dz;
+                if (d < bbest) { bbest = d; bfound = s.Id; }
+            }
+            return bfound;
+        }
         long radius = (long)Rules.SystemRadiusCells * Units.CellUnits;
         long best = radius * radius + 1;
         int found = -1;
@@ -98,13 +136,14 @@ public sealed class Galaxy
     private static readonly string[] Ends = { "ron", "tis", "dax", "lume", "vara", "phex", "nor", "sia", "kai", "reth" };
 
     /// <summary>Generates the galaxy for a seed. Pure and deterministic: the same content and seed give the same galaxy everywhere. <paramref name="resourceDensityPercent"/> above 100 adds extra deposits (ADR 0036) after the base ones. <paramref name="legacyScale"/> keeps the old system spacing for content with a world scale (ADR 0053).</summary>
-    public static Galaxy Generate(ContentDb content, ulong seed, bool legacy = false, int resourceDensityPercent = 100, bool legacyScale = false)
+    public static Galaxy Generate(ContentDb content, ulong seed, bool legacy = false, int resourceDensityPercent = 100, bool legacyScale = false, BubbleRules? bubbles = null)
     {
         var rules = content.Galaxy ?? throw new InvalidOperationException("The content defines no galaxy.");
         // The wide generator (ADR 0028) runs only for content that defines a 'world' section and worlds that are not legacy
         // (WorldRules.LegacyGalaxy, set for logs older than version 10); everything else generates as it always did.
         var wide = legacy ? null : content.World;
         if (wide is not null) rules = rules with { SpacingCells = !legacyScale && wide.Scale is { } scale ? scale.SpacingCells : wide.SpacingCells, SystemRadiusCells = wide.SystemRadiusCells }; // the world scale puts the systems about 100 km apart (ADR 0053)
+        if (wide is null) bubbles = null; // only the wide galaxy has bubbles
         var rng = new SplitMix64(seed ^ 0xA5A5_5A5A_1234_8765UL);
         int n = rules.SystemCount;
 
@@ -122,16 +161,22 @@ public sealed class Galaxy
         });
 
         int jitter = rules.SpacingCells / 4;
-        var pos = new (int X, int Y, int Z)[n];
+        var pos = new (long X, long Y, long Z)[n];
         pos[0] = (0, 0, 0);
         for (int i = 1; i < n; i++)
         {
             var (gx, gz) = cells[i - 1];
-            pos[i] = (gx * rules.SpacingCells + rng.Next(-jitter, jitter), rng.Next(-100, 100), gz * rules.SpacingCells + rng.Next(-jitter, jitter));
+            if (bubbles is { } bs)
+            {
+                // Bubbles (ADR 0056): the systems are gigametres apart, a little flatter than they are wide.
+                long bj = bs.SpacingCells / 4, bv = bs.SpacingCells / 16;
+                pos[i] = (gx * bs.SpacingCells + rng.NextLong(-bj, bj), rng.NextLong(-bv, bv), gz * bs.SpacingCells + rng.NextLong(-bj, bj));
+            }
+            else pos[i] = (gx * (long)rules.SpacingCells + rng.Next(-jitter, jitter), rng.Next(-100, 100), gz * (long)rules.SpacingCells + rng.Next(-jitter, jitter));
         }
 
         // Lanes: a minimum spanning tree (always connected), then nearest neighbours up to the wanted degree.
-        var edges = new List<(long D, int A, int B)>();
+        var edges = new List<(Int128 D, int A, int B)>();
         for (int a = 0; a < n; a++)
             for (int b = a + 1; b < n; b++)
                 edges.Add((DistSq(pos[a], pos[b]), a, b));
@@ -249,13 +294,53 @@ public sealed class Galaxy
         // ADR 0036: a resource density above 100 appends extra deposits after all the base ones (the base galaxy does not move).
         if (wide is not null && resourceDensityPercent > 100) ResourceGenerator.AddExtras(content, wide, seed, systems, archetype, depth, obstacles, deposits, resourceDensityPercent);
 
-        return new Galaxy(seed, rules, systems, deposits.ToArray(), obstacles.ToArray(), wide is not null);
+        var planets = bubbles is { } pb ? GeneratePlanets(pb, seed, systems) : null;
+        return new Galaxy(seed, rules, systems, deposits.ToArray(), obstacles.ToArray(), wide is not null, bubbles, planets);
     }
 
-    private static long DistSq((long X, long Y, long Z) a, (long X, long Y, long Z) b)
+    /// <summary>The planets of every system (ADR 0056), from a generator of their own so the deposits and obstacles of a galaxy do not depend on them.</summary>
+    private static GeneratedPlanet[] GeneratePlanets(BubbleRules b, ulong seed, StarSystem[] systems)
     {
-        long dx = a.X - b.X, dy = a.Y - b.Y, dz = a.Z - b.Z;
-        return IntMath.Dist2(dx, dy, dz);
+        var p = b.Planets;
+        var list = new List<GeneratedPlanet>();
+        for (int i = 0; i < systems.Length; i++)
+        {
+            var rng = new SplitMix64(seed ^ 0x504C_414E_4554_5331UL ^ ((ulong)i * 0x9E37_79B9_7F4A_7C15UL));
+            int roll = rng.Next(0, p.CountWeights.Sum() - 1), count = 0;
+            for (; count < 3; count++)
+            {
+                if (roll < p.CountWeights[count]) break;
+                roll -= p.CountWeights[count];
+            }
+            var mine = new List<GeneratedPlanet>();
+            for (int k = 0; k < count; k++)
+            {
+                for (int attempt = 0; attempt < 40; attempt++)
+                {
+                    long d = rng.NextLong(p.DistanceMinCells, p.DistanceMaxCells), r = rng.NextLong(p.RadiusMinCells, p.RadiusMaxCells);
+                    long ox = rng.NextLong(-d, d), oz = IntMath.ISqrt(d * d - ox * ox) * (rng.Next(0, 1) == 0 ? -1 : 1), oy = rng.NextLong(-d / 4, d / 4);
+                    int shape = (int)(rng.Next() & 0x7FFF_FFFF);
+                    long x = systems[i].X + ox, y = systems[i].Y + oy, z = systems[i].Z + oz;
+                    bool free = true;
+                    foreach (var o in mine)
+                    {
+                        Int128 dx = x - o.X, dy = y - o.Y, dz = z - o.Z, clear = (Int128)r + o.Radius + p.GapCells;
+                        if (dx * dx + dy * dy + dz * dz < clear * clear) { free = false; break; }
+                    }
+                    if (!free) continue;
+                    mine.Add(new GeneratedPlanet(i, x, y, z, r, shape));
+                    break;
+                }
+            }
+            list.AddRange(mine);
+        }
+        return list.ToArray();
+    }
+
+    private static Int128 DistSq((long X, long Y, long Z) a, (long X, long Y, long Z) b)
+    {
+        Int128 dx = a.X - b.X, dy = a.Y - b.Y, dz = a.Z - b.Z;
+        return dx * dx + dy * dy + dz * dz;
     }
 
     /// <summary>Integer square root (floor).</summary>

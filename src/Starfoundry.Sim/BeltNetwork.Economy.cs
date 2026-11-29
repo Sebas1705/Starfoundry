@@ -370,7 +370,7 @@ public sealed partial class BeltNetwork
         if ((uint)item >= (uint)content.Items.Count) throw new ArgumentOutOfRangeException(nameof(item));
         if (amount < 1) throw new ArgumentOutOfRangeException(nameof(amount));
         if (density < DepositRules.MinDensity || density > DepositRules.MaxDensity) throw new ArgumentOutOfRangeException(nameof(density));
-        long maxCoord = Math.Max(SimWorld.MaxCoord, content.World?.Field?.WorldLimitCells ?? 0); // a wide world places its systems far beyond the finite cube (ADR 0053)
+        long maxCoord = Math.Max(SimWorld.MaxCoord, Math.Max(content.World?.Field?.WorldLimitCells ?? 0, content.World?.Scale?.Bubbles?.WorldLimitCells ?? 0)); // a wide world places its systems far beyond the finite cube (ADR 0053)
         if (Math.Abs(x) > maxCoord || Math.Abs(y) > maxCoord || Math.Abs(z) > maxCoord)
             throw new ArgumentOutOfRangeException(nameof(x), "The deposit is outside the world.");
         int id = _deposits.Count;

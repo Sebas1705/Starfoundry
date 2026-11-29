@@ -82,6 +82,8 @@ The 66 percent of empty sectors of ADR 0046 and the cluster spacing mean that an
 - **Edge of a bubble**: the outward velocity is cancelled at 1.5 Gm and the HUD says "Heliopause: use the jump drive".
 - **The bots never use it**: they stay in their systems' working areas (320 m) and jump between systems. Nothing in their path changes.
 
+> **Status (2026-11-29):** the simulation side of sections 2, 4, 5 and 7 is built in [ADR 0056](../../adr/0056-system-bubbles-wide-wire-and-128-bit-safe-geometry.md): the `world.scale.bubbles` block, 8 Gm spacing with `long` positions, planets, the system regime of the governor (cruise 10 Mm/s, 70 percent braking curve ending at the field cruise speed around zones and at rest at the heliopause), the wide sector key and the `LegacySystemBubbles` flag. The client work of section 6 and the HUD, map and planet drawing are still to do.
+
 ## 5. Integer range (the sim is integer, ADR 0002)
 
 *Measured:* positions of the ship, enemies, pickups, projectiles are `int` in units of 1/240 m (`BeltNetwork.Player.X/Y/Z`, `Feel.cs` projectiles and pickups), deposits and system anchors are `int` cells (`Deposit.X/Y/Z`, `StarSystem`), structure origins are already `long`; `SimWorld.MaxCoord = 10,000` is the *station grid* and is untouched.
@@ -129,6 +131,7 @@ So the world **must** be viewed relative to a moving origin. Design (built in st
 
 ## 8. Balance, bots and replays
 
+- **Measured (ADR 0056):** with and without `--legacy-bubbles` the minutes are identical on all nine runs (Relaxed 46:19, 46:43, 45:48; Normal 48:15, 49:17, 48:45; Hard 51:41, 55:35, 51:50).
 - **The bots do not change.** They never leave the 320 m working area of their systems, never mine rocks and never cruise. `CurrentSystem` uses the bubble radius in the new scale (larger than the working area), which is true wherever the bots are. The bands stay (Relaxed 44 to 50, Normal 48 to 53, Hard 51 to 56 minutes on seeds 20261121, 20261120 and 777); stage 2 measures them with and without the flag and expects the same minute, as ADR 0046 did.
 - **Legacy**: `LegacyWorldScale` on reproduces today's content values, today's generator and the 320 m system radius; logs of versions 5 to 29 read with it on. A test records a flight, rewrites the header to each of 26 to 29 and compares the checksum (the idiom of ADR 0046); the golden checksums of the existing replay tests must not change.
 - **Content hash**: the `world.scale` block joins the hash only when present, so legacy content hashes do not move.

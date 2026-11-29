@@ -252,25 +252,38 @@ public sealed partial class BeltNetwork
         bool pushing = false;
         if (p.Cruise) CruiseTarget(p, s, full, ref tx, ref ty, ref tz, out pushing); // ADR 0053: the cruise drive sets the target speed, the governor limits it
 
-        long dx = tx - p.VelX, dy = ty - p.VelY, dz = tz - p.VelZ;
-        long d2 = IntMath.Dist2(dx, dy, dz);
+        // The squares are in 128 bits: the system cruise of ADR 0056 is 8e10 thousandths of a unit per tick, whose square does not fit 64. Below that the values are the 64-bit ones.
+        Int128 dx = tx - p.VelX, dy = ty - p.VelY, dz = tz - p.VelZ;
+        Int128 d2 = dx * dx + dy * dy + dz * dz;
         if (d2 != 0)
         {
-            long v2 = (long)p.VelX * p.VelX + (long)p.VelY * p.VelY + (long)p.VelZ * p.VelZ;
-            long t2 = tx * tx + ty * ty + tz * tz, dot = tx * p.VelX + ty * p.VelY + tz * p.VelZ;
+            Int128 v2 = (Int128)p.VelX * p.VelX + (Int128)p.VelY * p.VelY + (Int128)p.VelZ * p.VelZ;
+            Int128 t2 = (Int128)tx * tx + (Int128)ty * ty + (Int128)tz * tz, dot = (Int128)tx * p.VelX + (Int128)ty * p.VelY + (Int128)tz * p.VelZ;
             bool braking = t2 < v2 || dot < 0;
             long rate = braking ? BrakeRate(s, percent) : AccelRate(s, percent);
-            if (braking && v2 > full * full) rate = Math.Max(rate, IntMath.ISqrt(v2) / (2L * WorldGen!.BrakeTicks)); // over the engine speed (a boost that ended, a cloud): shed it faster
+            bool over = v2 > (Int128)full * full;
+            if (braking && over) rate = Math.Max(rate, IntMath.ISqrt(v2) / (2L * WorldGen!.BrakeTicks)); // over the engine speed (a boost that ended, a cloud): shed it faster
             if (_scale is { } sc)
             {
-                if (pushing && !braking) rate = Math.Max(rate, sc.Cruise.AccelMilli); // the spin-up of the cruise drive
-                if (braking && v2 > full * full) rate = Math.Max(rate, sc.Cruise.BrakeMilli); // the braking of the drive: from cruise speed to rest in a few seconds
+                var b = _bubbles;
+                bool system = b is not null && (p.Cruise || over) && IsSystemRegime(p);
+                if (pushing && !braking)
+                {
+                    if (system)
+                    {
+                        // the system drive spools up: the speed doubles every few ticks until the acceleration limit
+                        long spool = (long)((Int128)IntMath.ISqrt(v2) * 693 / (1000L * b!.SpoolDoublingTicks));
+                        rate = Math.Max(rate, Math.Min(b.AccelMilli, spool));
+                    }
+                    else rate = Math.Max(rate, sc.Cruise.AccelMilli); // the spin-up of the cruise drive
+                }
+                if (braking && over) rate = Math.Max(rate, system ? b!.BrakeMilli : sc.Cruise.BrakeMilli); // the braking of the drive: from cruise speed to rest in a few seconds
             }
-            if (d2 <= rate * rate) { p.VelX = tx; p.VelY = ty; p.VelZ = tz; }
+            if (d2 <= (Int128)rate * rate) { p.VelX = tx; p.VelY = ty; p.VelZ = tz; }
             else
             {
                 long len = IntMath.ISqrt(d2);
-                p.VelX += dx * rate / len; p.VelY += dy * rate / len; p.VelZ += dz * rate / len;
+                p.VelX += (long)(dx * rate / len); p.VelY += (long)(dy * rate / len); p.VelZ += (long)(dz * rate / len);
             }
         }
 
@@ -287,6 +300,7 @@ public sealed partial class BeltNetwork
         if (cx != nx) { p.VelX = 0; p.VelRemX = 0; }
         if (cy != ny) { p.VelY = 0; p.VelRemY = 0; }
         if (cz != nz) { p.VelZ = 0; p.VelRemZ = 0; }
+        if (_bubbles is not null && (ClampToBubble(p, p.X, p.Y, p.Z, ref cx, ref cy, ref cz) | ClampToPlanets(ref cx, ref cy, ref cz))) p.ClearMotion(); // the heliopause and the planets are walls: a ship that reaches one stops
         s.OriginX += cx - p.X; s.OriginY += cy - p.Y; s.OriginZ += cz - p.Z;
         p.X = cx; p.Y = cy; p.Z = cz;
     }

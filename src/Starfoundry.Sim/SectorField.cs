@@ -20,9 +20,24 @@ public static class SectorField
     public static long Key(int cx, int cy, int cz) =>
         ((long)(cx + Bias) << (2 * BitsPerAxis)) | ((long)(cy + Bias) << BitsPerAxis) | (long)(cz + Bias);
 
+    private const int WideBitsXZ = 23, WideBitsY = 17;
+    private const int WideBiasXZ = 1 << (WideBitsXZ - 1), WideBiasY = 1 << (WideBitsY - 1);
+
+    /// <summary>
+    /// The wide key of a sector (ADR 0056): 23 bits for each horizontal axis (about four million sectors either way: 40 Gm of 10 km sectors) and 17 for the vertical one, with the top bit set so it can never equal a
+    /// legacy key. Worlds with system bubbles use it; <see cref="Unkey"/> reads both.
+    /// </summary>
+    public static long WideKey(int cx, int cy, int cz) =>
+        long.MinValue | ((long)(cx + WideBiasXZ) << (WideBitsXZ + WideBitsY)) | ((long)(cy + WideBiasY) << WideBitsXZ) | (long)(cz + WideBiasXZ);
+
     /// <summary>The coordinates of a sector key.</summary>
     public static (int X, int Y, int Z) Unkey(long key)
     {
+        if (key < 0)
+        {
+            const long maskXZ = (1L << WideBitsXZ) - 1, maskY = (1L << WideBitsY) - 1;
+            return ((int)((key >> (WideBitsXZ + WideBitsY)) & maskXZ) - WideBiasXZ, (int)((key >> WideBitsXZ) & maskY) - WideBiasY, (int)(key & maskXZ) - WideBiasXZ);
+        }
         const long mask = (1L << BitsPerAxis) - 1;
         return ((int)((key >> (2 * BitsPerAxis)) & mask) - Bias, (int)((key >> BitsPerAxis) & mask) - Bias, (int)(key & mask) - Bias);
     }

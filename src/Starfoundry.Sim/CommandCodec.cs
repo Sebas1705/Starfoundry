@@ -15,7 +15,7 @@ public static class CommandCodec
         TagStartMining = 16, TagStopMining = 17, TagSetShipRecipe = 18, TagSetResearch = 19,
         TagLinkDeposit = 20, TagUnlinkDeposit = 21, TagSetMovement = 22, TagScan = 23, TagJump = 24, TagSetWeapons = 25, TagRepair = 26, TagSetThrust = 27, TagPlaceModule = 28, TagRemoveModule = 29,
         TagPlaceMachineIn = 30, TagPlaceSegmentIn = 31, TagPlaceModuleIn = 32, TagRemoveModuleIn = 33, TagFoundStation = 34, TagAssignDrones = 35, TagDumpItems = 36, TagFireLaser = 37, TagSetBoost = 38, TagDockAt = 39, TagUndock = 40, TagTransferItems = 41, TagSetAttitude = 42, TagDesignerApply = 46, TagSetAim = 59,
-        TagMoveItems = 56, TagSetFeedSource = 57, TagSortInventory = 58, TagDropItems = 60, TagPickUp = 61, TagQueueBench = 63, TagClearBench = 64, TagApplyBlueprint = 65, TagApplyBlueprintInterior = 66, TagDesignerApplyPieces = 67, TagApplyBlueprintPieces = 68, TagApplyBlueprintPiecesInterior = 69, TagApplyBlueprintExt = 70, TagApplyBlueprintSpans = 71, TagDesignerApplySpans = 72, TagSetCruise = 73, TagDropItemsWide = 74, TagPickUpWide = 75;
+        TagMoveItems = 56, TagSetFeedSource = 57, TagSortInventory = 58, TagDropItems = 60, TagPickUp = 61, TagQueueBench = 63, TagClearBench = 64, TagApplyBlueprint = 65, TagApplyBlueprintInterior = 66, TagDesignerApplyPieces = 67, TagApplyBlueprintPieces = 68, TagApplyBlueprintPiecesInterior = 69, TagApplyBlueprintExt = 70, TagApplyBlueprintSpans = 71, TagDesignerApplySpans = 72, TagSetCruise = 73, TagDropItemsWide = 74, TagPickUpWide = 75, TagFoundStationWide = 76;
 
     private static readonly byte[] Magic = Encoding.ASCII.GetBytes("SFCL");
 
@@ -34,7 +34,7 @@ public static class CommandCodec
     /// Version 17 added the SetAim command (tag 59) and ADR 0036: free fire with projectiles and recoil, hold overflow, regrowing deposits and the resource density rule. Logs of versions 5 to 16 read with <see cref="WorldRules.LegacyFeel"/> and <see cref="WorldRules.LegacyResources"/> on, so they replay as recorded; the reader refuses SetAim in them.
     /// Version 19 added dropping items and picking them up by hand (ADR 0038): the DropItems and PickUp commands (tags 60 and 61). The reader refuses them in logs of versions 5 to 18; the world rules do not change.
     /// Version 23 added the antenna variants (short and long range sensors, the comms antenna) and the heavy cannon (ADR 0042): scanner and navigation reach from fitted antennas, stacking with diminishing returns, and a slow heavy gun volley. It adds no command. Logs of versions 5 to 22 read with <see cref="WorldRules.LegacyArms"/> on, so they replay as recorded. (Version 22 belongs to the dock module.)
-    /// Version 32 added the system bubbles (ADR 0056): systems of 1.5 Gm, 8 Gm apart, with planets, structures and planets as zones of the cruise governor and a system cruise. The DropItems and PickUp commands carry a position in 64 bits when it does not fit 32 (tags 74 and 75, refused in older logs). Logs of versions 5 to 31 read with <see cref="WorldRules.LegacySystemBubbles"/> on, so they replay as recorded.
+    /// Version 32 added the system bubbles (ADR 0056): systems of 1.5 Gm, 8 Gm apart, with planets, structures and planets as zones of the cruise governor and a system cruise. The DropItems, PickUp and FoundStation commands carry a position in 64 bits when it does not fit 32 (tags 74, 75 and 76, refused in older logs). Logs of versions 5 to 31 read with <see cref="WorldRules.LegacySystemBubbles"/> on, so they replay as recorded.
     /// Version 31 added the rock scale (ADR 0054): rocks from tens of metres to 1.6 km, sectors of 10 km, clusters 6 to 14 km across, a scan of 40 km. It adds no command. Logs of versions 5 to 30 read with <see cref="WorldRules.LegacyRockScale"/> on, so they replay as recorded.
     /// Version 30 added the world scale slice (ADR 0053): systems and rock clusters far apart, the ore farther out, a bounded field, and the cruise drive: the SetCruise command (tag 73). Logs of versions 5 to 29 read with <see cref="WorldRules.LegacyWorldScale"/> on, so they replay as recorded; the reader refuses tag 73 in them.
     /// Version 29 added large modules (ADR 0051): a design or blueprint may carry spans, squares of 2 or 3 module cells of one kind with a joined floor, written with tags 71 (the blueprint: a flags byte for the interior, the collars and the machine turns, then the parts) and 72 (the ship design). Logs of versions 5 to 28 read with <see cref="WorldRules.LegacyLargeModules"/> on, so they replay as recorded; the reader refuses tags 71 and 72 in them.
@@ -340,7 +340,8 @@ public static class CommandCodec
                 w.Write(TagRemoveModuleIn); w.Write(rmo.Structure); w.Write(rmo.Mx); w.Write(rmo.My); w.Write(rmo.Mz);
                 break;
             case FoundStation fs:
-                w.Write(TagFoundStation); w.Write(fs.Wx); w.Write(fs.Wy); w.Write(fs.Wz);
+                if (FitsInt(fs.Wx) && FitsInt(fs.Wy) && FitsInt(fs.Wz)) { w.Write(TagFoundStation); w.Write((int)fs.Wx); w.Write((int)fs.Wy); w.Write((int)fs.Wz); }
+                else { w.Write(TagFoundStationWide); w.Write(fs.Wx); w.Write(fs.Wy); w.Write(fs.Wz); } // a cell past 32 bits (a system bubble sits up to 4e10 cells from the origin)
                 break;
             case AssignDrones ad:
                 w.Write(TagAssignDrones); w.Write(ad.Structure); w.Write(ad.Deposit);
@@ -503,6 +504,7 @@ public static class CommandCodec
             case TagPlaceModuleIn: return new PlaceModuleIn(r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), (ModuleKind)r.ReadByte());
             case TagRemoveModuleIn: return new RemoveModuleIn(r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32());
             case TagFoundStation: return new FoundStation(r.ReadInt32(), r.ReadInt32(), r.ReadInt32());
+            case TagFoundStationWide: return new FoundStation(r.ReadInt64(), r.ReadInt64(), r.ReadInt64());
             case TagAssignDrones: return new AssignDrones(r.ReadInt32(), r.ReadInt32());
             case TagDumpItems: return new DumpItems(r.ReadInt32(), r.ReadInt32());
             case TagFireLaser: return new FireLaser(r.ReadBoolean());
@@ -794,7 +796,7 @@ public static class CommandCodec
             if (version < 14 && HasDesigner(command)) throw new InvalidDataException("A log older than version 14 cannot hold a DesignerApply command.");
             if (version < 17 && HasAim(command)) throw new InvalidDataException("A log older than version 17 cannot hold a SetAim command.");
             if (version < 18 && HasInventoryCommand(command)) throw new InvalidDataException("A log older than version 18 cannot hold an inventory command.");
-            if (version < 32 && HasWideDrop(command)) throw new InvalidDataException("A log older than version 32 cannot hold a 64-bit drop or pick-up position.");
+            if (version < 32 && HasWideDrop(command)) throw new InvalidDataException("A log older than version 32 cannot hold a 64-bit drop, pick-up or station position.");
             if (version < 30 && HasCruise(command)) throw new InvalidDataException("A log older than version 30 cannot hold a SetCruise command.");
             if (version < 29 && HasSpans(command)) throw new InvalidDataException("A log older than version 29 cannot hold large modules.");
             if (version < 28 && HasTurnedMachine(command)) throw new InvalidDataException("A log older than version 28 cannot hold a turned machine in a blueprint.");
@@ -808,7 +810,7 @@ public static class CommandCodec
         return log;
     }
 
-    private static bool HasWideDrop(Command c) => c is DropItems di && !(FitsInt(di.X) && FitsInt(di.Y) && FitsInt(di.Z)) || c is PickUp pk && !(FitsInt(pk.X) && FitsInt(pk.Y) && FitsInt(pk.Z)) || (c is Batch b && b.Commands.Any(HasWideDrop));
+    private static bool HasWideDrop(Command c) => c is DropItems di && !(FitsInt(di.X) && FitsInt(di.Y) && FitsInt(di.Z)) || c is PickUp pk && !(FitsInt(pk.X) && FitsInt(pk.Y) && FitsInt(pk.Z)) || c is FoundStation fs && !(FitsInt(fs.Wx) && FitsInt(fs.Wy) && FitsInt(fs.Wz)) || (c is Batch b && b.Commands.Any(HasWideDrop));
     private static bool HasCruise(Command c) => c is SetCruise || (c is Batch b && b.Commands.Any(HasCruise));
     private static bool HasSpans(Command c) => c is DesignerApply { Spans: not null } or ApplyBlueprint { Spans: not null } || (c is Batch b && b.Commands.Any(HasSpans));
     private static bool HasTurnedMachine(Command c) => c is ApplyBlueprint { Interior: { } i } && i.Machines.Any(m => m.Turn != 0) || (c is Batch b && b.Commands.Any(HasTurnedMachine));

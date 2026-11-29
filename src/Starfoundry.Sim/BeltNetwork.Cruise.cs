@@ -34,7 +34,10 @@ public sealed partial class BeltNetwork
     public long ZoneEdgeDistance(long xUnits, long yUnits, long zUnits, long horizonUnits) =>
         _scale is null ? long.MaxValue : ZoneEdge(xUnits, yUnits, zUnits, horizonUnits, _scale);
 
-    private long CruiseAllowedMilli(Player p, WorldScaleRules sc)
+    private long CruiseAllowedMilli(Player p, WorldScaleRules sc) => _bubbles is null ? FieldAllowedMilli(p, sc) : BubbleLimit(p, sc).Allowed;
+
+    /// <summary>The governor of the field regime (and of every world without bubbles): the braking curve to the nearest system or cluster zone, with the field cruise speed as the cap.</summary>
+    private long FieldAllowedMilli(Player p, WorldScaleRules sc)
     {
         long cap = (long)sc.Cruise.SpeedUnitsPerTick * 1000;
         long k = 2000 * sc.Cruise.CurveMilli;
@@ -89,9 +92,9 @@ public sealed partial class BeltNetwork
         long vx = p.VelX, vy = p.VelY, vz = p.VelZ;
         long ix = tx, iy = ty, iz = tz;
         if ((ix | iy | iz) == 0) { ix = vx; iy = vy; iz = vz; } // no key held: keep the course
-        long len = IntMath.ISqrt(ix * ix + iy * iy + iz * iz);
+        long len = IntMath.ISqrt((Int128)ix * ix + (Int128)iy * iy + (Int128)iz * iz);
         if (len == 0) return;
-        tx = ix * allowed / len; ty = iy * allowed / len; tz = iz * allowed / len;
+        tx = (long)((Int128)ix * allowed / len); ty = (long)((Int128)iy * allowed / len); tz = (long)((Int128)iz * allowed / len);
         pushing = true;
     }
 
@@ -99,11 +102,144 @@ public sealed partial class BeltNetwork
     private void CruiseCap(Player p, long full)
     {
         if (_scale is not { } sc) return;
-        long v2 = (long)p.VelX * p.VelX + (long)p.VelY * p.VelY + (long)p.VelZ * p.VelZ;
-        if (v2 <= full * full) return;
-        long len = IntMath.ISqrt(v2), limit = Math.Max(full, CruiseAllowedMilli(p, sc));
+        Int128 v2 = (Int128)p.VelX * p.VelX + (Int128)p.VelY * p.VelY + (Int128)p.VelZ * p.VelZ;
+        if (v2 <= (Int128)full * full) return;
+        long len = IntMath.ISqrt(v2), allowed, brake = sc.Cruise.BrakeMilli;
+        if (_bubbles is { } b)
+        {
+            var (a, system) = BubbleLimit(p, sc);
+            allowed = a;
+            if (system) brake = b.BrakeMilli;
+        }
+        else allowed = FieldAllowedMilli(p, sc);
+        long limit = Math.Max(full, allowed);
         if (len <= limit) return;
-        long next = Math.Max(limit, len - sc.Cruise.BrakeMilli);
-        p.VelX = p.VelX * next / len; p.VelY = p.VelY * next / len; p.VelZ = p.VelZ * next / len;
+        long next = Math.Max(limit, len - brake);
+        p.VelX = (long)((Int128)p.VelX * next / len); p.VelY = (long)((Int128)p.VelY * next / len); p.VelZ = (long)((Int128)p.VelZ * next / len);
+    }
+
+    // ---- the system regime (ADR 0056) -------------------------------------------------------------------------------------------------
+
+    /// <summary>The system bubbles of this world (ADR 0056), or null: content without the block, a legacy world, or one without the rock scale.</summary>
+    public BubbleRules? Bubbles => _bubbles;
+
+    /// <summary>The cells around a system anchor within which the cruise governor is the field's: the field radius, the reach of a cluster and its zone. Beyond it the system regime applies. 0 without bubbles.</summary>
+    public long FieldRegionCells => _regionUnits / Units.CellUnits;
+
+    /// <summary>The squared distance in units from a point to the anchor of the nearest system, in 128 bits, and that system's index (-1 without a galaxy).</summary>
+    private (Int128 D2, int System) NearestAnchor(long x, long y, long z)
+    {
+        Int128 best = Int128.MaxValue, cu = Units.CellUnits;
+        int found = -1;
+        if (Galaxy is not { } g) return (best, found);
+        foreach (var s in g.Systems)
+        {
+            Int128 dx = s.X * cu - x, dy = s.Y * cu - y, dz = s.Z * cu - z, d = dx * dx + dy * dy + dz * dz;
+            if (d < best) { best = d; found = s.Id; }
+        }
+        return (best, found);
+    }
+
+    /// <summary>True when the ship is in the system regime: a world with bubbles and the ship farther from every anchor than the rock field region.</summary>
+    public bool InSystemRegime(int player) =>
+        _bubbles is not null && _players.TryGetValue(player, out var p) && IsSystemRegime(p);
+
+    private bool IsSystemRegime(Player p)
+    {
+        if (_bubbles is null) return false;
+        var (d2, _) = NearestAnchor(p.X, p.Y, p.Z);
+        return d2 > (Int128)_regionUnits * _regionUnits;
+    }
+
+    /// <summary>
+    /// The speed the governor allows in a world with bubbles, in thousandths of a unit per tick, and whether the system regime is the one that applied. Near an anchor (the field region) it is the governor of
+    /// ADR 0053. Beyond it the cap is the system cruise speed, and the position-only braking curve of every zone applies: the region of the nearest anchor, the planets, the structures of other ships and
+    /// the heliopause. Around the region, a planet and a structure the curve ends at the field cruise speed (so the ship can arrive and fly on in the field regime); at the heliopause it ends at rest.
+    /// </summary>
+    private (long Allowed, bool System) BubbleLimit(Player p, WorldScaleRules sc)
+    {
+        var b = _bubbles!;
+        var (d2, anchor) = NearestAnchor(p.X, p.Y, p.Z);
+        if (d2 <= (Int128)_regionUnits * _regionUnits) return (FieldAllowedMilli(p, sc), false);
+
+        long cu = Units.CellUnits, vf = (long)sc.Cruise.SpeedUnitsPerTick * 1000, cap = (long)b.SpeedUnitsPerTick * 1000;
+        Int128 k = (Int128)2000 * b.CurveMilli, kField = (Int128)2000 * sc.Cruise.CurveMilli;
+        long allowed = cap;
+        long dAnchor = IntMath.ISqrt(d2);
+
+        // the rock field region of the nearest anchor: the curve ends at the field cruise speed
+        allowed = Math.Min(allowed, IntMath.ISqrt((Int128)vf * vf + k * (dAnchor - _regionUnits)));
+
+        // the heliopause: the ship comes to rest at the edge of its bubble
+        long edge = b.RadiusCells * cu;
+        if (dAnchor < edge) allowed = Math.Min(allowed, IntMath.ISqrt(k * (edge - dAnchor)));
+
+        var g = Galaxy!;
+        long zone = b.Planets.ZoneCells * cu;
+        foreach (var pl in g.Planets)
+            allowed = Math.Min(allowed, ZoneAllowed(p, pl.X * cu, pl.Y * cu, pl.Z * cu, pl.Radius * cu, zone, vf, k, kField));
+        long structZone = StructureZoneCells * cu, structSolid = StructureSolidCells * cu;
+        foreach (var s in _structures.Values)
+        {
+            if (s.Id == p.ShipStructure) continue;
+            allowed = Math.Min(allowed, ZoneAllowed(p, s.OriginX, s.OriginY, s.OriginZ, structSolid, structZone, vf, k, kField));
+        }
+        return (Math.Max(0, allowed), true);
+    }
+
+    /// <summary>Radius in cells of the solid sphere the governor keeps clear around a structure in the system regime (its modules reach a few hundred metres).</summary>
+    internal const long StructureSolidCells = 400;
+
+    /// <summary>Cells beyond a structure's solid sphere over which the field cruise speed applies in the system regime.</summary>
+    internal const long StructureZoneCells = 20_000;
+
+    /// <summary>
+    /// The speed one sphere allows: out in the system regime the curve of the system drive ends at the field cruise speed at the edge of its zone, inside the zone the curve of the field drive ends at rest
+    /// at the solid surface (all in thousandths of a unit per tick).
+    /// </summary>
+    private static long ZoneAllowed(Player p, long cx, long cy, long cz, long solid, long zone, long vf, Int128 k, Int128 kField)
+    {
+        Int128 dx = p.X - cx, dy = p.Y - cy, dz = p.Z - cz;
+        long dist = IntMath.ISqrt(dx * dx + dy * dy + dz * dz);
+        long toSolid = dist - solid, toZone = toSolid - zone;
+        if (toSolid <= 0) return 0;
+        if (toZone > 0) return IntMath.ISqrt((Int128)vf * vf + k * toZone);
+        return Math.Min(vf, IntMath.ISqrt(kField * toSolid));
+    }
+
+    /// <summary>Units beyond a planet's surface a ship that flew into it is put back to.</summary>
+    internal const long PlanetSkinUnits = 600;
+
+    /// <summary>A planet is solid: a move that ends inside one ends on its surface instead, with the speed gone.</summary>
+    private bool ClampToPlanets(ref long nx, ref long ny, ref long nz)
+    {
+        if (_bubbles is null || Galaxy is not { } g) return false;
+        long cu = Units.CellUnits;
+        foreach (var pl in g.Planets)
+        {
+            Int128 dx = nx - pl.X * cu, dy = ny - pl.Y * cu, dz = nz - pl.Z * cu, r = (Int128)pl.Radius * cu, d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 >= r * r) continue;
+            long len = IntMath.ISqrt(d2), surface = pl.Radius * cu + PlanetSkinUnits;
+            if (len == 0) { dx = 0; dy = surface; dz = 0; len = surface; } // the exact centre: up
+            nx = pl.X * cu + (long)(dx * surface / len); ny = pl.Y * cu + (long)(dy * surface / len); nz = pl.Z * cu + (long)(dz * surface / len);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Keeps a ship inside the heliopause of its bubble: a move that would leave the sphere ends on it, with the speed gone.</summary>
+    private bool ClampToBubble(Player p, long ox, long oy, long oz, ref long nx, ref long ny, ref long nz)
+    {
+        if (_bubbles is not { } b || Galaxy is null) return false;
+        var (d2o, anchor) = NearestAnchor(ox, oy, oz);
+        long cu = Units.CellUnits, edge = b.RadiusCells * cu;
+        if (anchor < 0 || d2o > (Int128)edge * edge) return false; // not in a bubble: nothing to keep it in
+        var s = Galaxy.Systems[anchor];
+        Int128 dx = nx - s.X * cu, dy = ny - s.Y * cu, dz = nz - s.Z * cu;
+        Int128 d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 <= (Int128)edge * edge) return false;
+        long len = IntMath.ISqrt(d2);
+        nx = s.X * cu + (long)(dx * edge / len); ny = s.Y * cu + (long)(dy * edge / len); nz = s.Z * cu + (long)(dz * edge / len);
+        return true;
     }
 }

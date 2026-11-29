@@ -163,7 +163,7 @@ public sealed record RemoveModuleIn(int Structure, int Mx, int My, int Mz) : Com
 /// <summary>Founds a station: a new structure owned by the commanding player with a <see cref="ModuleKind.Core"/> module at module (0,0,0),
 /// whose world origin is the corner of the world cell (Wx, Wy, Wz). The cell must be within build range of the ship and the
 /// core's volume must not overlap any other structure. The core's cost is paid from the hold in campaign mode. Needs structure rules.</summary>
-public sealed record FoundStation(int Wx, int Wy, int Wz) : Command;
+public sealed record FoundStation(long Wx, long Wy, long Wz) : Command;
 
 /// <summary>Assigns the deposit that the drone bays of a structure mine (-1 clears it). The deposit must be revealed and within the bays'
 /// range of the structure, and the structure needs a drone bay module. Needs structure rules.</summary>
