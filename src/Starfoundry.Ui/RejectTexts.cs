@@ -76,6 +76,8 @@ public static class RejectTexts
         Reject.BadDockPiece => "toast.reject.badDockPiece",
         Reject.FootprintBlocked => "toast.reject.footprintBlocked",
         Reject.BadSpan => "toast.reject.badSpan",
+        Reject.BadShape => "toast.reject.badShape",
+        Reject.HullCut => "toast.reject.hullCut",
         _ => null,
     };
 }

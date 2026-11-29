@@ -68,10 +68,9 @@ See [the design](../superpowers/specs/2026-11-27-multicell-and-large-modules-des
 - Stage 2 and 3 are proposals: the machine footprint size limit (4 x 4), the price and throughput of the large machines, the span discount (0.85), which module kinds may be large, and the research node that gates them.
 
 ## Hull shapes (2026-11-27)
-See [the spec](../superpowers/specs/2026-11-27-hull-shapes-design.md) (proposal, not built; step A of the work is the drawn-only [visual pass 3](../prototypes/visual-pass-models.md#visual-pass-3-hull-curves-ships-and-stations)).
-- Whether corner, wedge, round and ring modules are a shape and a turn on a module (recommended), new module kinds or half cells.
-- Which shapes come first, whether a shape changes price, hit points and mass, and whether it is gated by research.
-- Whether the sim learns the module turn that the editor's rotate tool only keeps on the client today.
+See [the spec](../superpowers/specs/2026-11-27-hull-shapes-design.md) and [ADR 0061](../adr/0061-hull-shapes-cut-the-module-box.md) (step B, built: 26 shapes on hull, cargo, workshop, reactor, drone bay, shield and defence modules; step A is the drawn-only [visual pass 3](../prototypes/visual-pass-models.md#visual-pass-3-hull-curves-ships-and-stations)).
+- Decided in ADR 0061: a shape and a turn on a module, free of cost, hit points and mass, no research gate. Still open: ring and bend pipe sections, slopes steeper than 1.2 cells, shapes on a core, a dock or a shipyard, partial faces that meet a matching neighbour, and whether shapes should cost or weigh something once the physics work lands.
+- The module turn of the editor's rotate tool is still only kept on the client; a shape carries its own turn in the shape code, so a shaped module turns with it.
 - Scale: a deposit rock is smaller than one module (8 cells) and a ship is 40 cells long and 5 : 1; a bigger rock radius, a lower module height or a wider starter footprint are sim-level choices listed in the visual pass.
 
 ## Saves (2026-11-28)

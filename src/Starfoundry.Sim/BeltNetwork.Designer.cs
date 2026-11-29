@@ -1,7 +1,7 @@
 namespace Starfoundry.Sim;
 
-/// <summary>One module of a ship design: the module coordinate on the ship's own grid and its kind (ADR 0032).</summary>
-public readonly record struct DesignModule(int Mx, int My, int Mz, ModuleKind Kind);
+/// <summary>One module of a ship design: the module coordinate on the ship's own grid, its kind (ADR 0032) and its hull shape (ADR 0061: a <see cref="HullShapes"/> code, 0 for the plain box).</summary>
+public readonly record struct DesignModule(int Mx, int My, int Mz, ModuleKind Kind, int Shape = 0);
 
 /// <summary>Fixed rules of the ship designer (ADR 0032). Part of the simulation, so changing them changes states.</summary>
 public static class DesignerRules

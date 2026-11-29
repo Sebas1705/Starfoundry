@@ -170,6 +170,9 @@ public sealed partial class Structure
     /// <summary>ADR 0051: the large modules of this structure, each a square of Size x Size module cells whose lowest corner is (Mx, My, Mz); the cells stay ordinary entries of the module map. Empty unless a span was built; hashed only when not empty.</summary>
     internal SortedSet<(int Mx, int My, int Mz, int Size)> SpanSet { get; private set; } = new();
 
+    /// <summary>ADR 0061: the hull shapes of this structure's modules (module key to <see cref="HullShapes"/> code), sorted for determinism. A module that is not listed is a plain box. Empty in worlds without shapes; mixed into the checksum only when not empty.</summary>
+    internal SortedDictionary<(int Mx, int My, int Mz), int> ShapeMap { get; private set; } = new();
+
     /// <summary>Stations only: the items kept in the station's stock by item index, or null while it never held anything. See ADR 0029.</summary>
     internal int[]? Stock;
 
@@ -197,6 +200,7 @@ public sealed partial class Structure
         c.DockShipFace = DockShipFace; c.DockStationFace = DockStationFace;
         foreach (var dp in DockPieceSet) c.DockPieceSet.Add(dp);
         foreach (var sp in SpanSet) c.SpanSet.Add(sp);
+        c.ShapeMap = new SortedDictionary<(int, int, int), int>(ShapeMap);
         c.Stock = Stock is null ? null : (int[])Stock.Clone();
         CloneReactorFuelInto(c);
         return c;

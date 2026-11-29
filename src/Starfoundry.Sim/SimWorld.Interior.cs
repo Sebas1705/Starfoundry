@@ -16,7 +16,7 @@ public sealed partial class SimWorld
 
     private static bool Touching((int X, int Y, int Z) a, (int X, int Y, int Z) b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.Z - b.Z) == 1;
 
-    private Reject PlanInterior(int player, int structure, Structure s, SortedDictionary<(int Mx, int My, int Mz), ModuleKind> next, BlueprintInterior it, bool dockedHere, SpanPlan spans, out InteriorPlan? planOut)
+    private Reject PlanInterior(int player, int structure, Structure s, SortedDictionary<(int Mx, int My, int Mz), ModuleKind> next, BlueprintInterior it, bool dockedHere, SpanPlan spans, IReadOnlyDictionary<(int Mx, int My, int Mz), int> shapes, out InteriorPlan? planOut)
     {
         planOut = null;
         var content = Network.Content!;
@@ -134,6 +134,8 @@ public sealed partial class SimWorld
             for (int i = 0; i < cur.Belts.Length; i++)
                 if (!keptBelt[i] && !StructureCellInRange(player, s, cur.Belts[i].X, cur.Belts[i].Y, cur.Belts[i].Z)) return Reject.OutOfRange;
         }
+
+        foreach (var (cx, cy, cz) in occupied) if (ShapeBlocksCell(shapes, cx, cy, cz)) return Reject.HullCut; // nothing stands where a hull shape cuts the floor
 
         var links = CheckLinks(it, plan, content);
         if (links != Reject.None) return links;

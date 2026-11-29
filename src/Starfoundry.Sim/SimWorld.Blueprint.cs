@@ -42,6 +42,9 @@ public sealed partial class SimWorld
         if (pieceVerdict != Reject.None) return Fail(pieceVerdict);
         var spanVerdict = PlanSpans(s, next, spans, out var spanPlan);
         if (spanVerdict != Reject.None) return Fail(spanVerdict);
+        var shapeVerdict = PlanShapes(modules, next, piecePlan, spanPlan, out var shapePlan);
+        if (shapeVerdict != Reject.None) return Fail(shapeVerdict);
+        if (interior is null && ShapeCutsBuiltCells(structure, shapePlan)) return Fail(Reject.HullCut);
 
         var old = s.Modules;
         var removed = new List<(int Mx, int My, int Mz)>();
@@ -95,7 +98,7 @@ public sealed partial class SimWorld
         InteriorPlan? plan = null;
         if (interior is not null)
         {
-            var problem = PlanInterior(player, structure, s, next, interior, dockedHere, spanPlan, out plan);
+            var problem = PlanInterior(player, structure, s, next, interior, dockedHere, spanPlan, shapePlan, out plan);
             if (problem != Reject.None) return Fail(problem);
         }
         int partsAdded = plan is null ? 0 : plan.NewMachines.Count + plan.NewBelts.Count, partsRemoved = plan is null ? 0 : plan.RemoveMachines.Count + plan.RemoveBelts.Count;
@@ -120,6 +123,7 @@ public sealed partial class SimWorld
                 Network.ApplyDesign(structure, removed, added);
                 if (Network.DockPieceRules) Network.SetDockPieces(structure, piecePlan.Next);
                 if (Network.SpanRules) Network.SetSpans(structure, spanPlan.Next);
+                if (Network.ShapeRules) Network.SetShapes(structure, shapePlan);
             }
             catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)
             {
@@ -134,6 +138,7 @@ public sealed partial class SimWorld
             Network.ApplyDesign(structure, removed, added);
             if (Network.DockPieceRules) Network.SetDockPieces(structure, piecePlan.Next);
             if (Network.SpanRules) Network.SetSpans(structure, spanPlan.Next);
+        if (Network.ShapeRules) Network.SetShapes(structure, shapePlan);
         }
         if (refund.Length > 0) Network.Refund(player, refund);
         foreach (var (kind, n) in addedByKind)
