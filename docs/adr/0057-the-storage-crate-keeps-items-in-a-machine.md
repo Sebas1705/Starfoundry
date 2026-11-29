@@ -24,7 +24,7 @@ Every machine buffers only what its recipe needs, so a player who wants to keep 
 
 - Every log up to version 32 reads and replays unchanged; golden checksums and fixtures are unchanged. A new log is version 33.
 - A crate and its contents are lost when it is demolished or destroyed, like any machine's buffers (the player is warned by the existing demolish refund only; a later change could return the contents to the stock).
-- Not decided here: stacks that ride with a ship (the next ADR), a count prompt for hand moves, a crate that can be set to take one item only, and a crate of other sizes.
+- Not decided here: stacks that ride with a ship ([ADR 0060](0060-stacks-dropped-on-the-ship-ride-with-it.md)), a count prompt for hand moves, a crate that can be set to take one item only, and a crate of other sizes.
 
 ## Verification
 

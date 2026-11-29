@@ -49,5 +49,7 @@ Decision: [ADR 0035](../adr/0035-personal-inventory-container-moves-and-reactor-
 ## Dropping and picking up (ADR 0038)
 Drag a bag or hold stack out of the window and release it over the world: `DropItems(container, slot, count, x, y, z)` puts a ground stack there (the client sends a point in front of the player; the sim checks it is within 40 cells of the ship). Stacks of one item within a cell merge; at most 64 lie about; a stack lasts 30 minutes. `F` on an aimed stack sends `PickUp(id, seated, x, y, z)`: within 3 cells of the player on foot, or within the tractor range of the ship's nearest module when seated; it goes to the bag first and then the hold, and what does not fit stays. Dropping is not confirmed (it can be undone by picking up). Stacks are world-space: a ship that flies away leaves them behind. Tests: `DropTests`. Screenshot: `--drop-shot=path`.
 
+A stack dropped inside or against the player's own ship rides with it ([ADR 0060](../adr/0060-stacks-dropped-on-the-ship-ride-with-it.md), log version 34): it keeps its place in the ship's frame and flies, turns and docks with it; one dropped elsewhere lies in the world as before.
+
 ## Not done here
 Storage crates are done ([ADR 0057](../adr/0057-the-storage-crate-keeps-items-in-a-machine.md)); not done: an inventory for a second player, item weight, turret ammo and drone slots as containers, and gamepad-specific glyphs (the focus ring and `ui_accept` work with a pad).

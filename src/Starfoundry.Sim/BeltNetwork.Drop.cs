@@ -9,6 +9,15 @@ public sealed partial class BeltNetwork
         return IntMath.Dist2(dx, dy, dz) <= r * r;
     }
 
+    /// <summary>True when a world point is inside a module box of the structure or within <see cref="FeelRules.RideReachUnits"/> of one (ADR 0060).</summary>
+    private bool OnHull(Structure s, long x, long y, long z)
+    {
+        long r = FeelRules.RideReachUnits;
+        foreach (var key in s.ModuleMap.Keys)
+            if (BoxToPoint(s, key, x, y, z).D2 <= r * r) return true;
+        return false;
+    }
+
     /// <summary>Drops items from the person's inventory or the hold onto the ground (ADR 0038).</summary>
     internal Reject DropItemsCore(int player, ContainerRef from, int slot, int count, long x, long y, long z)
     {
@@ -24,19 +33,32 @@ public sealed partial class BeltNetwork
         int n = count <= 0 ? have : count;
         if (n > have) return Reject.NotEnoughItems;
 
+        // ADR 0060: a stack dropped on the ship's own hull rides with it, in the ship's frame
+        int ride = -1; long lx = 0, ly = 0, lz = 0;
+        if (!Rules.LegacyRidingStacks && _structures.TryGetValue(p.ShipStructure, out var ship) && OnHull(ship, x, y, z))
+        {
+            ride = ship.Id;
+            (lx, ly, lz) = WorldToStructure(ship, x, y, z);
+        }
+
         OrePickup? target = null;
         long m = FeelRules.DropMergeUnits;
         foreach (var k in _pickups)
         {
-            if (!k.Dropped || k.Item != item) continue;
-            long dx = k.X - x, dy = k.Y - y, dz = k.Z - z;
+            if (!k.Dropped || k.Item != item || k.Ship != ride) continue;
+            long dx = ride >= 0 ? k.Lx - lx : k.X - x, dy = ride >= 0 ? k.Ly - ly : k.Y - y, dz = ride >= 0 ? k.Lz - lz : k.Z - z;
             if (IntMath.Dist2(dx, dy, dz) <= m * m && (long)k.Count + n <= int.MaxValue / 2) { target = k; break; }
         }
         if (target is null && _pickups.Count >= FeelRules.MaxPickups) return Reject.NoRoom;
 
         Take(p, from, slot, item, n);
         if (target is not null) { target.Count += n; target.Life = FeelRules.DropLifeTicks; }
-        else _pickups.Add(new OrePickup { Id = _nextPickupId++, Item = item, Count = n, Source = -1, Dropped = true, Life = FeelRules.DropLifeTicks, X = x, Y = y, Z = z });
+        else
+        {
+            var stack = new OrePickup { Id = _nextPickupId++, Item = item, Count = n, Source = -1, Dropped = true, Life = FeelRules.DropLifeTicks, X = x, Y = y, Z = z, Ship = ride, Lx = lx, Ly = ly, Lz = lz };
+            if (ride >= 0) RideWithShip(stack);
+            _pickups.Add(stack);
+        }
         return Reject.None;
     }
 

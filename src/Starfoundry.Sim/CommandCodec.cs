@@ -22,7 +22,7 @@ public static class CommandCodec
     /// <summary>Version 2 added the content hash to the header, version 3 the game mode, version 4 the galaxy seed, version 5 the threat flag.</summary>
     /// Version 6 added the station-rules flag (bit 1); the structures flag (bit 2) uses a bit that version 6 left free,
     /// so logs written before it simply read as structures off and the version stays 6.
-    private const byte LogVersion = 33;
+    private const byte LogVersion = 34;
     /// <summary>The newest command log version this build writes and reads (the save screen compares a save's version with it).</summary>
     public static int CurrentLogVersion => LogVersion;
     /// Version 7 added the world rules block (flags bit 3, written only for non-default rules). Version 8 added the scenario id (flags bit 4).
@@ -34,6 +34,7 @@ public static class CommandCodec
     /// Version 17 added the SetAim command (tag 59) and ADR 0036: free fire with projectiles and recoil, hold overflow, regrowing deposits and the resource density rule. Logs of versions 5 to 16 read with <see cref="WorldRules.LegacyFeel"/> and <see cref="WorldRules.LegacyResources"/> on, so they replay as recorded; the reader refuses SetAim in them.
     /// Version 19 added dropping items and picking them up by hand (ADR 0038): the DropItems and PickUp commands (tags 60 and 61). The reader refuses them in logs of versions 5 to 18; the world rules do not change.
     /// Version 23 added the antenna variants (short and long range sensors, the comms antenna) and the heavy cannon (ADR 0042): scanner and navigation reach from fitted antennas, stacking with diminishing returns, and a slow heavy gun volley. It adds no command. Logs of versions 5 to 22 read with <see cref="WorldRules.LegacyArms"/> on, so they replay as recorded. (Version 22 belongs to the dock module.)
+    /// Version 34 added the stacks that ride with the ship (ADR 0060): a stack dropped near the player's ship keeps its place in the ship's frame and travels and turns with it. It adds no command. Logs of versions 5 to 33 read with <see cref="WorldRules.LegacyRidingStacks"/> on, so they replay as recorded.
     /// Version 33 added the storage crate (ADR 0057): a station machine that keeps any item up to a capacity, loaded by hand or by a belt. It adds no command. Logs of versions 5 to 32 read with <see cref="WorldRules.LegacyStorage"/> on, so they replay as recorded.
     /// Version 32 added the system bubbles (ADR 0056): systems of 1.5 Gm, 8 Gm apart, with planets, structures and planets as zones of the cruise governor and a system cruise. The DropItems, PickUp and FoundStation commands carry a position in 64 bits when it does not fit 32 (tags 74, 75 and 76, refused in older logs). Logs of versions 5 to 31 read with <see cref="WorldRules.LegacySystemBubbles"/> on, so they replay as recorded.
     /// Version 31 added the rock scale (ADR 0054): rocks from tens of metres to 1.6 km, sectors of 10 km, clusters 6 to 14 km across, a scan of 40 km. It adds no command. Logs of versions 5 to 30 read with <see cref="WorldRules.LegacyRockScale"/> on, so they replay as recorded.
@@ -763,6 +764,7 @@ public static class CommandCodec
         if (version < 24) rules = rules.WithLegacyBlueprint(true); // and before stations were edited in the blueprint editor (ADR 0043)
         if (version < 25) rules = rules.WithLegacyInterior(true); // and before the station floor plan (ADR 0044)
         if (version < 26) rules = rules.WithLegacyRockClusters(true); // and before the clustered rock field (ADR 0046)
+        if (version < 34) rules = rules.WithLegacyRidingStacks(true); // and before stacks rode with the ship (ADR 0060)
         if (version < 33) rules = rules.WithLegacyStorage(true); // and before the storage crate (ADR 0057)
         if (version < 32) rules = rules.WithLegacySystemBubbles(true); // and before the system bubbles (ADR 0056)
         if (version < 31) rules = rules.WithLegacyRockScale(true); // and before the rock scale (ADR 0054)

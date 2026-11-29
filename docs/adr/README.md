@@ -63,6 +63,7 @@ One decision per file, `NNNN-slug.md`. An accepted ADR is never rewritten; add a
 | [0057](0057-the-storage-crate-keeps-items-in-a-machine.md) | The storage crate: a machine that keeps items, loaded by hand or by belt (log version 33) | accepted | 2026-11-29 |
 | [0058](0058-ship-designs-ship-with-the-game.md) | Four ship designs ship with the game and list in the blueprint editor | accepted | 2026-11-29 |
 | [0059](0059-station-walls-wear-four-skins.md) | Station walls wear four skins | accepted | 2026-11-29 |
+| [0060](0060-stacks-dropped-on-the-ship-ride-with-it.md) | Stacks dropped on the ship ride with it; log version 34 | accepted | 2026-11-29 |
 
 ## Template
 ```markdown

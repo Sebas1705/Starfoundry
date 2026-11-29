@@ -207,7 +207,7 @@ public class StorageCrateTests
         using var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, w.Log, C.Hash, GameMode.Sandbox, Seed, threats: false, structures: true, rules: w.Network.Rules);
         var bytes = ms.ToArray();
-        Assert.Equal(33, bytes[4]);
+        Assert.Equal(34, bytes[4]);
         CommandCodec.ReadLog(new MemoryStream(bytes), out _, out _, out _, out _, out _, out _, out var current);
         Assert.False(current.LegacyStorage);
         var old = (byte[])bytes.Clone();
