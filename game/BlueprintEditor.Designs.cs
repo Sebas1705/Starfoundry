@@ -67,7 +67,8 @@ public partial class BlueprintEditor
     private string? _designSelected, _designActive, _armedDelete, _armedOverwrite;
 
     /// <summary>Replaces the store (tests and the headless check use a memory one so they never touch the user's files).</summary>
-    public IBlueprintStore Store { get; set; } = new UserBlueprintStore();
+    public IBlueprintStore Store { get => _store; set { _store = value; _library = null; } }
+    private IBlueprintStore _store = new UserBlueprintStore();
 
     private BlueprintLibrary Library => _library ??= new BlueprintLibrary(Store, _content);
 
@@ -172,12 +173,13 @@ public partial class BlueprintEditor
         foreach (var info in list)
         {
             var row = info;
-            string text = Loc.T("bp.design.row", info.Preset ? Loc.T("bp.design.preset") : "", info.Variant.Length > 0 ? info.Name + " / " + info.Variant : info.Name, info.Modules, info.Parts > 0 ? Loc.T("bp.design.row.parts", info.Parts) : "");
+            string text = Loc.T("bp.design.row", info.Shipped ? Loc.T("bp.design.shipped") : info.Preset ? Loc.T("bp.design.preset") : "", info.Variant.Length > 0 ? info.Name + " / " + info.Variant : info.Name, info.Modules, info.Parts > 0 ? Loc.T("bp.design.row.parts", info.Parts) : "");
             var b = new Button
             {
                 Name = "Design_" + i++, Text = text, ToggleMode = true, Alignment = HorizontalAlignment.Left, ClipText = true, FocusMode = FocusModeEnum.All,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 30), TooltipText = text,
             };
+            if (ShippedPresets.FromFile(row.File) is { } shipped) b.TooltipText = text + "\n" + Loc.T(shipped.HintKey);
             UiTheme.StyleButton(b);
             b.AddThemeFontSizeOverride("font_size", 13);
             b.SetPressedNoSignal(row.File == _designSelected);
@@ -217,7 +219,7 @@ public partial class BlueprintEditor
     /// <summary>Ctrl+S and the Save button: replaces the design that was last saved or loaded; with none yet it opens the list.</summary>
     public void QuickSave()
     {
-        if (_designActive is { } file && Library.Load(file) is { Structure: var st } d && st == StructureName)
+        if (_designActive is { } file && !BlueprintLibrary.IsShipped(file) && Library.Load(file) is { Structure: var st } d && st == StructureName)
         {
             if (Library.Save(_s.ToDesign(d.Name, d.Variant, d.Preset)) is not null) { Say?.Invoke(Loc.T("bp.design.saved", d.Variant.Length > 0 ? d.Name + " / " + d.Variant : d.Name)); return; }
             Say?.Invoke(Loc.T("bp.design.failed"));
@@ -246,6 +248,7 @@ public partial class BlueprintEditor
     {
         var info = SelectedInfo();
         if (info is null) { Say?.Invoke(Loc.T("bp.design.pickFirst")); return; }
+        if (info.Shipped) { Say?.Invoke(Loc.T("bp.design.shippedLocked")); return; }
         string name = BlueprintDesignFormat.Clean(_designName.Text);
         if (name.Length == 0) { Say?.Invoke(Loc.T("bp.design.needName")); return; }
         var file = Library.Rename(info.File, name);
@@ -273,6 +276,7 @@ public partial class BlueprintEditor
     {
         var info = SelectedInfo();
         if (info is null) { Say?.Invoke(Loc.T("bp.design.pickFirst")); return; }
+        if (info.Shipped) { Say?.Invoke(Loc.T("bp.design.shippedLocked")); return; }
         if (!Library.SetPreset(info.File, !info.Preset)) { Say?.Invoke(Loc.T("bp.design.failed")); return; }
         Say?.Invoke(Loc.T(info.Preset ? "bp.design.unpinned" : "bp.design.pinned", info.Name));
         RebuildDesignList();
@@ -283,6 +287,7 @@ public partial class BlueprintEditor
     {
         var info = SelectedInfo();
         if (info is null) { Say?.Invoke(Loc.T("bp.design.pickFirst")); return; }
+        if (info.Shipped) { Say?.Invoke(Loc.T("bp.design.shippedLocked")); return; }
         if (_armedDelete != info.File) { _armedDelete = info.File; Say?.Invoke(Loc.T("bp.design.deleteArm", info.Name)); return; }
         _armedDelete = null;
         if (!Library.Delete(info.File)) { Say?.Invoke(Loc.T("bp.design.failed")); return; }

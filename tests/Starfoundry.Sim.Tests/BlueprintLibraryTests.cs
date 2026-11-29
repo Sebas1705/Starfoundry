@@ -89,22 +89,22 @@ public class BlueprintLibraryTests
         var a = lib.Save(D("ship", "Miner"))!;
         var b = lib.Save(D("ship", "Hauler"))!;
         var c = lib.Save(D("station", "Hub"))!;
-        Assert.Equal(new[] { "Hauler", "Miner" }, lib.List("ship").Select(i => i.Name));
+        Assert.Equal(new[] { "Hauler", "Miner" }, lib.Saved("ship").Select(i => i.Name));
         Assert.Equal(new[] { "Hub" }, lib.List("station").Select(i => i.Name));
 
         // saving the same name again overwrites; another variant is a second slot
         Assert.Equal(a, lib.Save(D("ship", "Miner")));
-        Assert.Equal(2, lib.List("ship").Count);
+        Assert.Equal(2, lib.Saved("ship").Count);
         var v = lib.Duplicate(a, "long range")!;
         Assert.NotEqual(a, v);
-        Assert.Equal(3, lib.List("ship").Count);
+        Assert.Equal(3, lib.Saved("ship").Count);
         Assert.Null(lib.Duplicate(a, "long range")); // exists
         Assert.Null(lib.Duplicate(a, "  ")); // empty
 
         // presets sort first
         Assert.True(lib.SetPreset(b, true));
-        Assert.Equal("Hauler", lib.List("ship")[0].Name);
-        Assert.True(lib.List("ship")[0].Preset);
+        Assert.Equal("Hauler", lib.Saved("ship")[0].Name);
+        Assert.True(lib.Saved("ship")[0].Preset);
 
         // rename keeps the variant, refuses a taken name or an empty one
         var r = lib.Rename(v, "Prospector")!;
@@ -116,7 +116,7 @@ public class BlueprintLibraryTests
 
         Assert.True(lib.Delete(r));
         Assert.False(lib.Delete(r));
-        Assert.Equal(2, lib.List("ship").Count);
+        Assert.Equal(2, lib.Saved("ship").Count);
         Assert.NotNull(lib.Load(c));
     }
 
@@ -129,7 +129,7 @@ public class BlueprintLibraryTests
                      BlueprintDesignFormat.Header + "\nname=x\nmachine=0,0,0,no_such,-\n", BlueprintDesignFormat.Header + "\nname=x\nlink=0,0,0,0,1,0,0\n", BlueprintDesignFormat.Header + "\nm=0,0,0,hull,0\n" })
             Assert.Null(BlueprintDesignFormat.Parse(bad, C));
         store.Write("ship_bad.bp", "garbage");
-        Assert.Empty(lib.List("ship"));
+        Assert.Empty(lib.Saved("ship"));
 
         // a version 1 blueprint (the phase 2 slot file) reads as a ship design with no interior
         var d = new BlueprintDraft();

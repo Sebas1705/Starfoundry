@@ -71,7 +71,7 @@ Goal: more to do once the world is big: trade, ship variety, logistics, explorat
 
 | # | Item | Effort | Risk | Depends on | Owner decision |
 | --- | --- | --- | --- | --- | --- |
-| 3.1 | **Shipped ship presets** (miner, hauler, gunship, scout of blueprint spec E1) as content data, balanced with the bot | M | low | 1.3 | Which presets, and whether they are free, bought or unlocked by research |
+| 3.1 | **Shipped ship presets** (done, [ADR 0058](../../adr/0058-ship-designs-ship-with-the-game.md); miner, hauler, gunship, scout of blueprint spec E1) as content data, balanced with the bot | M | low | 1.3 | Which presets, and whether they are free, bought or unlocked by research |
 | 3.2 | **Storage crate machine** (done, [ADR 0057](../../adr/0057-the-storage-crate-keeps-items-in-a-machine.md)) and **ground stacks that travel with the ship** | M each | medium: new rules touch inventory, drops and ship attitude (ADR 0035, 0038) | 1.3 | Whether storage is a machine, a module or both |
 | 3.3 | **Wall skins on station walls** (ship modules have skins; stations do not, `structures.md` section 5) | S to M | low (visual, audited by `MeshAudit`) | none | None |
 | 3.4 | **Trading and an economy with prices** (static NPC prices first, a simple market after; `12-open-questions.md` lists "static prices vs simple market") | L | high: a new system with balance, UI and log commands | 3.1 | Static or dynamic prices; sell what, to whom |

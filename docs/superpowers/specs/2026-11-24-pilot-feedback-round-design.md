@@ -29,7 +29,7 @@ Implementation note (2026-11-24, branch `feature/nav-screen-turn-inertia`): sect
 
 ## E. Ship editing (designer)
 ### E1 Several designs and types
-**Status (2026-11-26, ADR 0045):** saved designs with slots, variants, presets (the player's own pinned designs), rename, duplicate and delete are built in the blueprint editor for ships and stations, stored in user data (not in the save game). **Not done:** shipped presets (miner, hauler, gunship, scout) and the module variants (hull skins, cockpit styles, engine tiers, cargo sizes).
+**Status (2026-11-26, ADR 0045):** saved designs with slots, variants, presets (the player's own pinned designs), rename, duplicate and delete are built in the blueprint editor for ships and stations, stored in user data (not in the save game). **Shipped presets (miner, hauler, gunship, scout) are done** ([ADR 0058](../../adr/0058-ship-designs-ship-with-the-game.md)). **Not done:** the module variants (hull skins, cockpit styles, engine tiers, cargo sizes).
 
 - **Saved designs**: the shipyard keeps named design slots per player (at least 8): save, load (preview, cost delta against the current ship), duplicate, rename, delete. Stored as a module list with positions and options, in the save file and the command log is untouched until `DesignerApply`.
 - **Presets**: a few shipped blueprints (miner, hauler, gunship, scout) that the player can load and then edit. Each is just data in `content/` and must validate against the designer rules.
