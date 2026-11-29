@@ -37,16 +37,16 @@ public sealed partial class BeltNetwork
     /// <summary>Makes the player position mirror the structure origin (pilot position = origin + the cockpit offset).</summary>
     private void SyncPlayerToStructure(Player p, Structure s)
     {
-        p.X = (int)ClampToWorld(s.OriginX + StructureFlight.CockpitOffsetX);
-        p.Y = (int)ClampToWorld(s.OriginY + StructureFlight.CockpitOffsetY);
-        p.Z = (int)ClampToWorld(s.OriginZ + StructureFlight.CockpitOffsetZ);
+        p.X = ClampToWorld(s.OriginX + StructureFlight.CockpitOffsetX);
+        p.Y = ClampToWorld(s.OriginY + StructureFlight.CockpitOffsetY);
+        p.Z = ClampToWorld(s.OriginZ + StructureFlight.CockpitOffsetZ);
         s.OriginX = p.X - StructureFlight.CockpitOffsetX;
         s.OriginY = p.Y - StructureFlight.CockpitOffsetY;
         s.OriginZ = p.Z - StructureFlight.CockpitOffsetZ;
     }
 
     /// <summary>Teleports the ship (jump, rebuild): the ship structure goes with it so both stay in sync.</summary>
-    private void SetShipPosition(Player p, int x, int y, int z)
+    private void SetShipPosition(Player p, long x, long y, long z)
     {
         p.X = x; p.Y = y; p.Z = z;
         if (FlightStructure(p) >= 0)
@@ -112,7 +112,7 @@ public sealed partial class BeltNetwork
         Math.Max(MinVelocityRate, FullSpeedMilli(s, percent) / WorldGen!.BrakeTicks * (100 + _bonus[(int)BonusKind.EngineAccel]) / 100);
 
     /// <summary>The ship's velocity in thousandths of a unit per tick (zero without inertia: there the position follows the thrust at once).</summary>
-    public (int X, int Y, int Z) ShipVelocityMilli(int player) =>
+    public (long X, long Y, long Z) ShipVelocityMilli(int player) =>
         _players.TryGetValue(player, out var p) ? (p.VelX, p.VelY, p.VelZ) : (0, 0, 0);
 
     /// <summary>The speed the ship's engines reach at full thrust right now (boost, clouds and power included), in thousandths of a unit per tick. 0 when it cannot fly.</summary>
@@ -197,7 +197,7 @@ public sealed partial class BeltNetwork
             return (int)(acc / denominator);
         }
 
-        int nx, ny, nz;
+        long nx, ny, nz;
         if (p.HasThrust)
         {
             int den = PlayerRules.ThrustScale * StructureFlight.RemainderScale;
@@ -221,7 +221,7 @@ public sealed partial class BeltNetwork
             nz = p.Z + Advance(p.MoveZ * k, ref p.ThrustRemZ, StructureFlight.RemainderScale);
         }
 
-        nx = (int)ClampToWorld(nx); ny = (int)ClampToWorld(ny); nz = (int)ClampToWorld(nz);
+        nx = ClampToWorld(nx); ny = ClampToWorld(ny); nz = ClampToWorld(nz);
         s.OriginX += nx - p.X; s.OriginY += ny - p.Y; s.OriginZ += nz - p.Z;
         p.X = nx; p.Y = ny; p.Z = nz;
     }
@@ -266,20 +266,20 @@ public sealed partial class BeltNetwork
                 if (pushing && !braking) rate = Math.Max(rate, sc.Cruise.AccelMilli); // the spin-up of the cruise drive
                 if (braking && v2 > full * full) rate = Math.Max(rate, sc.Cruise.BrakeMilli); // the braking of the drive: from cruise speed to rest in a few seconds
             }
-            if (d2 <= rate * rate) { p.VelX = (int)tx; p.VelY = (int)ty; p.VelZ = (int)tz; }
+            if (d2 <= rate * rate) { p.VelX = tx; p.VelY = ty; p.VelZ = tz; }
             else
             {
                 long len = IntMath.ISqrt(d2);
-                p.VelX += (int)(dx * rate / len); p.VelY += (int)(dy * rate / len); p.VelZ += (int)(dz * rate / len);
+                p.VelX += dx * rate / len; p.VelY += dy * rate / len; p.VelZ += dz * rate / len;
             }
         }
 
         CruiseCap(p, full);
 
-        static int Advance(int velocity, ref int rem)
+        static long Advance(long velocity, ref int rem)
         {
-            int acc = velocity + rem;
-            rem = acc % 1000;
+            long acc = velocity + rem;
+            rem = (int)(acc % 1000);
             return acc / 1000;
         }
         long nx = p.X + Advance(p.VelX, ref p.VelRemX), ny = p.Y + Advance(p.VelY, ref p.VelRemY), nz = p.Z + Advance(p.VelZ, ref p.VelRemZ);
@@ -288,7 +288,7 @@ public sealed partial class BeltNetwork
         if (cy != ny) { p.VelY = 0; p.VelRemY = 0; }
         if (cz != nz) { p.VelZ = 0; p.VelRemZ = 0; }
         s.OriginX += cx - p.X; s.OriginY += cy - p.Y; s.OriginZ += cz - p.Z;
-        p.X = (int)cx; p.Y = (int)cy; p.Z = (int)cz;
+        p.X = cx; p.Y = cy; p.Z = cz;
     }
 
     /// <summary>True if the drill's cell centre is within <see cref="ExplorationRules.DrillRangeCells"/> of the deposit centre (world positions, so

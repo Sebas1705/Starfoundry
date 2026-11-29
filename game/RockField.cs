@@ -137,7 +137,7 @@ public sealed partial class RockField : Node3D
         b.Root.QueueFree();
     }
 
-    private static int Hash(int x, int y, int z) => unchecked(x * 73856093 ^ y * 19349663 ^ z * 83492791);
+    private static int Hash(long x, long y, long z) => unchecked((int)x * 73856093 ^ (int)y * 19349663 ^ (int)z * 83492791); // the low 32 bits of a cell, as before
 
     /// <summary>Rebuilds the MultiMeshes of one sector from the rocks that are revealed and not emptied.</summary>
     private void Rebuild(Batch b, BeltNetwork net, ContentDb content)

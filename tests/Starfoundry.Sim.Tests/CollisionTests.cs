@@ -78,7 +78,7 @@ public class CollisionTests
         Assert.True(boosted.Network.IsBoosting(0));
         foreach (var w in new[] { plain, boosted }) w.Submit(0, new SetThrust(0, 0, PlayerRules.ThrustScale));
         plain.Step(); boosted.Step();
-        int a = plain.Network.GetPlayerInfo(0).Z, b = boosted.Network.GetPlayerInfo(0).Z;
+        long a = plain.Network.GetPlayerInfo(0).Z, b = boosted.Network.GetPlayerInfo(0).Z;
         plain.Step(60); boosted.Step(60);
         long da = plain.Network.GetPlayerInfo(0).Z - a, db = boosted.Network.GetPlayerInfo(0).Z - b;
         Assert.InRange(db * 100 / da, W.BoostPercent - 2, W.BoostPercent + 2);
@@ -433,7 +433,7 @@ public class CollisionTests
         var p0 = n.GetPlayerInfo(0);
         w.Submit(0, new SetThrust(0, PlayerRules.ThrustScale, 0)); // straight up: stays in the cloud for a while
         w.Step(10);
-        int slowed = n.GetPlayerInfo(0).Y - p0.Y;
+        long slowed = n.GetPlayerInfo(0).Y - p0.Y;
         Assert.InRange(slowed, 10 * 48 * (100 - effect.SlowPercent) / 100 - 12, 10 * 48 * (100 - effect.SlowPercent) / 100 + 12);
 
         var w2 = World();

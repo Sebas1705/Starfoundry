@@ -39,7 +39,7 @@ public sealed record FieldRules(
     public const int Tries = 12;
 
     /// <summary>The world limit in units.</summary>
-    public int WorldLimitUnits => WorldLimitCells * Units.CellUnits;
+    public long WorldLimitUnits => (long)WorldLimitCells * Units.CellUnits;
 
     /// <summary>Radius in units of a rock of this mass: the reference radius (a rock of mass 1000) times the cube root of mass / 1000.</summary>
     public static int RadiusOfMass(int mass) => (int)(DepositRules.BaseRockRadiusUnits * IntMath.ICbrt(Math.Max(1L, mass) * 1_000_000L) / 1000);

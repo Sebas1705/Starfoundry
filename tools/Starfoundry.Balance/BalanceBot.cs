@@ -351,10 +351,10 @@ public sealed partial class BalanceBot
         }
     }
 
-    private void Steer((int X, int Y, int Z) target)
+    private void Steer((long X, long Y, long Z) target)
     {
         var p = Net.GetPlayerInfo(0);
-        static int Axis(int diffUnits) => Math.Abs(diffUnits) > Units.CellUnits / 2 ? Math.Sign(diffUnits) : 0;
+        static int Axis(long diffUnits) => Math.Abs(diffUnits) > Units.CellUnits / 2 ? Math.Sign(diffUnits) : 0;
         var intent = (Axis(target.X * Units.CellUnits - p.X), Axis(target.Y * Units.CellUnits - p.Y), Axis(target.Z * Units.CellUnits - p.Z));
         if (intent == _intent) return;
         _intent = intent;

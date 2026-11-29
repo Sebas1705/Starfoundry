@@ -36,10 +36,10 @@ public class FieldTests
         return list;
     }
 
-    private static List<(int Item, int X, int Y, int Z, int Initial, int Density, int Radius)> Rocks(SimWorld w)
+    private static List<(int Item, long X, long Y, long Z, int Initial, int Density, int Radius)> Rocks(SimWorld w)
     {
         var n = w.Network;
-        var list = new List<(int, int, int, int, int, int, int)>();
+        var list = new List<(int, long, long, long, int, int, int)>();
         for (int i = 0; i < n.DepositCount; i++)
             if (n.DepositIsFieldRock(i))
             {
@@ -236,7 +236,7 @@ public class FieldTests
         Go(a, 3000, 0, 3000); Go(a, 9000, 100, -6000); Go(a, -5000, 0, 2500); Go(a, 6000, 0, 6000);
         var b = World();
         Go(b, -9000, 0, -9000); Go(b, 6000, 0, 6000);
-        var near = (int X, int Y, int Z) => Math.Abs(X - 6000) < 300 && Math.Abs(Y) < 300 && Math.Abs(Z - 6000) < 300;
+        var near = (long X, long Y, long Z) => Math.Abs(X - 6000) < 300 && Math.Abs(Y) < 300 && Math.Abs(Z - 6000) < 300;
         var ra = Rocks(a).Where(r => near(r.X, r.Y, r.Z)).ToList();
         var rb = Rocks(b).Where(r => near(r.X, r.Y, r.Z)).ToList();
         Assert.NotEmpty(ra);
@@ -310,7 +310,7 @@ public class FieldTests
         Assert.Equal(-1, n.MiningDeposit(0)); // the order is dropped on the next tick
 
         // Fly far away so the sector is forgotten, then come back: the rock stays gone, and the others are as they were.
-        bool Near(int X, int Y, int Z) => Math.Abs(X - 4000) < 300 && Math.Abs(Y) < 300 && Math.Abs(Z - 4000) < 300; // well inside the load radius both times
+        bool Near(long X, long Y, long Z) => Math.Abs(X - 4000) < 300 && Math.Abs(Y) < 300 && Math.Abs(Z - 4000) < 300; // well inside the load radius both times
         var others = Rocks(w).Where(r => Near(r.X, r.Y, r.Z) && !(r.X == q.X && r.Y == q.Y && r.Z == q.Z)).ToList();
         Go(w, 4000 + 3000, 0, 4000);
         Assert.DoesNotContain(Rocks(w), r => r.X == q.X && r.Y == q.Y && r.Z == q.Z);

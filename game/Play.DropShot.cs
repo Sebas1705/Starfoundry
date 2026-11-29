@@ -45,7 +45,7 @@ public partial class Play
                 {
                     var k = Net.Pickups().First();
                     var eye = View.ToUnitsTrunc(AimOrigin());
-                    Send(new PickUp(k.Id, true, (int)eye.X, (int)eye.Y, (int)eye.Z));
+                    Send(new PickUp(k.Id, true, eye.X, eye.Y, eye.Z));
                 }
                 _feelPhase = 3; _feelWait = 0;
                 break;

@@ -28,7 +28,7 @@ public class WorldScaleTests
         w.Step();
     }
 
-    private static (int X, int Y, int Z) Pos(SimWorld w) { var p = w.Network.GetPlayerInfo(0); return (p.X, p.Y, p.Z); }
+    private static (long X, long Y, long Z) Pos(SimWorld w) { var p = w.Network.GetPlayerInfo(0); return (p.X, p.Y, p.Z); }
 
     private static long Speed(SimWorld w)
     {

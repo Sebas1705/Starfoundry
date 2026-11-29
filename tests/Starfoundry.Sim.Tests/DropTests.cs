@@ -21,7 +21,7 @@ public class DropTests
         return w.LastResults.Single().Reject;
     }
 
-    private static (int X, int Y, int Z) Here(SimWorld w) { var p = w.Network.GetPlayerInfo(0); return (p.X, p.Y, p.Z); }
+    private static (int X, int Y, int Z) Here(SimWorld w) { var p = w.Network.GetPlayerInfo(0); return ((int)p.X, (int)p.Y, (int)p.Z); }
 
     private static DropItems DropBag(SimWorld w, int slot, int count, int dx = 0)
     {

@@ -80,14 +80,14 @@ public static class PlayerRules
 
 /// <summary>Read-only view of a deposit, for rendering and panels. Position in cells, density in percent.</summary>
 public readonly record struct DepositInfo(
-    int Id, int Item, int Initial, int Remaining, int X, int Y, int Z, bool Revealed, int Density);
+    int Id, int Item, int Initial, int Remaining, long X, long Y, long Z, bool Revealed, int Density);
 
 /// <summary>Read-only view of a player, for rendering and tests. Positions are in units (<see cref="Units.CellUnits"/> per cell).</summary>
 public readonly record struct PlayerInfo(
     int Id, int HoldTotal, int MiningDeposit, int ShipRecipe, bool ShipCrafting, int ShipRemaining,
-    int X = 0, int Y = 0, int Z = 0, int MoveX = 0, int MoveY = 0, int MoveZ = 0,
+    long X = 0, long Y = 0, long Z = 0, int MoveX = 0, int MoveY = 0, int MoveZ = 0,
     int ScanCooldown = 0, int JumpTarget = -1, int JumpRemaining = 0, int Hull = 0, bool Armed = false, int RespawnRemaining = 0,
-    int ThrustX = 0, int ThrustY = 0, int ThrustZ = 0, int VelX = 0, int VelY = 0, int VelZ = 0, IReadOnlyList<int>? Queue = null)
+    int ThrustX = 0, int ThrustY = 0, int ThrustZ = 0, long VelX = 0, long VelY = 0, long VelZ = 0, IReadOnlyList<int>? Queue = null)
 {
     /// <summary>The recipes waiting at the workbench, in order (ADR 0039); always empty in a world with the legacy ship rules.</summary>
     public IReadOnlyList<int> BenchQueue => Queue ?? Array.Empty<int>();
@@ -117,7 +117,7 @@ internal sealed partial class Player
     public int ShipReserved;
 
     /// <summary>Position in units and the movement intent per axis (-1, 0 or 1).</summary>
-    public int X, Y, Z;
+    public long X, Y, Z;
     public int MoveX, MoveY, MoveZ;
 
     /// <summary>Thrust vector (scaled by <see cref="PlayerRules.ThrustScale"/>) and the signed sub-unit remainder per axis,
@@ -138,13 +138,13 @@ internal sealed partial class Player
     public bool Cruise;
 
     /// <summary>How far the ship moved during the last tick, in units per axis. Derived each tick before it is used; never saved.</summary>
-    public int StepDx, StepDy, StepDz;
+    public long StepDx, StepDy, StepDz;
 
     /// <summary>
     /// The ship's velocity in thousandths of a unit per tick, per axis (ADR 0033). Zero in worlds without flight inertia: there the position changes by
     /// the thrust directly. The sub-milli remainder of the position advance is kept in <see cref="VelRemX"/> and the others. Mixed only when non-zero.
     /// </summary>
-    public int VelX, VelY, VelZ;
+    public long VelX, VelY, VelZ;
     public int VelRemX, VelRemY, VelRemZ;
 
     public bool HasVelocity => (VelX | VelY | VelZ) != 0;
@@ -222,7 +222,7 @@ internal sealed class Deposit
     public readonly int Initial;
 
     /// <summary>Centre of the deposit in cells.</summary>
-    public readonly int X, Y, Z;
+    public readonly long X, Y, Z;
     public int Remaining;
 
     /// <summary>Richness in percent of the base rate (25 to 200); mining and drilling time scale by 100 / density.</summary>
@@ -256,7 +256,7 @@ internal sealed class Deposit
     /// <summary>The radius of the rock in units: its own for a field rock, else the nominal radius of a deposit of this size.</summary>
     public int RadiusUnits => Radius > 0 ? Radius : DepositRules.NominalRadiusUnits(Initial);
 
-    public Deposit(int id, int item, int amount, int x, int y, int z)
+    public Deposit(int id, int item, int amount, long x, long y, long z)
     {
         Id = id; Item = item; Initial = amount; Remaining = amount; X = x; Y = y; Z = z;
     }
@@ -364,7 +364,7 @@ public sealed partial class BeltNetwork
     // ---- deposits -----------------------------------------------------------------------------
 
     /// <summary>Adds a deposit centred on a cell (the origin by default, which is where players start).</summary>
-    public int AddDeposit(int item, int amount, int x = 0, int y = 0, int z = 0, bool revealed = true, int density = DepositRules.DefaultDensity)
+    public int AddDeposit(int item, int amount, long x = 0, long y = 0, long z = 0, bool revealed = true, int density = DepositRules.DefaultDensity)
     {
         var content = Content ?? throw new InvalidOperationException("The network has no content.");
         if ((uint)item >= (uint)content.Items.Count) throw new ArgumentOutOfRangeException(nameof(item));
@@ -380,7 +380,7 @@ public sealed partial class BeltNetwork
     }
 
     /// <summary>Centre of the deposit, in cells.</summary>
-    public (int X, int Y, int Z) DepositPosition(int id)
+    public (long X, long Y, long Z) DepositPosition(int id)
     {
         var d = GetDeposit(id);
         return (d.X, d.Y, d.Z);
@@ -755,7 +755,7 @@ public sealed partial class BeltNetwork
             }
             else if (p.RespawnRemaining == 0 && ((p.MoveX | p.MoveY | p.MoveZ) != 0 || p.HasThrust || p.HasVelocity))
             {
-                int x0 = p.X, y0 = p.Y, z0 = p.Z;
+                long x0 = p.X, y0 = p.Y, z0 = p.Z;
                 MoveShip(p);
                 p.StepDx = p.X - x0; p.StepDy = p.Y - y0; p.StepDz = p.Z - z0;
                 DiscoverAt(p);
@@ -791,7 +791,7 @@ public sealed partial class BeltNetwork
             return;
         }
 
-        int limit = WorldLimit;
+        long limit = WorldLimit;
         if (p.HasThrust)
         {
             // Truncation toward zero on the accumulated value with a signed remainder: both signs behave alike.

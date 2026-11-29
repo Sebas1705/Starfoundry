@@ -62,7 +62,7 @@ public class FlightFeelTests
     /// <summary>A world in open space with a ship at the origin, the unlogged setup the scripts start from.</summary>
     private static SimWorld Flyer(WorldRules? rules = null, ContentDb? content = null) { var w = World(content ?? Clean, rules); Ship(w); return w; }
 
-    private static (int X, int Y, int Z) Vel(SimWorld w) => w.Network.ShipVelocityMilli(0);
+    private static (int X, int Y, int Z) Vel(SimWorld w) { var v = w.Network.ShipVelocityMilli(0); return (checked((int)v.X), checked((int)v.Y), checked((int)v.Z)); }
 
     private static long Speed((int X, int Y, int Z) v) => (long)Math.Sqrt((double)v.X * v.X + (double)v.Y * v.Y + (double)v.Z * v.Z);
 
@@ -337,7 +337,7 @@ public class FlightFeelTests
     {
         var g = w.Network.Galaxy!;
         for (int i = 0; i < g.Deposits.Count; i++)
-            if (g.Deposits[i].System == 0 && w.Network.IsDepositRevealed(i)) return (i, g.Deposits[i].X, g.Deposits[i].Y, g.Deposits[i].Z);
+            if (g.Deposits[i].System == 0 && w.Network.IsDepositRevealed(i)) return (i, (int)g.Deposits[i].X, (int)g.Deposits[i].Y, (int)g.Deposits[i].Z);
         throw new InvalidOperationException("no home deposit");
     }
 

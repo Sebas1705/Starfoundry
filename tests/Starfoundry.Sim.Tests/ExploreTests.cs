@@ -81,7 +81,7 @@ public class ExploreTests
         Assert.Equal(Reject.NotDiscovered, Run(w, new StartMining(hidden)).Reject);
 
         var (x, y, z) = w.Network.DepositPosition(hidden);
-        Ok(w, new PlaceMachine(x, y, z + 1, Drill, DrillIron)); // sandbox: no range, so we can build right next to it
+        Ok(w, new PlaceMachine((int)x, (int)y, (int)z + 1, Drill, DrillIron)); // sandbox: no range, so we can build right next to it
         Assert.Equal(Reject.NotDiscovered, Run(w, new LinkDeposit(0, hidden)).Reject);
         w.ValidateInvariants();
     }
@@ -237,7 +237,7 @@ public class ExploreTests
         while (w.Network.CurrentSystem(0) != target && guard++ < 20_000)
         {
             var p = w.Network.GetPlayerInfo(0);
-            static int Axis(int diff) => Math.Abs(diff) > Units.CellUnits ? Math.Sign(diff) : 0;
+            static int Axis(long diff) => Math.Abs(diff) > Units.CellUnits ? Math.Sign(diff) : 0;
             var intent = (Axis(sys.X * Units.CellUnits - p.X), Axis(sys.Y * Units.CellUnits - p.Y), Axis(sys.Z * Units.CellUnits - p.Z));
             if (intent != lastIntent) { w.Submit(0, new SetMovement(intent.Item1, intent.Item2, intent.Item3)); lastIntent = intent; }
             w.Step();

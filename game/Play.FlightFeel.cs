@@ -16,7 +16,7 @@ public partial class Play
     private float _targetShown; // the demanded speed as the gauge shows it: eased, so a key press or release does not snap it
     private float _speedCps, _topCps, _targetCps, _accelNorm, _fovKick, _flameLevel, _rumble;
     private Vector3 _velCps;
-    private (int X, int Y, int Z) _lastVelMilli;
+    private (long X, long Y, long Z) _lastVelMilli;
     private long _lastVelTick = -1;
     private float _accelRaw;
 

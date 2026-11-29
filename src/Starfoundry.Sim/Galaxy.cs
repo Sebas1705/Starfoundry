@@ -28,17 +28,17 @@ public struct SplitMix64
 }
 
 /// <summary>A star system: an anchor position in cells, an archetype and lanes to other systems.</summary>
-public sealed record StarSystem(int Id, string Name, int X, int Y, int Z, int Archetype, int[] Lanes, int Star = 0);
+public sealed record StarSystem(int Id, string Name, long X, long Y, long Z, int Archetype, int[] Lanes, int Star = 0);
 
 /// <summary>
 /// An obstacle the generator placed. Positions and radius are in units (240 per cell); the id is the index in <see cref="Galaxy.Obstacles"/>.
 /// A drifter moves along <paramref name="Axis"/> (0 x, 1 y, 2 z) between plus and minus <paramref name="Amplitude"/> units, starting at <paramref name="Phase"/>.
 /// A wreck holds <paramref name="LootCount"/> of item <paramref name="LootItem"/>. <paramref name="Seed"/> shapes the model.
 /// </summary>
-public sealed record GeneratedObstacle(int System, int Kind, int X, int Y, int Z, int Radius, int Seed, int Axis = 0, int Amplitude = 0, int Phase = 0, int LootItem = -1, int LootCount = 0);
+public sealed record GeneratedObstacle(int System, int Kind, long X, long Y, long Z, int Radius, int Seed, int Axis = 0, int Amplitude = 0, int Phase = 0, int LootItem = -1, int LootCount = 0);
 
 /// <summary>A deposit the generator created for a system; the world adds them in this order, so ids match indices.</summary>
-public sealed record GeneratedDeposit(int System, int Item, int Amount, int X, int Y, int Z, int Density = DepositRules.DefaultDensity);
+public sealed record GeneratedDeposit(int System, int Item, int Amount, long X, long Y, long Z, int Density = DepositRules.DefaultDensity);
 
 /// <summary>
 /// An immutable generated galaxy. Systems sit on a jittered grid in one shared coordinate space, so belts,
@@ -252,7 +252,7 @@ public sealed class Galaxy
         return new Galaxy(seed, rules, systems, deposits.ToArray(), obstacles.ToArray(), wide is not null);
     }
 
-    private static long DistSq((int X, int Y, int Z) a, (int X, int Y, int Z) b)
+    private static long DistSq((long X, long Y, long Z) a, (long X, long Y, long Z) b)
     {
         long dx = a.X - b.X, dy = a.Y - b.Y, dz = a.Z - b.Z;
         return dx * dx + dy * dy + dz * dz;

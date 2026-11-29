@@ -467,7 +467,7 @@ public class ScenarioTests
         var net = w.Network;
         Assert.Equal(0, net.StationsFounded);
         var p = net.GetPlayerInfo(0);
-        int Floor(int units) => (int)Math.Floor(units / (double)Units.CellUnits);
+        int Floor(long units) => (int)Math.Floor(units / (double)Units.CellUnits);
         Ok(w, new FoundStation(Floor(p.X), Floor(p.Y), Floor(p.Z) - 16));
         Assert.Equal(1, net.StationsFounded);
         int station = net.Structures().Single(s => s.Kind == StructureKind.Station).Id;

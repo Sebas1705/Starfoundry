@@ -24,7 +24,7 @@ public class StartFlightCollisionTests
         for (int d = 0; d < w.Network.DepositCount; d++)
         {
             var p = w.Network.DepositPosition(d);
-            if (Math.Abs(p.X) < 90 && Math.Abs(p.Y) < 90 && Math.Abs(p.Z) < 90 && w.Network.GetDepositInfo(d).Revealed) rocks.Add(p);
+            if (Math.Abs(p.X) < 90 && Math.Abs(p.Y) < 90 && Math.Abs(p.Z) < 90 && w.Network.GetDepositInfo(d).Revealed) rocks.Add(((int)p.X, (int)p.Y, (int)p.Z));
         }
         return rocks;
     }

@@ -2,7 +2,7 @@ namespace Starfoundry.Sim;
 
 public sealed partial class BeltNetwork
 {
-    private bool ActorNearShip(Player p, int x, int y, int z)
+    private bool ActorNearShip(Player p, long x, long y, long z)
     {
         var (hx, hy, hz) = NearestHullPoint(p, x, y, z);
         long dx = hx - x, dy = hy - y, dz = hz - z, r = FeelRules.DropActorReachUnits;
@@ -10,14 +10,14 @@ public sealed partial class BeltNetwork
     }
 
     /// <summary>Drops items from the person's inventory or the hold onto the ground (ADR 0038).</summary>
-    internal Reject DropItemsCore(int player, ContainerRef from, int slot, int count, int x, int y, int z)
+    internal Reject DropItemsCore(int player, ContainerRef from, int slot, int count, long x, long y, long z)
     {
         if (Rules.LegacyInventory || Rules.LegacyFeel) return Reject.NotAllowedHere;
         if (Content is null) return Reject.NoContent;
         if (!_players.TryGetValue(player, out var p) || p.RespawnRemaining > 0 || p.ShipLost) return Reject.InvalidArgument;
         if (from.Kind is not (ContainerKind.Person or ContainerKind.Hold)) return Reject.InvalidArgument;
         long lim = WorldLimit * 2L;
-        if (Math.Abs((long)x) > lim || Math.Abs((long)y) > lim || Math.Abs((long)z) > lim) return Reject.InvalidArgument;
+        if (Math.Abs(x) > lim || Math.Abs(y) > lim || Math.Abs(z) > lim) return Reject.InvalidArgument;
         if (!SlotAddressOk(from, slot, target: false)) return Reject.InvalidArgument;
         if (!ActorNearShip(p, x, y, z)) return Reject.OutOfRange;
         if (!Peek(p, from, slot, out int item, out int have) || have <= 0) return Reject.NotEnoughItems;
@@ -41,7 +41,7 @@ public sealed partial class BeltNetwork
     }
 
     /// <summary>Picks a stack up by hand (ADR 0038): the person's inventory first, then the hold.</summary>
-    internal Reject PickUpCore(int player, int entity, bool seated, int x, int y, int z)
+    internal Reject PickUpCore(int player, int entity, bool seated, long x, long y, long z)
     {
         if (Rules.LegacyInventory || Rules.LegacyFeel) return Reject.NotAllowedHere;
         if (Content is null) return Reject.NoContent;

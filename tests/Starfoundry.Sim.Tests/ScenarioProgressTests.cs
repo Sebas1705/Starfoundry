@@ -91,7 +91,7 @@ public class ScenarioProgressTests
         Assert.Equal(before + 1, w.Network.WavesSpawned);
     }
 
-    private static int Floor(int units) => (int)Math.Floor(units / (double)Units.CellUnits);
+    private static int Floor(long units) => (int)Math.Floor(units / (double)Units.CellUnits);
 
     private static void FoundStation(SimWorld w)
     {
