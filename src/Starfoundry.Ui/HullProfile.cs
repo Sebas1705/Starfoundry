@@ -93,6 +93,26 @@ public static class HullProfile
         return (h % 20) switch { < 5 => SkinPlain, < 8 => SkinArched, < 10 => SkinBoxy, < 13 => SkinRibbed, < 16 => SkinStepped, < 18 => SkinNiched, _ => SkinFlared };
     }
 
+    // ---- station wall skins (ADR 0059): client-only variety of the wall panelling of a station module -----------------------------
+
+    /// <summary>The wall treatments of a station module (the walls of a station are flat slabs, so a skin is only what is fixed to them): the raised panels it always had, vertical ribs, a plinth with a cap rail, and horizontal bands.</summary>
+    public const int StationPanelled = 0, StationRibbed = 1, StationPlinth = 2, StationBanded = 3, StationSkinCount = 4;
+
+    /// <summary>The wall skin of a station module of <paramref name="kind"/> at (mx, my, mz), from a hash of its kind and place (the same inputs always give the same skin, so the model never changes between two views). Two in five are panelled; the other three skins share the rest. A docking module and the core are always panelled, so the places a pilot looks for stay recognisable.</summary>
+    public static int StationSkinOf(ModuleKind kind, int mx, int my, int mz)
+    {
+        if (kind is ModuleKind.Core or ModuleKind.Dock) return StationPanelled;
+        uint h = unchecked((uint)(mx * 73856093) ^ (uint)(my * 19349663) ^ (uint)(mz * 83492791) ^ ((uint)(int)kind * 2654435761u) ^ 0x9e3779b9u);
+        unchecked { h ^= h >> 15; h *= 0x2c1b3c6d; h ^= h >> 13; }
+        return (h % 10) switch { < 4 => StationPanelled, < 6 => StationRibbed, < 8 => StationPlinth, _ => StationBanded };
+    }
+
+    /// <summary>The bits of a station skin in a mask (the low two own-skin bits; a station mask never carries a front or rear skin).</summary>
+    public static int StationSkinBits(int skin) => (skin & 3) << SkinShift;
+
+    /// <summary>The station wall skin (0 to 3) a mask carries.</summary>
+    public static int StationSkinOfMask(int mask) => (mask >> SkinShift) & 3;
+
     /// <summary>The own skin of a module from its mask (0 to 7).</summary>
     public static int SkinOfMask(int mask) => ((mask >> SkinShift) & 3) | (((mask >> 31) & 1) << 2);
 

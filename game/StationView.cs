@@ -168,7 +168,17 @@ void fragment() {
             // The docking bits (free ports, airlocks of a docked ship) are part of the mask, so docking rebuilds the two modules at the port.
             ModuleKind? KindAt(int x, int y, int z) => st.Modules.TryGetValue((x, y, z), out var kind) ? kind : null;
             var dock = DockBits(net, st);
-            int Mask(int x, int y, int z) => ModuleModels.NeighbourMask(KindAt, x, y, z) | dock.GetValueOrDefault((x, y, z));
+            var spanCells = !ship && net.SpanRules ? net.Spans(st.Id).ToList() : new();
+            // ADR 0059: a station module wears a wall skin picked from its kind and place; the cells of a large module share the skin of its first cell, so one hall is panelled alike
+            int WallSkin(int x, int y, int z)
+            {
+                foreach (var sp in spanCells)
+                    if (y == sp.My && x >= sp.Mx && x < sp.Mx + sp.Size && z >= sp.Mz && z < sp.Mz + sp.Size) return Starfoundry.Ui.HullProfile.StationSkinOf(KindAt(x, y, z) ?? ModuleKind.Hull, sp.Mx, sp.My, sp.Mz);
+                return Starfoundry.Ui.HullProfile.StationSkinOf(KindAt(x, y, z) ?? ModuleKind.Hull, x, y, z);
+            }
+            int Mask(int x, int y, int z) =>
+                (ship ? ModuleModels.NeighbourMask(KindAt, x, y, z) : (ModuleModels.NeighbourMask(KindAt, x, y, z) & ~Starfoundry.Ui.HullProfile.SkinMask) | Starfoundry.Ui.HullProfile.StationSkinBits(WallSkin(x, y, z)))
+                | dock.GetValueOrDefault((x, y, z));
             foreach (var key in sr.Modules.Keys.ToList())
                 if (!st.Modules.TryGetValue(key, out var k) || k != sr.Modules[key].Kind
                     || sr.Masks[key] != Mask(key.Mx, key.My, key.Mz) || sr.Seams[key] != SeamBits(net, st.Id, key))
