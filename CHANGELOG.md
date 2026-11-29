@@ -10,6 +10,7 @@ First public build: no version has been released yet (`VERSION` is 0.1.0). The l
 
 ### Added
 
+- Hull shapes ([ADR 0061](docs/adr/0061-hull-shapes-cut-the-module-box.md)): a module of a ship or a station can be chamfered, bevelled, rounded, barrelled or turned into a pillar, an eave or a ramp, from the blueprint editor; a shape is free, cuts the hit volume and the floor to match, and needs a straight face where another module or a docking collar attaches; new worlds only, behind the `LegacyHullShapes` flag (log version 35).
 - Stacks dropped on your ship ride with it ([ADR 0060](docs/adr/0060-stacks-dropped-on-the-ship-ride-with-it.md)): a stack dropped inside or against the hull keeps its place in the ship's frame and flies, turns and docks with it instead of staying behind; new worlds only, behind the `LegacyRidingStacks` flag and log version 34.
 - Station wall skins ([ADR 0059](docs/adr/0059-station-walls-wear-four-skins.md)): station modules wear one of four wall looks (panelled, ribbed, plinth, banded), chosen from the module kind and place; the core and the dock stay panelled. Client only, no log or save change.
 - Ship designs that come with the game ([ADR 0058](docs/adr/0058-ship-designs-ship-with-the-game.md)): a miner, a hauler, a gunship and a scout list as read-only "Built-in" designs in the blueprint editor, load into the draft and apply on the docked starter ship like any design; duplicate one to edit your own copy. Client only, no log change.

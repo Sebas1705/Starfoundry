@@ -31,6 +31,8 @@ public static partial class Loc
         ["research.core:large_structures"] = ("Estructuras grandes", "Large structures"),
         ["research.core:large_structures.desc"] = ("Módulos grandes: bahías, bodegas y cascos de 2 x 2 o 3 x 3 módulos con un solo suelo, algo más baratos por módulo.", "Large modules: bays, holds and hulls of 2 x 2 or 3 x 3 modules with one joined floor, a little cheaper per module."),
         ["toast.reject.badSpan"] = ("Un módulo grande es un cuadrado completo de 2 x 2 o 3 x 3 módulos del mismo tipo, y ese tipo debe poder ser grande", "A large module is a full square of 2 x 2 or 3 x 3 modules of one kind, and that kind has to be allowed to be large"),
+        ["toast.reject.badShape"] = ("Esa forma no cabe aquí: un módulo grande, el núcleo, un astillero y otros módulos con función propia conservan su caja, y un borde redondeado deja sin cara recta la pared donde apoya otro módulo o un anillo de atraque", "That shape does not fit here: a large module, the core, a shipyard and other modules with a job of their own keep their box, and a rounded edge leaves no straight face where another module or a docking collar attaches"),
+        ["toast.reject.hullCut"] = ("La forma recortaría el suelo donde hay una máquina o una cinta", "The shape would cut away the floor where a machine or a belt stands"),
         ["bp.tool.large"] = ("Módulo grande", "Large module"),
         ["bp.tool.large.hint"] = ("elige el tipo y el tamaño en la paleta; un clic pone el cuadrado entero desde esa casilla; borrar quita el módulo grande entero", "pick the kind and size in the palette; a click places the whole square from that tile; delete takes the whole large module away"),
         ["bp.large.size"] = ("{0} grande {1} x {1}", "Large {0} {1} x {1}"),

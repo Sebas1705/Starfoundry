@@ -27,13 +27,27 @@ public sealed class BlueprintDraft
     private readonly Dictionary<(int Mx, int My, int Mz), ModuleKind> _original = new();
     private readonly SortedSet<(int Mx, int My, int Mz, int Face)> _pieces = new(), _originalPieces = new();
     private readonly SortedSet<(int Mx, int My, int Mz, int Size)> _spans = new(), _originalSpans = new();
+    private readonly Dictionary<(int Mx, int My, int Mz), int> _shapes = new(), _originalShapes = new();
     private readonly List<Snapshot> _undo = new(), _redo = new();
     private List<((int Mx, int My, int Mz) Offset, ModuleKind Kind, int Rotation)> _clipboard = new();
+    private Dictionary<(int Mx, int My, int Mz), int> _clipboardShapes = new();
 
-    private sealed record Snapshot(((int Mx, int My, int Mz) Key, ModuleKind Kind, int Rotation)[] Parts, (int Mx, int My, int Mz, int Face)[] Pieces, (int Mx, int My, int Mz, int Size)[] Spans);
+    private sealed record Snapshot(((int Mx, int My, int Mz) Key, ModuleKind Kind, int Rotation)[] Parts, (int Mx, int My, int Mz, int Face)[] Pieces, (int Mx, int My, int Mz, int Size)[] Spans, KeyValuePair<(int Mx, int My, int Mz), int>[] Shapes);
 
     /// <summary>True in a world with large modules (ADR 0051): the draft then carries its spans, and <see cref="ToCommand"/> sends them. Set by <see cref="Load"/>.</summary>
     public bool UsesSpans { get; private set; }
+
+    /// <summary>True in a world with hull shapes (ADR 0061): the draft then carries a shape per module and <see cref="ToCommand"/> sends them. Set by <see cref="Load"/>.</summary>
+    public bool UsesShapes { get; private set; }
+
+    /// <summary>The hull shape of a module of the draft (a <see cref="HullShapes"/> code, 0 for the plain box).</summary>
+    public int ShapeOf((int Mx, int My, int Mz) key) => _shapes.GetValueOrDefault(key);
+
+    /// <summary>The shape the structure itself holds for a module.</summary>
+    public int OriginalShapeOf((int Mx, int My, int Mz) key) => _originalShapes.GetValueOrDefault(key);
+
+    /// <summary>The draft's shaped modules.</summary>
+    public IReadOnlyDictionary<(int Mx, int My, int Mz), int> Shapes => _shapes;
 
     /// <summary>The draft's large modules, in anchor order.</summary>
     public IEnumerable<DesignSpan> Spans => _spans.Select(s => new DesignSpan(s.Mx, s.My, s.Mz, s.Size));
@@ -105,13 +119,16 @@ public sealed class BlueprintDraft
     // ---- loading and the plain state --------------------------------------------------------------------------
 
     /// <summary>Loads the structure's modules as the draft and as the layout Revert goes back to; the history and the clipboard are cleared.</summary>
-    public void Load(IEnumerable<KeyValuePair<(int Mx, int My, int Mz), ModuleKind>> modules, StructureKind kind = StructureKind.Ship, int structureId = -1, IEnumerable<DockPieceSpec>? pieces = null, IEnumerable<DesignSpan>? spans = null)
+    public void Load(IEnumerable<KeyValuePair<(int Mx, int My, int Mz), ModuleKind>> modules, StructureKind kind = StructureKind.Ship, int structureId = -1, IEnumerable<DockPieceSpec>? pieces = null, IEnumerable<DesignSpan>? spans = null, IEnumerable<KeyValuePair<(int Mx, int My, int Mz), int>>? shapes = null)
     {
         Kind = kind; StructureId = structureId;
-        _kinds.Clear(); _rotation.Clear(); _original.Clear(); _undo.Clear(); _redo.Clear(); _clipboard = new();
-        _pieces.Clear(); _originalPieces.Clear(); _spans.Clear(); _originalSpans.Clear();
+        _kinds.Clear(); _rotation.Clear(); _original.Clear(); _undo.Clear(); _redo.Clear(); _clipboard = new(); _clipboardShapes = new();
+        _pieces.Clear(); _originalPieces.Clear(); _spans.Clear(); _originalSpans.Clear(); _shapes.Clear(); _originalShapes.Clear();
         UsesPieces = pieces is not null;
         UsesSpans = spans is not null;
+        UsesShapes = shapes is not null;
+        if (shapes is not null)
+            foreach (var (k, code) in shapes) { _shapes[k] = code; _originalShapes[k] = code; }
         if (spans is not null)
             foreach (var sp in spans) { _spans.Add((sp.Mx, sp.My, sp.Mz, sp.Size)); _originalSpans.Add((sp.Mx, sp.My, sp.Mz, sp.Size)); }
         foreach (var (k, v) in modules) { _kinds[k] = v; _original[k] = v; }
@@ -126,6 +143,7 @@ public sealed class BlueprintDraft
         get
         {
             if (!_pieces.SetEquals(_originalPieces) || !_spans.SetEquals(_originalSpans)) return true;
+            if (_shapes.Count != _originalShapes.Count || _shapes.Any(kv => _originalShapes.GetValueOrDefault(kv.Key) != kv.Value)) return true;
             if (_kinds.Count != _original.Count) return true;
             foreach (var (k, v) in _kinds)
                 if (!_original.TryGetValue(k, out var o) || o != v) return true;
@@ -136,7 +154,7 @@ public sealed class BlueprintDraft
     public int RotationOf((int Mx, int My, int Mz) key) => _rotation.GetValueOrDefault(key);
 
     /// <summary>The module list the command carries.</summary>
-    public DesignModule[] ToModules() => _kinds.Select(kv => new DesignModule(kv.Key.Mx, kv.Key.My, kv.Key.Mz, kv.Value)).ToArray();
+    public DesignModule[] ToModules() => _kinds.Select(kv => new DesignModule(kv.Key.Mx, kv.Key.My, kv.Key.Mz, kv.Value, UsesShapes ? _shapes.GetValueOrDefault(kv.Key) : 0)).ToArray();
 
     /// <summary>The one command that applies the draft: <see cref="ApplyBlueprint"/> for a station, <see cref="DesignerApply"/> for the ship.</summary>
     public Command ToCommand() => Kind == StructureKind.Station ? new ApplyBlueprint(StructureId, ToModules(), null, PiecesCarried(), SpansCarried()) : new DesignerApply(ToModules(), PiecesCarried(), SpansCarried());
@@ -167,7 +185,7 @@ public sealed class BlueprintDraft
 
     // ---- history ------------------------------------------------------------------------------------------------
 
-    private Snapshot Capture() => new(_kinds.Select(kv => (kv.Key, kv.Value, _rotation.GetValueOrDefault(kv.Key))).ToArray(), _pieces.ToArray(), _spans.ToArray());
+    private Snapshot Capture() => new(_kinds.Select(kv => (kv.Key, kv.Value, _rotation.GetValueOrDefault(kv.Key))).ToArray(), _pieces.ToArray(), _spans.ToArray(), _shapes.ToArray());
 
     private void Restore(Snapshot s)
     {
@@ -177,6 +195,8 @@ public sealed class BlueprintDraft
         foreach (var p in s.Pieces) _pieces.Add(p);
         _spans.Clear();
         foreach (var p in s.Spans) _spans.Add(p);
+        _shapes.Clear();
+        foreach (var kv in s.Shapes) _shapes[kv.Key] = kv.Value;
     }
 
     /// <summary>Records the state before an edit; a new edit forgets what could have been redone.</summary>
@@ -190,6 +210,7 @@ public sealed class BlueprintDraft
     private void Done()
     {
         if (UsesSpans) _spans.RemoveWhere(sp => !SpanWhole(sp)); // a large module with a cell gone falls apart into ordinary modules
+        if (_shapes.Count > 0) foreach (var key in _shapes.Keys.Where(k => !ShapeFits(k)).ToList()) _shapes.Remove(key); // a shape goes with its module, or when the module stops being able to carry it
         if (UsesPieces) _pieces.RemoveWhere(p => !_kinds.TryGetValue((p.Mx, p.My, p.Mz), out var k) || !DockRules.CanHostPiece(k, (Dir)p.Face)); // a collar goes with its host, or when the host stops being able to carry it
         Changed?.Invoke();
     }
@@ -219,10 +240,11 @@ public sealed class BlueprintDraft
     {
         if (!Dirty && _rotation.Count == 0) return;
         Push();
-        _kinds.Clear(); _rotation.Clear(); _pieces.Clear(); _spans.Clear();
+        _kinds.Clear(); _rotation.Clear(); _pieces.Clear(); _spans.Clear(); _shapes.Clear();
         foreach (var sp in _originalSpans) _spans.Add(sp);
         foreach (var (k, v) in _original) _kinds[k] = v;
         foreach (var p in _originalPieces) _pieces.Add(p);
+        foreach (var (k, code) in _originalShapes) _shapes[k] = code;
         Done();
     }
 
@@ -232,7 +254,7 @@ public sealed class BlueprintDraft
         var plan = parts.Where(p => StructureGrid.IsValidLocalModule(p.Cell.Mx, p.Cell.My, p.Cell.Mz)).Take(Max).ToList();
         int skipped = parts.Count() - plan.Count;
         Push();
-        _kinds.Clear(); _rotation.Clear();
+        _kinds.Clear(); _rotation.Clear(); _shapes.Clear();
         foreach (var (c, kind, rot) in plan) { _kinds[c] = kind; if (rot != 0) _rotation[c] = rot & 3; }
         Done();
         return new(plan.Count, skipped);
@@ -300,6 +322,8 @@ public sealed class BlueprintDraft
         }
         Push();
         var carried = list.Select(k => (k, _kinds[k], _rotation.GetValueOrDefault(k))).ToList();
+        var carriedShapes = list.Where(_shapes.ContainsKey).Select(k => (k, _shapes[k])).ToList();
+        foreach (var (k, _) in carriedShapes) _shapes.Remove(k);
         var carriedPieces = _pieces.Where(p => set.Contains((p.Mx, p.My, p.Mz))).ToList();
         foreach (var p in carriedPieces) _pieces.Remove(p);
         foreach (var p in carriedPieces) _pieces.Add((p.Mx + offset.Dx, p.My + offset.Dy, p.Mz + offset.Dz, p.Face)); // a collar moves with its module
@@ -310,6 +334,7 @@ public sealed class BlueprintDraft
             _kinds[t] = kind;
             if (rot != 0) _rotation[t] = rot;
         }
+        foreach (var (k, code) in carriedShapes) _shapes[(k.Mx + offset.Dx, k.My + offset.Dy, k.Mz + offset.Dz)] = code;
         Done();
         return new(list.Count, 0);
     }
@@ -320,7 +345,11 @@ public sealed class BlueprintDraft
         var list = keys.Distinct().Where(_kinds.ContainsKey).ToList();
         if (list.Count == 0 || (quarterTurns & 3) == 0) return new(0, list.Count);
         Push();
-        foreach (var k in list) _rotation[k] = (_rotation.GetValueOrDefault(k) + quarterTurns) & 3;
+        foreach (var k in list)
+        {
+            _rotation[k] = (_rotation.GetValueOrDefault(k) + quarterTurns) & 3;
+            if (_shapes.TryGetValue(k, out var code)) _shapes[k] = HullShapes.Turn(code, quarterTurns);
+        }
         Done();
         return new(list.Count, 0);
     }
@@ -421,6 +450,54 @@ public sealed class BlueprintDraft
         return DesignEditResult.Ok;
     }
 
+    /// <summary>
+    /// True when a module of the draft may keep its shape: the draft's world has shapes, the kind takes one, the shape is a known code and the module is not a part of a large module (ADR 0061). The
+    /// finer rules (a straight face for a neighbour or a collar, nothing on a cut roof, no machine where the floor is cut) are the simulation's and show in the check.
+    /// </summary>
+    private bool ShapeFits((int Mx, int My, int Mz) key) =>
+        UsesShapes && _shapes.TryGetValue(key, out var code) && code != 0 && HullShapes.IsValid(code) && _kinds.TryGetValue(key, out var kind) && HullShapes.AllowedOn(kind) && SpanAt(key) is null;
+
+    /// <summary>True when a module of the draft may be given a shape at all.</summary>
+    public bool CanShape((int Mx, int My, int Mz) key) => UsesShapes && _kinds.TryGetValue(key, out var kind) && HullShapes.AllowedOn(kind) && SpanAt(key) is null;
+
+    /// <summary>Gives a module a hull shape (0 takes it off), one undoable step.</summary>
+    public DesignEditResult SetShape((int Mx, int My, int Mz) key, int code)
+    {
+        if (!UsesShapes || !HullShapes.IsValid(code)) return DesignEditResult.KindNotAllowed;
+        if (!_kinds.ContainsKey(key)) return DesignEditResult.Empty;
+        if (code != 0 && !CanShape(key)) return DesignEditResult.KindNotAllowed;
+        if (ShapeOf(key) == code) return DesignEditResult.SameCell;
+        Push();
+        if (code == 0) _shapes.Remove(key); else _shapes[key] = code;
+        Done();
+        return DesignEditResult.Ok;
+    }
+
+    /// <summary>Gives every module of the list one shape in one undoable step; the ones that cannot take it are skipped.</summary>
+    public BulkResult SetShapes(IEnumerable<(int Mx, int My, int Mz)> keys, int code)
+    {
+        if (!UsesShapes || !HullShapes.IsValid(code)) return new(0, keys.Count());
+        var list = keys.Distinct().Where(_kinds.ContainsKey).ToList();
+        var fit = list.Where(k => (code == 0 || CanShape(k)) && ShapeOf(k) != code).ToList();
+        if (fit.Count == 0) return new(0, list.Count);
+        Push();
+        foreach (var k in fit) { if (code == 0) _shapes.Remove(k); else _shapes[k] = code; }
+        Done();
+        return new(fit.Count, list.Count - fit.Count);
+    }
+
+    /// <summary>The shape tool on a module: each click gives it the next shape of the family (all four turns of it), and after the last one the plain box. One undoable step.</summary>
+    public DesignEditResult CycleShape((int Mx, int My, int Mz) key, int family)
+    {
+        if (!UsesShapes || family is <= HullShapes.Box or >= HullShapes.FamilyCount) return DesignEditResult.KindNotAllowed;
+        if (!_kinds.ContainsKey(key)) return DesignEditResult.Empty;
+        if (!CanShape(key)) return DesignEditResult.KindNotAllowed;
+        int current = ShapeOf(key);
+        int next = 0;
+        if (HullShapes.FamilyOf(current) != family) next = HullShapes.Code(family, 0);
+        else if (family != HullShapes.Pillar && HullShapes.TurnOf(current) < 3) next = HullShapes.Code(family, HullShapes.TurnOf(current) + 1);
+        return SetShape(key, next);
+    }
     public DesignEditResult Upgrade((int Mx, int My, int Mz) key, ContentDb content)
     {
         if (!_kinds.TryGetValue(key, out var kind)) return DesignEditResult.Empty;
@@ -450,13 +527,19 @@ public sealed class BlueprintDraft
         var parts = keys.Distinct().Where(_kinds.ContainsKey).Select(k => (Key: k, Kind: _kinds[k], Rot: _rotation.GetValueOrDefault(k))).ToList();
         if (parts.Count == 0) return new(0, 0);
         var plan = new List<((int Mx, int My, int Mz) At, ModuleKind Kind, int Rot)>();
+        var planShapes = new Dictionary<(int Mx, int My, int Mz), int>();
         int skipped = 0;
         var taken = new HashSet<(int, int, int)>();
         foreach (var (key, kind, rot) in parts)
         {
             var t = Reflect(key, axis, plane2);
             bool free = CellFree(t) && taken.Add((t.Mx, t.My, t.Mz));
-            if (free && _kinds.Count + plan.Count < Max) plan.Add((t, kind, axis == GridAxis.Y ? rot : (4 - rot) & 3)); else skipped++;
+            if (free && _kinds.Count + plan.Count < Max)
+            {
+                plan.Add((t, kind, axis == GridAxis.Y ? rot : (4 - rot) & 3));
+                if (_shapes.TryGetValue(key, out var code) && HullShapes.Mirror(code, (int)axis) is var m and not 0) planShapes[t] = m;
+            }
+            else skipped++;
         }
         if (plan.Count == 0) return new(0, skipped);
         Push();
@@ -465,6 +548,7 @@ public sealed class BlueprintDraft
             _kinds[at] = kind;
             if (rot != 0) _rotation[at] = rot;
         }
+        foreach (var (at, code) in planShapes) _shapes[at] = code;
         Done();
         return new(plan.Count, skipped);
     }
@@ -473,11 +557,12 @@ public sealed class BlueprintDraft
     public int Copy(IEnumerable<(int Mx, int My, int Mz)> keys)
     {
         var list = keys.Distinct().Where(_kinds.ContainsKey).ToList();
-        _clipboard = new();
+        _clipboard = new(); _clipboardShapes = new();
         if (list.Count == 0) return 0;
         int x0 = list.Min(k => k.Mx), y0 = list.Min(k => k.My), z0 = list.Min(k => k.Mz);
         foreach (var k in list.OrderBy(k => k))
             _clipboard.Add(((k.Mx - x0, k.My - y0, k.Mz - z0), _kinds[k], _rotation.GetValueOrDefault(k)));
+        foreach (var k in list) if (_shapes.TryGetValue(k, out var code)) _clipboardShapes[(k.Mx - x0, k.My - y0, k.Mz - z0)] = code;
         return _clipboard.Count;
     }
 
@@ -499,6 +584,7 @@ public sealed class BlueprintDraft
         {
             _kinds[at] = kind;
             if (rot != 0) _rotation[at] = rot;
+            if (_clipboardShapes.TryGetValue((at.Mx - anchor.Mx, at.My - anchor.My, at.Mz - anchor.Mz), out var code)) _shapes[at] = code;
         }
         Done();
         return new(plan.Count, skipped);

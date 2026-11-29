@@ -94,7 +94,7 @@ public sealed class BlueprintSession
         {
             var st = net.GetStructure(ship);
             Interior.Load(structure >= 0 ? net.ReadInterior(structure) : BlueprintInterior.Empty);
-            Draft.Load(st.Modules, st.Kind, structure >= 0 ? structure : -1, net.DockPieceRules ? net.DockPieces(ship).ToList() : null, net.SpanRules ? net.Spans(ship).ToList() : null);
+            Draft.Load(st.Modules, st.Kind, structure >= 0 ? structure : -1, net.DockPieceRules ? net.DockPieces(ship).ToList() : null, net.SpanRules ? net.Spans(ship).ToList() : null, net.ShapeRules ? net.Shapes(ship).ToList() : null);
         }
         var (min, max) = Draft.Bounds(1);
         Camera.Frame(min, max);

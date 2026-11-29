@@ -57,6 +57,8 @@ public sealed partial class SimWorld
         if (pieceVerdict != Reject.None) return Fail(pieceVerdict);
         var spanVerdict = PlanSpans(ship, next, spans, out var spanPlan);
         if (spanVerdict != Reject.None) return Fail(spanVerdict);
+        var shapeVerdict = PlanShapes(modules, next, piecePlan, spanPlan, out var shapePlan);
+        if (shapeVerdict != Reject.None) return Fail(shapeVerdict);
 
         var old = ship.Modules;
         var removed = new List<(int Mx, int My, int Mz)>();
@@ -110,6 +112,7 @@ public sealed partial class SimWorld
         Network.ApplyDesign(shipId, removed, added);
         if (Network.DockPieceRules) Network.SetDockPieces(shipId, piecePlan.Next);
         if (Network.SpanRules) Network.SetSpans(shipId, spanPlan.Next);
+        if (Network.ShapeRules) Network.SetShapes(shipId, shapePlan);
         if (refund.Length > 0) Network.Refund(player, refund);
         foreach (var (kind, n) in addedByKind)
             for (int i = 0; i < n; i++) Network.CountModuleBuilt(kind); // a module that only moved was not built again

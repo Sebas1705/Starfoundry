@@ -15,14 +15,14 @@ public static class CommandCodec
         TagStartMining = 16, TagStopMining = 17, TagSetShipRecipe = 18, TagSetResearch = 19,
         TagLinkDeposit = 20, TagUnlinkDeposit = 21, TagSetMovement = 22, TagScan = 23, TagJump = 24, TagSetWeapons = 25, TagRepair = 26, TagSetThrust = 27, TagPlaceModule = 28, TagRemoveModule = 29,
         TagPlaceMachineIn = 30, TagPlaceSegmentIn = 31, TagPlaceModuleIn = 32, TagRemoveModuleIn = 33, TagFoundStation = 34, TagAssignDrones = 35, TagDumpItems = 36, TagFireLaser = 37, TagSetBoost = 38, TagDockAt = 39, TagUndock = 40, TagTransferItems = 41, TagSetAttitude = 42, TagDesignerApply = 46, TagSetAim = 59,
-        TagMoveItems = 56, TagSetFeedSource = 57, TagSortInventory = 58, TagDropItems = 60, TagPickUp = 61, TagQueueBench = 63, TagClearBench = 64, TagApplyBlueprint = 65, TagApplyBlueprintInterior = 66, TagDesignerApplyPieces = 67, TagApplyBlueprintPieces = 68, TagApplyBlueprintPiecesInterior = 69, TagApplyBlueprintExt = 70, TagApplyBlueprintSpans = 71, TagDesignerApplySpans = 72, TagSetCruise = 73, TagDropItemsWide = 74, TagPickUpWide = 75, TagFoundStationWide = 76;
+        TagMoveItems = 56, TagSetFeedSource = 57, TagSortInventory = 58, TagDropItems = 60, TagPickUp = 61, TagQueueBench = 63, TagClearBench = 64, TagApplyBlueprint = 65, TagApplyBlueprintInterior = 66, TagDesignerApplyPieces = 67, TagApplyBlueprintPieces = 68, TagApplyBlueprintPiecesInterior = 69, TagApplyBlueprintExt = 70, TagApplyBlueprintSpans = 71, TagDesignerApplySpans = 72, TagSetCruise = 73, TagDropItemsWide = 74, TagPickUpWide = 75, TagFoundStationWide = 76, TagDesignerApplyShaped = 77, TagApplyBlueprintShaped = 78;
 
     private static readonly byte[] Magic = Encoding.ASCII.GetBytes("SFCL");
 
     /// <summary>Version 2 added the content hash to the header, version 3 the game mode, version 4 the galaxy seed, version 5 the threat flag.</summary>
     /// Version 6 added the station-rules flag (bit 1); the structures flag (bit 2) uses a bit that version 6 left free,
     /// so logs written before it simply read as structures off and the version stays 6.
-    private const byte LogVersion = 34;
+    private const byte LogVersion = 35;
     /// <summary>The newest command log version this build writes and reads (the save screen compares a save's version with it).</summary>
     public static int CurrentLogVersion => LogVersion;
     /// Version 7 added the world rules block (flags bit 3, written only for non-default rules). Version 8 added the scenario id (flags bit 4).
@@ -34,6 +34,7 @@ public static class CommandCodec
     /// Version 17 added the SetAim command (tag 59) and ADR 0036: free fire with projectiles and recoil, hold overflow, regrowing deposits and the resource density rule. Logs of versions 5 to 16 read with <see cref="WorldRules.LegacyFeel"/> and <see cref="WorldRules.LegacyResources"/> on, so they replay as recorded; the reader refuses SetAim in them.
     /// Version 19 added dropping items and picking them up by hand (ADR 0038): the DropItems and PickUp commands (tags 60 and 61). The reader refuses them in logs of versions 5 to 18; the world rules do not change.
     /// Version 23 added the antenna variants (short and long range sensors, the comms antenna) and the heavy cannon (ADR 0042): scanner and navigation reach from fitted antennas, stacking with diminishing returns, and a slow heavy gun volley. It adds no command. Logs of versions 5 to 22 read with <see cref="WorldRules.LegacyArms"/> on, so they replay as recorded. (Version 22 belongs to the dock module.)
+    /// Version 35 added the hull shapes (ADR 0061): a module of a design or blueprint may take a shape (a chamfered or rounded vertical edge, an eave, a ramp) that cuts part of its box away. A design or blueprint with a shaped module is written with tag 77 (the ship design) or 78 (the blueprint), which carry a shape byte per module; every other one keeps its tag. Logs of versions 5 to 34 read with <see cref="WorldRules.LegacyHullShapes"/> on, so they replay as recorded; the reader refuses tags 77 and 78 in them.
     /// Version 34 added the stacks that ride with the ship (ADR 0060): a stack dropped near the player's ship keeps its place in the ship's frame and travels and turns with it. It adds no command. Logs of versions 5 to 33 read with <see cref="WorldRules.LegacyRidingStacks"/> on, so they replay as recorded.
     /// Version 33 added the storage crate (ADR 0057): a station machine that keeps any item up to a capacity, loaded by hand or by a belt. It adds no command. Logs of versions 5 to 32 read with <see cref="WorldRules.LegacyStorage"/> on, so they replay as recorded.
     /// Version 32 added the system bubbles (ADR 0056): systems of 1.5 Gm, 8 Gm apart, with planets, structures and planets as zones of the cruise governor and a system cruise. The DropItems, PickUp and FoundStation commands carry a position in 64 bits when it does not fit 32 (tags 74, 75 and 76, refused in older logs). Logs of versions 5 to 31 read with <see cref="WorldRules.LegacySystemBubbles"/> on, so they replay as recorded.
@@ -64,7 +65,23 @@ public static class CommandCodec
     /// </summary>
     public static bool IsWellFormed(Command? command) => IsWellFormed(command, 1);
 
+    private static bool ShapesWellFormed(DesignModule[] modules) => modules.All(m => HullShapes.IsValid(m.Shape));
+
     private static bool SpansWellFormed(DesignSpan[]? spans) => spans is null || (spans.Length <= DesignerRules.MaxSpans && spans.All(s => s.Size is 2 or 3));
+
+    private static DesignModule[] ReadShapedModules(BinaryReader r, int n)
+    {
+        var modules = new DesignModule[n];
+        for (int i = 0; i < n; i++)
+        {
+            int mx = r.ReadInt32(), my = r.ReadInt32(), mz = r.ReadInt32();
+            var kind = (ModuleKind)r.ReadByte();
+            int shape = r.ReadByte();
+            if (!HullShapes.IsValid(shape)) throw new InvalidDataException("Bad hull shape.");
+            modules[i] = new DesignModule(mx, my, mz, kind, shape);
+        }
+        return modules;
+    }
 
     private static void WriteSpans(BinaryWriter w, DesignSpan[] spans)
     {
@@ -193,9 +210,9 @@ public static class CommandCodec
             case SetAttitude sa:
                 return FitsShort(sa.W) && FitsShort(sa.X) && FitsShort(sa.Y) && FitsShort(sa.Z);
             case DesignerApply da:
-                return da.Modules is not null && da.Modules.Length <= DesignerRules.MaxModules && PiecesWellFormed(da.DockPieces) && SpansWellFormed(da.Spans);
+                return da.Modules is not null && da.Modules.Length <= DesignerRules.MaxModules && PiecesWellFormed(da.DockPieces) && SpansWellFormed(da.Spans) && ShapesWellFormed(da.Modules);
             case ApplyBlueprint ab:
-                return ab.Modules is not null && ab.Modules.Length <= DesignerRules.MaxStationModules && PiecesWellFormed(ab.DockPieces) && SpansWellFormed(ab.Spans)
+                return ab.Modules is not null && ab.Modules.Length <= DesignerRules.MaxStationModules && PiecesWellFormed(ab.DockPieces) && SpansWellFormed(ab.Spans) && ShapesWellFormed(ab.Modules)
                     && (ab.Interior is null || (ab.Interior.IsWellFormed && ab.Interior.Machines.All(m => m.Recipe >= -1 && (uint)m.Turn <= 3) && ab.Interior.Belts.All(b => Dirs.IsValid(b.Dir) && Enum.IsDefined(b.Tier))
                         && ab.Interior.Links.All(l => Enum.IsDefined(l.Kind))));
             default:
@@ -383,6 +400,22 @@ public static class CommandCodec
             case SortInventory:
                 w.Write(TagSortInventory);
                 break;
+            case DesignerApply dsh when dsh.Modules.Any(m => m.Shape != 0):
+                w.Write(TagDesignerApplyShaped); w.Write((byte)((dsh.DockPieces is null ? 0 : 2) | (dsh.Spans is null ? 0 : 4))); w.Write(dsh.Modules.Length);
+                foreach (var m in dsh.Modules) { w.Write(m.Mx); w.Write(m.My); w.Write(m.Mz); w.Write((byte)m.Kind); w.Write((byte)m.Shape); }
+                if (dsh.DockPieces is { } dsp1) WritePieces(w, dsp1);
+                if (dsh.Spans is { } dsp2) WriteSpans(w, dsp2);
+                break;
+            case ApplyBlueprint bsh when bsh.Modules.Any(m => m.Shape != 0):
+            {
+                bool turns3 = bsh.Interior is { } tv3 && tv3.Machines.Any(m => m.Turn != 0);
+                w.Write(TagApplyBlueprintShaped); w.Write((byte)((bsh.Interior is null ? 0 : 1) | (bsh.DockPieces is null ? 0 : 2) | (bsh.Spans is null ? 0 : 4) | (turns3 ? 8 : 0))); w.Write(bsh.Structure); w.Write(bsh.Modules.Length);
+                foreach (var m in bsh.Modules) { w.Write(m.Mx); w.Write(m.My); w.Write(m.Mz); w.Write((byte)m.Kind); w.Write((byte)m.Shape); }
+                if (bsh.DockPieces is { } bsp1) WritePieces(w, bsp1);
+                if (bsh.Spans is { } bsp2) WriteSpans(w, bsp2);
+                if (bsh.Interior is { } part3) WriteInterior(w, part3, turns3);
+                break;
+            }
             case DesignerApply { Spans: { } dsp } da2:
                 w.Write(TagDesignerApplySpans); w.Write((byte)(da2.DockPieces is null ? 0 : 2)); w.Write(da2.Modules.Length);
                 foreach (var m in da2.Modules) { w.Write(m.Mx); w.Write(m.My); w.Write(m.Mz); w.Write((byte)m.Kind); }
@@ -528,6 +561,29 @@ public static class CommandCodec
                 var modules = new DesignModule[n];
                 for (int i = 0; i < n; i++) modules[i] = new DesignModule(r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), (ModuleKind)r.ReadByte());
                 return new DesignerApply(modules, tag == TagDesignerApplyPieces ? ReadPieces(r) : null);
+            }
+            case TagDesignerApplyShaped:
+            {
+                byte f = r.ReadByte();
+                if ((f & ~6) != 0) throw new InvalidDataException("Unknown design flags.");
+                int n = r.ReadInt32();
+                if (n < 0 || n > DesignerRules.MaxModules) throw new InvalidDataException($"Design size {n} out of range.");
+                var modules = ReadShapedModules(r, n);
+                var dpieces = (f & 2) != 0 ? ReadPieces(r) : null;
+                var dspans = (f & 4) != 0 ? ReadSpans(r) : null;
+                return new DesignerApply(modules, dpieces, dspans);
+            }
+            case TagApplyBlueprintShaped:
+            {
+                byte f = r.ReadByte();
+                if ((f & ~15) != 0) throw new InvalidDataException("Unknown blueprint flags.");
+                int structure = r.ReadInt32(), n = r.ReadInt32();
+                if (n < 0 || n > DesignerRules.MaxStationModules) throw new InvalidDataException($"Blueprint size {n} out of range.");
+                var modules = ReadShapedModules(r, n);
+                var bpieces = (f & 2) != 0 ? ReadPieces(r) : null;
+                var bspans = (f & 4) != 0 ? ReadSpans(r) : null;
+                var interior = (f & 1) != 0 ? ReadInterior(r, (f & 8) != 0) : null;
+                return new ApplyBlueprint(structure, modules, interior, bpieces, bspans);
             }
             case TagDesignerApplySpans:
             {
@@ -764,6 +820,7 @@ public static class CommandCodec
         if (version < 24) rules = rules.WithLegacyBlueprint(true); // and before stations were edited in the blueprint editor (ADR 0043)
         if (version < 25) rules = rules.WithLegacyInterior(true); // and before the station floor plan (ADR 0044)
         if (version < 26) rules = rules.WithLegacyRockClusters(true); // and before the clustered rock field (ADR 0046)
+        if (version < 35) rules = rules.WithLegacyHullShapes(true); // and before hull shapes (ADR 0061)
         if (version < 34) rules = rules.WithLegacyRidingStacks(true); // and before stacks rode with the ship (ADR 0060)
         if (version < 33) rules = rules.WithLegacyStorage(true); // and before the storage crate (ADR 0057)
         if (version < 32) rules = rules.WithLegacySystemBubbles(true); // and before the system bubbles (ADR 0056)
@@ -802,6 +859,7 @@ public static class CommandCodec
             if (version < 18 && HasInventoryCommand(command)) throw new InvalidDataException("A log older than version 18 cannot hold an inventory command.");
             if (version < 32 && HasWideDrop(command)) throw new InvalidDataException("A log older than version 32 cannot hold a 64-bit drop, pick-up or station position.");
             if (version < 30 && HasCruise(command)) throw new InvalidDataException("A log older than version 30 cannot hold a SetCruise command.");
+            if (version < 35 && HasShapes(command)) throw new InvalidDataException("A log older than version 35 cannot hold hull shapes.");
             if (version < 29 && HasSpans(command)) throw new InvalidDataException("A log older than version 29 cannot hold large modules.");
             if (version < 28 && HasTurnedMachine(command)) throw new InvalidDataException("A log older than version 28 cannot hold a turned machine in a blueprint.");
             if (version < 27 && HasDockPieces(command)) throw new InvalidDataException("A log older than version 27 cannot hold docking collars in a design or blueprint.");
@@ -816,6 +874,7 @@ public static class CommandCodec
 
     private static bool HasWideDrop(Command c) => c is DropItems di && !(FitsInt(di.X) && FitsInt(di.Y) && FitsInt(di.Z)) || c is PickUp pk && !(FitsInt(pk.X) && FitsInt(pk.Y) && FitsInt(pk.Z)) || c is FoundStation fs && !(FitsInt(fs.Wx) && FitsInt(fs.Wy) && FitsInt(fs.Wz)) || (c is Batch b && b.Commands.Any(HasWideDrop));
     private static bool HasCruise(Command c) => c is SetCruise || (c is Batch b && b.Commands.Any(HasCruise));
+    private static bool HasShapes(Command c) => c is DesignerApply da && da.Modules.Any(m => m.Shape != 0) || c is ApplyBlueprint ab && ab.Modules.Any(m => m.Shape != 0) || (c is Batch b && b.Commands.Any(HasShapes));
     private static bool HasSpans(Command c) => c is DesignerApply { Spans: not null } or ApplyBlueprint { Spans: not null } || (c is Batch b && b.Commands.Any(HasSpans));
     private static bool HasTurnedMachine(Command c) => c is ApplyBlueprint { Interior: { } i } && i.Machines.Any(m => m.Turn != 0) || (c is Batch b && b.Commands.Any(HasTurnedMachine));
     private static bool HasInteriorBlueprint(Command c) => c is ApplyBlueprint { Interior: not null } || (c is Batch b && b.Commands.Any(HasInteriorBlueprint));

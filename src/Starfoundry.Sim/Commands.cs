@@ -369,6 +369,12 @@ public enum Reject
 
     /// <summary>A large module (ADR 0051) is not a full square of one kind its structure may build that large.</summary>
     BadSpan,
+
+    /// <summary>The hull shape (ADR 0061) is not one this module may take: an unknown shape, a kind that keeps a box, a roof cut under another module, or a cut face that a neighbour or a docking collar needs.</summary>
+    BadShape,
+
+    /// <summary>A machine or a belt of the floor plan stands where the hull shape (ADR 0061) cuts the floor away.</summary>
+    HullCut,
 }
 
 /// <summary>Outcome of one submitted command.</summary>

@@ -369,6 +369,7 @@ public sealed partial class BeltNetwork
         s.DroneProgress.Remove((mx, my, mz));
         s.ModuleDamage.Remove((mx, my, mz));
         s.DockPieceSet.RemoveWhere(p => p.Mx == mx && p.My == my && p.Mz == mz); // its docking collars go with it (ADR 0047)
+        s.ShapeMap.Remove((mx, my, mz)); // and its hull shape (ADR 0061)
         s.SpanSet.RemoveWhere(p => p.My == my && mx >= p.Mx && mx < p.Mx + p.Size && mz >= p.Mz && mz < p.Mz + p.Size); // a large module falls apart into ordinary modules (ADR 0051)
         ReleaseDocksUsing(id, (mx, my, mz)); // a destroyed port lets go of the ship docked there
         if (s.DroneDeposit >= 0 && ModuleCount(s, ModuleKind.DroneBay) == 0) s.DroneDeposit = -1; // the last bay is gone: nothing mines
@@ -445,6 +446,11 @@ public sealed partial class BeltNetwork
                 mix(-821); mix(s.SpanSet.Count);
                 foreach (var (px, py, pz, ps) in s.SpanSet) { mix(px); mix(py); mix(pz); mix(ps); }
             }
+            if (s.ShapeMap.Count > 0) // worlds without hull shapes hash as before (ADR 0061)
+            {
+                mix(-831); mix(s.ShapeMap.Count);
+                foreach (var (sk, sc) in s.ShapeMap) { mix(sk.Mx); mix(sk.My); mix(sk.Mz); mix(sc); }
+            }
             if (s.DockPieceSet.Count > 0) // worlds with dock modules hash as before docking collars existed (ADR 0047)
             {
                 mix(-811); mix(s.DockPieceSet.Count);
@@ -487,6 +493,12 @@ public sealed partial class BeltNetwork
                 else if (!s.ModuleMap.TryGetValue((px, py, pz), out var hk) || !Enum.IsDefined((Dir)pf) || !DockRules.CanHostPiece(hk, (Dir)pf)) Fail($"structure {id} has a docking collar at {(px, py, pz, pf)} on a module that cannot host it");
             }
             if (s.DockPieceSet.Count > DockRules.MaxPieces) Fail($"structure {id} has too many docking collars");
+            foreach (var (sm, sc) in s.ShapeMap)
+            {
+                if (Rules.LegacyHullShapes) Fail($"structure {id} has a hull shape in a world without them");
+                if (sc == 0 || !HullShapes.IsValid(sc)) Fail($"structure {id} module {sm} has an unknown hull shape {sc}");
+                else if (!s.ModuleMap.TryGetValue(sm, out var shk) || !HullShapes.AllowedOn(shk)) Fail($"structure {id} has a hull shape on {sm}, a module that keeps a box");
+            }
             var covered = new HashSet<(int, int, int)>();
             foreach (var (px, py, pz, ps) in s.SpanSet)
             {
