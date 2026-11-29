@@ -564,11 +564,12 @@ public partial class InventoryPanel : Control
                     if (i < stacks.Count) { list[i].Slot = stacks[i].Slot; Fill(list[i], stacks[i].Item, stacks[i].Count); }
                     else { list[i].Slot = -1; Fill(list[i], -1, 0); }
                 }
-                int used = _other.Kind == ContainerKind.Hold ? net.HoldTotal(me) : net.StockTotal(_other.Id);
-                int cap = _other.Kind == ContainerKind.Hold ? net.HoldCapacity(me) : net.StockCapacity(_other.Id);
+                var hold = HoldReading.Of(net, me);
+                int used = _other.Kind == ContainerKind.Hold ? hold.Used : net.StockTotal(_other.Id);
+                int cap = _other.Kind == ContainerKind.Hold ? hold.Capacity : net.StockCapacity(_other.Id);
                 float f = cap > 0 ? used / (float)cap : 0f;
                 _gauge!.Set(f, f >= 1f ? UiTheme.Bad : f > 0.85f ? UiTheme.Warn : UiTheme.Good);
-                _gaugeText!.Text = $"{used}/{cap}";
+                _gaugeText!.Text = _other.Kind == ContainerKind.Hold ? hold.Text : $"{used}/{cap}";
                 break;
             }
             case ContainerKind.Reactor:

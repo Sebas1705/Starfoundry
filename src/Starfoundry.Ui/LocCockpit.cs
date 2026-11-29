@@ -20,6 +20,8 @@ public static partial class Loc
         ["cp.power"] = ("ENERGÍA", "POWER"),
         ["cp.fuel"] = ("HIDRÓGENO", "HYDROGEN"),
         ["cp.hold"] = ("BODEGA", "HOLD"),
+        ["cp.massLine"] = ("{0}  -  empuje/peso {1}", "{0}  -  thrust/weight {1}"),
+        ["cp.heavy"] = ("CARGA PESADA: impactos al {0}%", "HEAVY: impacts at {0}%"),
         ["cp.attitude"] = ("ACTITUD", "ATTITUDE"),
         ["cp.vector"] = ("VELOCIDAD", "VELOCITY"),
         ["cp.still"] = ("QUIETA", "STILL"),

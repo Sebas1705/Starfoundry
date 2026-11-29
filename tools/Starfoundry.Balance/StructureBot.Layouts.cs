@@ -338,7 +338,7 @@ public sealed partial class StructureBot
     private bool Need(ItemStack[] cost, string what, int times = 1, int maxSeconds = 2400)
     {
         foreach (var s in cost)
-            if (s.Count * times > PlayerRules.DepotItemCap && Net.HoldCapacity(0) < s.Count * times)
+            if (s.Count * times > PlayerRules.DepotItemCap && Net.HoldMaxOf(0, s.Item) < s.Count * times)
                 Stuck($"{what} costs {s.Count * times} {_c.Items[s.Item].Id}, more than the hold can ever carry");
         if (WaitUntil(() => Net.CanPay(0, cost, times), maxSeconds)) return true;
         Stuck($"could not afford {what} within {maxSeconds / 60} minutes (hold: {string.Join(", ", cost.Select(c => $"{_c.Items[c.Item].Id.Split(':')[1]} {Net.HoldCount(0, c.Item)}/{c.Count * times}"))})");

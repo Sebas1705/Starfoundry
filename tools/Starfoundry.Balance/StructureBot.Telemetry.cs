@@ -108,8 +108,7 @@ public sealed partial class StructureBot
         var t = _telemetry;
         if (t is null || !Net.HasPlayer(0)) return;
         t.CurrentGoal = _goal.Length > 0 ? _goal : "start";
-        int cap = Math.Max(1, Net.HoldCapacity(0));
-        bool full = Net.HoldTotal(0) >= cap * PlayerRules.MiningHoldLimitPercent / 100 - 1;
+        bool full = Net.HoldFillPercent(0) >= PlayerRules.MiningHoldLimitPercent - 1;
         if (full) { t.HoldFullSeconds++; _tHoldFull++; }
         int sat = 1000;
         bool hasMachines = Net.MachineCount > 0;
@@ -124,7 +123,7 @@ public sealed partial class StructureBot
         {
             _tMinute = NowSeconds / 60;
             double act = t.ActSeconds, wait = t.WaitSeconds, fly = FlightSeconds;
-            t.Minutes.Add(new MinuteRow(_tMinute, _goal, Net.MinedByHand - _tHand, Net.MinedByDrones - _tDrone, (int)(100L * Net.HoldTotal(0) / cap), _tHoldFull,
+            t.Minutes.Add(new MinuteRow(_tMinute, _goal, Net.MinedByHand - _tHand, Net.MinedByDrones - _tDrone, Net.HoldFillPercent(0), _tHoldFull,
                 _tPowerMin, _tPowerShort, _tEnemy, _tShipMin, Net.MachineCount, (int)(act - _tAct), (int)(wait - _tWait), (int)(fly - _tFly)));
             _tHand = Net.MinedByHand; _tDrone = Net.MinedByDrones; _tAct = act; _tWait = wait; _tFly = fly;
             _tHoldFull = 0; _tPowerMin = 1000; _tPowerShort = 0; _tEnemy = 0; _tShipMin = 1000;

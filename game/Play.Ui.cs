@@ -661,6 +661,8 @@ public partial class Play
     }
 
     /// <summary>The mass of everything in the player's hold in kilograms (ADR 0052).</summary>
+    private int HoldFillPercent() => Net.HoldFillPercent(Player);
+
     private double HoldMassKg()
     {
         double kg = 0.0;
@@ -670,8 +672,9 @@ public partial class Play
 
     private void UpdateHold()
     {
-        int total = Net.HoldTotal(Player), cap = Net.HoldCapacity(Player);
-        bool full = total >= cap;
+        var reading = HoldReading.Of(Net, Player);
+        int total = reading.Used, cap = reading.Capacity;
+        bool full = reading.Full;
         var held = new List<(string Icon, int Count)>();
         double holdKg = 0.0;
         foreach (var item in _content.Items)
@@ -680,7 +683,7 @@ public partial class Play
             if (n > 0) { held.Add((Icons.ItemId(item.Id), n)); holdKg += Physical.Kg(item.Id, n); }
         }
         var (holdNote, holdTip) = HoldNote(total, cap);
-        _holdItems.Set(total, cap, full, HudFormat.Band(cap - total, cap) == HealthBand.Critical, held, holdNote, holdTip, holdKg);
+        _holdItems.Set(total, cap, full, HudFormat.Band(cap - total, cap) == HealthBand.Critical, held, holdNote, holdTip, holdKg, reading.Mass);
 
         // Said when it fills and again every 25 s while it stays full: a full hold silently stops mining and depots.
         double now = Time.GetTicksMsec() / 1000.0;
@@ -702,7 +705,7 @@ public partial class Play
     /// <summary>True while a mining order is active but the hold is at the mining limit, so nothing is mined.</summary>
     private bool MiningPausedByLimit =>
         _structuresOn && Net.Rules.LegacyFeel && Net.LaserFiring(Player) // with the new feel (ADR 0036) the laser never stops: it slows and the surplus floats
-        && HudFormat.MiningLimitReached(Net.HoldTotal(Player), Net.HoldCapacity(Player));
+        && HoldReading.Of(Net, Player).AtMiningLimit;
 
     private void UpdateStatus()
     {
@@ -1859,7 +1862,7 @@ public partial class Play
             case MachineRole.Lab:
                 return Net.CurrentResearch < 0 ? L("status.labNone") : L("status.labWorking", Loc.Name("research", _content.Research[Net.CurrentResearch].Id));
             case MachineRole.Depot:
-                if (Net.HoldTotal(Player) >= Net.HoldCapacity(Player)) return L("status.depotFull");
+                if (HoldReading.Of(Net, Player).Full) return L("status.depotFull");
                 foreach (var item in _content.Items)
                     if (Net.HoldCount(Player, item.Index) >= PlayerRules.DepotItemCap)
                         return L("status.depotCap", Loc.Name("item", item.Id), PlayerRules.DepotItemCap);

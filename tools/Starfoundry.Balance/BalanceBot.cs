@@ -369,10 +369,9 @@ public sealed partial class BalanceBot
     {
         if (_expanding) return;
         if (_ironDeposit < 0 || _step == 0) return;
-        int total = Net.GetPlayerInfo(0).HoldTotal;
         int ore = Net.HoldCount(0, Item("core:iron_ore"));
-        if (_mining && (ore >= OreStock || total >= PlayerRules.HoldCapacity - 8)) { Do(new StopMining()); _mining = false; }
-        else if (!_mining && ore <= OreStock / 3 && total <= PlayerRules.HoldCapacity - 12 && Net.InMineRange(0, _ironDeposit)) { Do(new StartMining(_ironDeposit)); _mining = true; }
+        if (_mining && (ore >= OreStock || Net.HoldFillPercent(0) >= 87)) { Do(new StopMining()); _mining = false; }
+        else if (!_mining && ore <= OreStock / 3 && Net.HoldFillPercent(0) <= 80 && Net.InMineRange(0, _ironDeposit)) { Do(new StartMining(_ironDeposit)); _mining = true; }
     }
 
     /// <summary>How much raw ore the player keeps in the hold before pausing hand mining.</summary>
@@ -402,7 +401,7 @@ public sealed partial class BalanceBot
             while (_report.WaveLog.Count < Net.WavesSpawned)
                 _report.WaveLog.Add(new WaveEntry(_report.WaveLog.Count, now, Net.EnemyCount, Net.MachinesLost, Net.ShipsLost, CountTurrets()));
         }
-        if (Net.GetPlayerInfo(0).HoldTotal >= PlayerRules.HoldCapacity) _report.HoldFullSeconds += 1;
+        if (Net.HoldFillPercent(0) >= 100) _report.HoldFullSeconds += 1;
         if (Net.MachinesLost > 0 && _report.FirstLossWave is null) _report.FirstLossWave = (int)Net.WavesSpawned;
     }
 

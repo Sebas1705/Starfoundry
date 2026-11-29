@@ -279,6 +279,11 @@ public partial class CockpitScreenView : Control
         Txt(speedUnit, 20 + numW, wide ? 118 : 106, 16, UiTheme.Muted);
         Bar(new Rect2(16, wide ? 158 : 142, colW - 4, 10), f.SpeedFraction, f.Boosting ? Cyan : accent, f.TargetFraction); // the white mark is the demanded speed (the HUD gauge's target)
         Txt("/ " + Metric.Speed(Physical.MetresPerSecond(f.MaxSpeed), Loc.Culture), colW - 130, wide ? 118 : 106, 13, UiTheme.Dim, HorizontalAlignment.Right, 126);
+        if (f.ShipMassKg > 0)
+        {
+            string mline = f.HeavyImpact ? Loc.T("cp.heavy", f.ImpactPercent) : Loc.T("cp.massLine", Metric.Mass(f.ShipMassKg, Loc.Culture), f.ThrustToWeight.ToString("0.00", Loc.Culture));
+            Txt(mline, colW - 206, wide ? 136 : 124, 12, f.HeavyImpact ? UiTheme.Warn : UiTheme.Dim, HorizontalAlignment.Right, 202);
+        }
         // the boost chip
         if (f.BoostAvailable)
         {
@@ -301,7 +306,7 @@ public partial class CockpitScreenView : Control
         string fuel = f.FuelTicksLeft > 0 ? $"{f.Hydrogen}  {PowerFormat.Clock(f.FuelTicksLeft)}" : f.Hydrogen > 0 ? $"{f.Hydrogen}" : "0";
         GaugeLine(16, y, colW - 4, "item:core:hydrogen", Loc.T("cp.fuel"), f.FuelLow ? 0.15f : 0.85f, f.FuelLow ? UiTheme.Warn : UiTheme.Good, fuel);
         y += step;
-        GaugeLine(16, y, colW - 4, "status:cargo", Loc.T("cp.hold"), f.HoldFraction, f.HoldFraction > 0.95f ? UiTheme.Warn : accent, $"{f.HoldUsed}/{f.HoldCapacity}");
+        GaugeLine(16, y, colW - 4, "status:cargo", Loc.T("cp.hold"), f.HoldFraction, f.HoldFraction > 0.95f ? UiTheme.Warn : accent, f.HoldText);
 
         if (wide) { DrawAttitude(new Vector2(size.X - 150f, 168f), 84f, accent); DrawTurnIndicator(new Rect2(size.X - 290f, 280f, 280f, 68f), accent); }
         else DrawAttitude(new Vector2(size.X - 64f, 100f), 42f, accent, compact: true);
@@ -704,7 +709,7 @@ public partial class CockpitScreenView : Control
         string fuel = f.FuelTicksLeft > 0 ? $"{f.Hydrogen}  {PowerFormat.Clock(f.FuelTicksLeft)}" : f.Hydrogen > 0 ? $"{f.Hydrogen}" : "0";
         GaugeLine(14, y, w, "item:core:hydrogen", Loc.T("cp.fuel"), f.FuelLow ? 0.15f : 0.85f, f.FuelLow ? UiTheme.Warn : UiTheme.Good, fuel);
         y += 30;
-        GaugeLine(14, y, w, "status:cargo", Loc.T("cp.hold"), f.HoldFraction, f.HoldFraction > 0.95f ? UiTheme.Warn : accent, $"{f.HoldUsed}/{f.HoldCapacity}  {Metric.Mass(f.HoldKg, Loc.Culture)}");
+        GaugeLine(14, y, w, "status:cargo", Loc.T("cp.hold"), f.HoldFraction, f.HoldFraction > 0.95f ? UiTheme.Warn : accent, f.HoldByMass ? f.HoldText : $"{f.HoldText}  {Metric.Mass(f.HoldKg, Loc.Culture)}");
         y += 38;
 
         // the modules as a row of cells: sound green, damaged red

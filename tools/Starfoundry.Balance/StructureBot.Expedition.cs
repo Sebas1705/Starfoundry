@@ -166,13 +166,13 @@ public sealed partial class StructureBot
             {
                 if (CurrentSystem == 0) continue;
                 if (SystemsWith(Item(w.Item)).Contains(CurrentSystem))
-                    Gather(Item(w.Item), w.Count, $"the expedition ({w.Item})", CurrentSystem, () => Have(w.Item) >= w.Count || Net.HoldTotal(0) >= Net.HoldCapacity(0) * PlayerRules.MiningHoldLimitPercent / 100);
+                    Gather(Item(w.Item), w.Count, $"the expedition ({w.Item})", CurrentSystem, () => Have(w.Item) >= w.Count || Net.HoldAtMiningLimit(0));
             }
             open = wanted.Where(w => !Satisfied(w)).ToArray();
             if (open.Length == 0) break;
             // The depots keep delivering at the far end too: throw the spare goods out again before giving up.
-            if (Net.HoldTotal(0) >= Net.HoldCapacity(0) * PlayerRules.MiningHoldLimitPercent / 100 && Pack()) continue;
-            if (Net.HoldTotal(0) >= Net.HoldCapacity(0) * PlayerRules.MiningHoldLimitPercent / 100) { Stuck($"the hold is at the mining limit before the expedition got everything ({string.Join(", ", open.Select(o => o.Item + " " + Have(o.Item) + "/" + o.Count))})"); break; }
+            if (Net.HoldAtMiningLimit(0) && Pack()) continue;
+            if (Net.HoldAtMiningLimit(0)) { Stuck($"the hold is at the mining limit before the expedition got everything ({string.Join(", ", open.Select(o => o.Item + " " + Have(o.Item) + "/" + o.Count))})"); break; }
             // Go where a missing item is known to be, otherwise look at a new system.
             int target = -1;
             foreach (var w in open)

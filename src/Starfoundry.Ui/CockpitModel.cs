@@ -197,6 +197,10 @@ public static class CockpitMath
     }
 
     /// <summary>A value over its maximum, clamped to 0..1 (0 when the maximum is not positive).</summary>
+    /// <summary>Impact damage factor (percent of the reference ship) from which the display warns.</summary>
+    public const int HeavyImpactPercent = 130;
+    /// <summary>Thrust in kilonewtons over weight in kilograms at 9.81 m/s2; 0 when either is unknown.</summary>
+    public static double ThrustToWeight(double thrustKn, double massKg) => thrustKn > 0 && massKg > 0 ? thrustKn * 1000.0 / (massKg * 9.81) : 0.0;
     public static float Fraction(float value, float max) => max > 0f && float.IsFinite(value) ? Math.Clamp(value / max, 0f, 1f) : 0f;
 
     /// <summary>The state colour of a gauge from its fraction: good, worn below a third... the same bands as the HUD bars.</summary>
@@ -223,8 +227,15 @@ public static class CockpitMath
 public readonly record struct FlightDisplayData(
     float Speed, float MaxSpeed, float Thrust, bool Boosting, bool BoostAvailable, float Target,
     int Hull, int MaxHull, int PowerProduction, int PowerDemand, int PowerPermille,
-    int Hydrogen, long FuelTicksLeft, int HoldUsed, int HoldCapacity, double HoldKg = 0.0)
+    int Hydrogen, long FuelTicksLeft, int HoldUsed, int HoldCapacity, double HoldKg = 0.0,
+    bool HoldByMass = false, double ShipMassKg = 0.0, double ThrustKn = 0.0, int ImpactPercent = 100)
 {
+    /// <summary>The hold gauge text: items, or kilograms when the world limits the hold by mass (ADR 0062).</summary>
+    public string HoldText => HoldByMass ? $"{HoldUsed}/{HoldCapacity} kg" : $"{HoldUsed}/{HoldCapacity}";
+    /// <summary>Engine thrust over weight at standard gravity (0 without physics): 1 would hover, the reference ship has about 0.5.</summary>
+    public double ThrustToWeight => CockpitMath.ThrustToWeight(ThrustKn, ShipMassKg);
+    /// <summary>True when the loaded ship is heavy enough that impacts hurt clearly more than for the reference ship.</summary>
+    public bool HeavyImpact => ImpactPercent >= CockpitMath.HeavyImpactPercent;
     public float SpeedFraction => CockpitMath.Fraction(Speed, MaxSpeed);
     /// <summary>Where the demanded speed sits on the speed bar (0 to 1): the mark the gauge shows against the actual speed.</summary>
     public float TargetFraction => CockpitMath.Fraction(Target, MaxSpeed);
