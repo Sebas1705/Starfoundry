@@ -124,7 +124,7 @@ public static partial class ModuleModels
     {
         seams &= neighbours & (Left | Right | Front | Rear);
         variant = ((variant % 3) + 3) % 3;
-        if (!ship) neighbours &= ~HullProfile.SkinMask; // skins are for ship sections; a station box has none
+        if (!ship) neighbours = (neighbours & ~HullProfile.SkinMask) | HullProfile.StationSkinBits(HullProfile.StationSkinOfMask(neighbours)); // ship skins are sections; a station keeps only its wall skin (ADR 0059)
         var r = new Node3D { Name = $"{kind}{(ship ? "Ship" : "Station")}" };
         var c = new Cx(r, $"mod.{(ship ? "s" : "t")}{variant}.{kind}.n{neighbours}{(seams != 0 ? $".z{seams}" : "")}", ship, (ship ? ShipAccents : StationAccents)[variant], variant, kind, neighbours, RoleColour(kind), seams);
         Deck(c);
@@ -746,13 +746,7 @@ public static partial class ModuleModels
                         mb.C(c.Role).Block(P((z0 + z1) / 2, roofY * 0.5f), S(z1 - z0, 0.2f, 0.04f));
                         mb.C(c.Acc).Block(P((z0 + z1) / 2, roofY * 0.5f - 0.3f), S(z1 - z0, 0.05f, 0.04f));
                     }
-                    if (detail && !windowed)
-                    {
-                        mb.C(SlabLt);
-                        float pTop = MathF.Min(roofY - 0.35f, top - 0.1f), pHeight = pTop - 0.55f; // the raised panel stops under the chamfer
-                        foreach (float sx in new[] { 2f, 6f })
-                            mb.Block(P(sx, 0.55f + pHeight / 2), S(3.3f, pHeight, 0.03f));
-                    }
+                    if (detail && !windowed) StationWallSkin(mb, c, P, S, y0, MathF.Min(roofY - 0.35f, top - 0.1f), span);
                 }
                 else if (c.Seam(bit))
                 {
@@ -820,6 +814,36 @@ public static partial class ModuleModels
             mb.C(c.Role).Prism(new(0, 0.01f, 0), 0.4f, 0.4f, 0.115f, 8, 22.5f);
         }
         mb.At(default);
+    }
+
+    /// <summary>
+    /// What is fixed to a closed station wall (ADR 0059): the module's wall skin picks raised panels, vertical ribs, a plinth with a cap rail or horizontal bands. Every piece stands at most
+    /// 0.0175 proud of the slab on each face, less than the trim band's 0.02, so the walking body's wall is unchanged and nothing is coplanar with another part.
+    /// </summary>
+    private static void StationWallSkin(Models.Mb mb, Cx c, Func<float, float, Vector3> P, Func<float, float, float, Vector3> S, float y0, float pTop, float span)
+    {
+        float pHeight = pTop - 0.55f;
+        switch (HullProfile.StationSkinOfMask(c.M))
+        {
+            case HullProfile.StationRibbed:
+                mb.C(SlabLt);
+                foreach (float a in new[] { 1.25f, 2.35f, 3.45f, 4.55f, 5.65f, 6.75f }) mb.Block(P(a, 0.55f + pHeight / 2), S(0.14f, pHeight, 0.03f));
+                mb.Block(P(4, pTop + 0.04f), S(span - 0.8f, 0.08f, 0.035f)); // the head rail the ribs stand under
+                break;
+            case HullProfile.StationPlinth:
+                mb.C(Steel).Block(P(4, y0 + 0.3f), S(span - 0.3f, 0.5f, 0.03f));
+                mb.C(SlabLt).Block(P(4, y0 + 0.56f), S(span - 0.3f, 0.06f, 0.035f)); // the cap rail
+                break;
+            case HullProfile.StationBanded:
+                mb.C(SlabLt);
+                foreach (float hy in new[] { 0.85f, 1.45f, 2.05f })
+                    if (hy + 0.08f <= pTop) mb.Block(P(4, hy), S(span - 0.9f, 0.16f, 0.03f));
+                break;
+            default:
+                mb.C(SlabLt);
+                foreach (float sx in new[] { 2f, 6f }) mb.Block(P(sx, 0.55f + pHeight / 2), S(3.3f, pHeight, 0.03f)); // the raised panel stops under the chamfer
+                break;
+        }
     }
 
     /// <summary>The load-bearing frame, visible from inside as well. Ship: eight longitudinal beams along the octagon and a ring at each end. Station: the twelve box edges with trim caps on the corners.</summary>

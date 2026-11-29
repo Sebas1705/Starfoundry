@@ -12,7 +12,7 @@ namespace Starfoundry.Game;
 /// <summary>
 /// Review scene for the procedural models. Run with user args after "--":
 /// --shot=path.png (save a screenshot after --frames=N frames and quit), --export-models=dir (write .glb files and quit),
-/// --focus=ship-tower (three decks with stairwells) |/// --focus=machines|machines2|belts|units|all|framing|modules|ship-demo|station-demo|workbench (workbench = the ship workbench in a hull module, --bench=ingot|plate|ammo|off, --wall=right, --module=Hull|Cargo|Workshop|Cockpit; machines2 = the cracker, greenhouse, bench, physics lab, refinery and ports; belts = belt tiers and every item shape), --state=work|idle|off (machine lamps), --variant=N, --at=x,y,z (look-at point), --angle=deg, --pitch=deg, --dist=units, --fov=deg. Without --angle the camera orbits slowly.
+/// --focus=ship-tower (three decks with stairwells) |/// --focus=station-skins (the four wall skins of a station) |machines|machines2|belts|units|all|framing|modules|ship-demo|station-demo|workbench (workbench = the ship workbench in a hull module, --bench=ingot|plate|ammo|off, --wall=right, --module=Hull|Cargo|Workshop|Cockpit; machines2 = the cracker, greenhouse, bench, physics lab, refinery and ports; belts = belt tiers and every item shape), --state=work|idle|off (machine lamps), --variant=N, --at=x,y,z (look-at point), --angle=deg, --pitch=deg, --dist=units, --fov=deg. Without --angle the camera orbits slowly.
 /// </summary>
 public partial class Gallery : Node3D
 {
@@ -90,6 +90,7 @@ public partial class Gallery : Node3D
             case "ship-skins": _focusPoint = new Vector3(88f, 2f, 40f); defDist = 160f; break;
             case "ship-row": _focusPoint = new Vector3(4f, 2f, 40f); defDist = 90f; break;
             case "ship-big": _focusPoint = new Vector3(8f, 4f, 24f); defDist = 90f; break;
+            case "station-skins": _focusPoint = new Vector3(20f, 1.5f, 12f); defDist = 60f; break;
             case "span-demo": _focusPoint = new Vector3(20f, 2f, 12f); defDist = 60f; break;
             case "station-demo": _focusPoint = new Vector3(12f, 3f, 8f); defDist = 40f; break;
             case "ships": _focusPoint = new Vector3(-3.1f, 0.15f, -4.6f); defDist = 6f; break;
@@ -106,7 +107,7 @@ public partial class Gallery : Node3D
         if (Arg("--at") is { } at && at.Split(',') is { Length: 3 } p) _focusPoint = new Vector3(float.Parse(p[0], CultureInfo.InvariantCulture), float.Parse(p[1], CultureInfo.InvariantCulture), float.Parse(p[2], CultureInfo.InvariantCulture));
 
         BuildScene();
-        if (focus is "modules" or "ship-demo" or "station-demo" or "ship-starter" or "ship-row" or "ship-big" or "ship-nose" or "ship-tower" or "ship-skins" or "span-demo") BuildModuleGallery(focus, (int)F("--variant", 0));
+        if (focus is "modules" or "ship-demo" or "station-demo" or "ship-starter" or "ship-row" or "ship-big" or "ship-nose" or "ship-tower" or "ship-skins" or "span-demo" or "station-skins") BuildModuleGallery(focus, (int)F("--variant", 0));
         else if (focus == "deposits") BuildDepositGallery();
         else if (focus == "rocks") BuildRockSizeGallery();
         else if (focus == "materials") BuildMaterialGallery();
@@ -441,6 +442,16 @@ public partial class Gallery : Node3D
             }
             ModuleKind? KindAt(int x, int y, int z) => parts.TryGetValue((x, y, z), out var kind) ? kind : null;
             foreach (var ((x, y, z), k) in parts) Put(k, true, new Vector3(x * 8f, y * 4f, z * 8f), null, ModuleModels.NeighbourMask(KindAt, x, y, z));
+        }
+        else if (focus == "station-skins")
+        {
+            // ADR 0059: the four wall skins of a station, one row per skin, over the corridor kinds (Core and Dock stay panelled whatever the place says)
+            ModuleKind[] kinds = { ModuleKind.Hull, ModuleKind.Cargo, ModuleKind.Workshop, ModuleKind.Reactor, ModuleKind.Hull, ModuleKind.Defence };
+            for (int skin = 0; skin < HullProfile.StationSkinCount; skin++)
+                for (int i = 0; i < kinds.Length; i++)
+                    Put(kinds[i], false, new Vector3(i * 8f, 0f, skin * 8f), i == 0 ? "skin " + skin : null, HullProfile.StationSkinBits(skin));
+            Put(ModuleKind.Core, false, new Vector3(-8f, 0f, 0f), null, HullProfile.StationSkinBits(1));
+            Put(ModuleKind.Dock, false, new Vector3(-8f, 0f, 8f), null, HullProfile.StationSkinBits(2));
         }
         else if (focus == "span-demo")
         {
