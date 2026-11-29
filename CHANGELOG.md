@@ -10,6 +10,7 @@ First public build: no version has been released yet (`VERSION` is 0.1.0). The l
 
 ### Added
 
+- The seams inside a large module are open: no wall, door frame or end ring between two cells of a span, a continuous floor, and the walking body passes along the whole joint ([ADR 0051](docs/adr/0051-large-modules-are-spans-of-ordinary-cells-with-a-joined-floor.md), visual pass); `Gallery.tscn --focus=span-demo`.
 - World scale slice (ADR 0053): systems and rock clusters kilometres apart (100 km), ore farther out, a bounded rock field, a 150 km nav range with cluster contacts, and the cruise drive (`N`, 3 km/s, research `cruise_drive`) with a governor that brakes it before any system or cluster; behind `LegacyWorldScale` and log version 30.
 
 - Windows release pipeline: a one-command local build (`tools/release/build-windows.ps1`), a portable zip, an Inno Setup installer, SHA-256 checksums and a manual or tag-triggered GitHub Actions release workflow that only drafts a release ([ADR 0048](docs/adr/0048-windows-release-pipeline.md)).

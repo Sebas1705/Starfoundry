@@ -53,9 +53,11 @@ public static partial class ModuleModels
     private static readonly Color[] ShipAccents = { new(0.24f, 0.48f, 0.94f), new(0.15f, 0.72f, 0.75f), new(0.97f, 0.42f, 0.07f) };
     private static readonly Color[] StationAccents = { new(0.97f, 0.42f, 0.07f), new(0.15f, 0.72f, 0.75f), new(0.64f, 0.34f, 0.90f) };
 
-    private readonly record struct Cx(Node3D R, string K, bool Ship, Color Acc, int V, ModuleKind Kind, int M, Color Role)
+    private readonly record struct Cx(Node3D R, string K, bool Ship, Color Acc, int V, ModuleKind Kind, int M, Color Role, int Seams = 0)
     {
         public bool Has(int bit) => (M & bit) != 0;
+        /// <summary>The neighbour on this side is a cell of the same large module (ADR 0051): no wall, door frame or end ring stands between the two.</summary>
+        public bool Seam(int bit) => (Seams & bit) != 0 && (M & bit) != 0;
         /// <summary>The front (rear) of a ship module opens onto the next module; a pod there (see <see cref="HullProfile.PodFront"/>) is no opening.</summary>
         public bool FrontOpen => Has(Front) && !(Ship && (Has(HullProfile.PodFront) || HullProfile.IsPod(Kind)));
         public bool RearOpen => Has(Rear) && !(Ship && (Has(HullProfile.PodRear) || HullProfile.IsPod(Kind)));
@@ -118,12 +120,13 @@ public static partial class ModuleModels
     /// <paramref name="neighbours"/> (see <see cref="NeighbourMask"/>) says which sides touch another module: those sides get a doorway
     /// instead of a wall, exposed ends of a ship get a bulkhead, and the exposed sides of a station get docking collars, solar arrays and masts.
     /// </summary>
-    public static Node3D Build(ModuleKind kind, bool ship, int variant = 0, int neighbours = 0)
+    public static Node3D Build(ModuleKind kind, bool ship, int variant = 0, int neighbours = 0, int seams = 0)
     {
+        seams &= neighbours & (Left | Right | Front | Rear);
         variant = ((variant % 3) + 3) % 3;
         if (!ship) neighbours &= ~HullProfile.SkinMask; // skins are for ship sections; a station box has none
         var r = new Node3D { Name = $"{kind}{(ship ? "Ship" : "Station")}" };
-        var c = new Cx(r, $"mod.{(ship ? "s" : "t")}{variant}.{kind}.n{neighbours}", ship, (ship ? ShipAccents : StationAccents)[variant], variant, kind, neighbours, RoleColour(kind));
+        var c = new Cx(r, $"mod.{(ship ? "s" : "t")}{variant}.{kind}.n{neighbours}{(seams != 0 ? $".z{seams}" : "")}", ship, (ship ? ShipAccents : StationAccents)[variant], variant, kind, neighbours, RoleColour(kind), seams);
         Deck(c);
         SkyGlass(c);
         switch (kind)
@@ -257,8 +260,8 @@ public static partial class ModuleModels
         foreach (float s in new[] { -1f, 1f })
         {
             bool chamfered = c.Ship && !(c.Has(s < 0 ? Left : Right) || c.Has(Down)); // a ship deck stops at the lower chamfer of the hull
-            Blk(new(4 + s * (chamfered ? 2.8f : 3.5f), Top, 4), new(0.1f, 0.010f, 7.1f));
-            Blk(new(4, Top, 4 + s * 3.5f), new(7.1f, 0.0185f, 0.1f)); // decals along X are 1.75 mm taller than the ones along Z, so where they cross they share no plane
+            if (!c.Seam(s < 0 ? Left : Right)) Blk(new(4 + s * (chamfered ? 2.8f : 3.5f), Top, 4), new(0.1f, 0.010f, 7.1f)); // no border line across the joined floor of a large module
+            if (!c.Seam(s < 0 ? Front : Rear)) Blk(new(4, Top, 4 + s * 3.5f), new(7.1f, 0.0185f, 0.1f)); // decals along X are 1.75 mm taller than the ones along Z, so where they cross they share no plane
         }
         switch (c.Kind)
         {
@@ -751,6 +754,12 @@ public static partial class ModuleModels
                             mb.Block(P(sx, 0.55f + pHeight / 2), S(3.3f, pHeight, 0.03f));
                     }
                 }
+                else if (c.Seam(bit))
+                {
+                    // inside a large module (ADR 0051): no wall at all; the side that owns the joint closes the slit between the two roof slabs
+                    if (side == 1 && !c.Has(Up))
+                        mb.C(Slab).Block(axis == 0 ? new(W, roofY - T / 2, 4) : new(4, roofY - T / 2, D), axis == 0 ? new(2 * si, T, W - 2 * si) : new(W - 2 * si, T, 2 * si));
+                }
                 else
                 {
                     // doorway: jambs either side of the opening and a lintel above it, with a role-colour frame
@@ -850,6 +859,7 @@ public static partial class ModuleModels
                 // Ring frames at both ends: a thicker role-colour ring where another module attaches (the visible seam), a plain one at an exposed end.
                 for (int e = 0; e < 2; e++)
                 {
+                    if (c.Seam(e == 0 ? Front : Rear)) continue; // inside a large module the hall runs on: no end ring
                     var sec = e == 0 ? secs[0] : secs[^1];
                     bool jr = (e == 0 ? c.FrontOpen : c.RearOpen) && !HullProfile.IsPod(c.Kind); // a joint ring is thicker: its centre stands a little further in, so it never overlaps the neighbour's ring
                     if (jr && (e == 0 ? sec.Z < 0.5f : sec.Z > D - 0.5f)) sec = (e == 0 ? 0.09f : D - 0.09f, sec.S);
@@ -952,6 +962,7 @@ public static partial class ModuleModels
         foreach (bool lateral in new[] { true, false })
         {
             if (!c.Has(lateral ? Right : Rear)) continue;
+            if (c.Seam(lateral ? Right : Rear)) { SeamFloor(c, lateral); continue; } // inside a large module: the floor runs on, with no door frame
             if (c.Has(lateral ? DockedRight : DockedRear)) continue; // a docked side has an airlock instead of a plain joint
             if (c.Ship && (HullProfile.IsPod(c.Kind) || (!lateral && c.Has(HullProfile.PodRear)))) continue; // a pod has no doorway: the neighbour closes its end
             Models.Add(c.R, "Joint", $"{c.K}.joint.{lateral}", ModuleStruct(), mb =>
@@ -978,6 +989,23 @@ public static partial class ModuleModels
                 mb.Block(lateral ? new(wall, y, 4) : new(4, y, wall), lateral ? new(0.2f, 0.05f, len) : new(len, 0.05f, 0.2f));
             });
         }
+    }
+
+    /// <summary>
+    /// The floor across a seam inside a large module (ADR 0051), drawn by the cell on the low side of it: the strip of plating the two decks leave between them,
+    /// so the joined floor reads as one. A ship deck stops 0.06 short of the end bulkheads and both decks stop 0.35 short of the cell edge.
+    /// </summary>
+    private static void SeamFloor(Cx c, bool lateral)
+    {
+        Models.Add(c.R, "SeamFloor", $"{c.K}.seamfloor.{lateral}", ModuleHull(), mb =>
+        {
+            mb.At(default);
+            float edge = lateral ? W : D;
+            Vector3 P(float y) => lateral ? new(edge, y, 4) : new(4, y, edge);
+            Vector3 S(float across, float h, float len) => lateral ? new(across, h, len) : new(len, h, across);
+            mb.C(Dark).Block(P(0.04f), S(0.3f, 0.08f, 7.9f));
+            mb.C(DeckCol).Block(P(0.05f), S(0.7f, 0.07f, 7.3f));
+        });
     }
 
     // ---- docking: airlocks, port guides and the dock module ----------------------------------------------------
