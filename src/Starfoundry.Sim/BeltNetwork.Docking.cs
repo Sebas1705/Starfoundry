@@ -514,7 +514,7 @@ public sealed partial class BeltNetwork
     {
         var p = _players[player];
         var ship = _structures[p.ShipStructure];
-        return toStation ? StockCapacity(ship.DockedTo) > StockTotal(ship.DockedTo) : HoldCapacityOf(p) - p.HoldTotal - p.ShipReserved > 0;
+        return toStation ? StockCapacity(ship.DockedTo) > StockTotal(ship.DockedTo) : HoldFreeUnits(p) > 0;
     }
 
     // ---- power and repairs -----------------------------------------------------------------------------

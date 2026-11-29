@@ -104,11 +104,13 @@ public sealed partial class BeltNetwork
         (long)PlayerRules.MoveUnitsPerTick * percent * s.Satisfaction / StructureFlight.PercentScale;
 
     /// <summary>The acceleration limit (thousandths of a unit per tick, per tick) at an engine percent, with the engine research bonus.</summary>
-    private long AccelRate(Structure s, int percent) =>
+    private long AccelRate(Structure s, int percent, Player? pilot = null) =>
+        MassFlight ? Math.Max(MinVelocityRate, MassAccelRate(s, pilot, percent)) :
         Math.Max(MinVelocityRate, FullSpeedMilli(s, percent) / WorldGen!.AccelTicks * (100 + _bonus[(int)BonusKind.EngineAccel]) / 100);
 
     /// <summary>The braking limit: stronger than the acceleration limit (also with the engine research bonus).</summary>
-    private long BrakeRate(Structure s, int percent) =>
+    private long BrakeRate(Structure s, int percent, Player? pilot = null) =>
+        MassFlight ? Math.Max(MinVelocityRate, MassAccelRate(s, pilot, percent) * WorldGen!.AccelTicks / WorldGen!.BrakeTicks) :
         Math.Max(MinVelocityRate, FullSpeedMilli(s, percent) / WorldGen!.BrakeTicks * (100 + _bonus[(int)BonusKind.EngineAccel]) / 100);
 
     /// <summary>The ship's velocity in thousandths of a unit per tick (zero without inertia: there the position follows the thrust at once).</summary>
@@ -126,7 +128,7 @@ public sealed partial class BeltNetwork
     public int ShipAccelMilli(int player)
     {
         if (!FlightInertia || !_players.TryGetValue(player, out var p) || p.ShipStructure < 0 || !_structures.TryGetValue(p.ShipStructure, out var s) || s.DockedTo >= 0) return 0;
-        return (int)AccelRate(s, FlightPercent(s, p.ShipStructure));
+        return (int)AccelRate(s, FlightPercent(s, p.ShipStructure), p);
     }
 
     /// <summary>Ship speed along one axis in units per tick for the player's ship structure: the base speed times the engines' percent
@@ -159,7 +161,7 @@ public sealed partial class BeltNetwork
 
     /// <summary>True when structure rules are on and the hold is at or above <see cref="PlayerRules.MiningHoldLimitPercent"/>.</summary>
     private bool MiningHoldLimitReached(Player p) =>
-        StructureRules && (long)p.HoldTotal * 100 >= (long)HoldCapacityOf(p) * PlayerRules.MiningHoldLimitPercent;
+        StructureRules && HoldAtMiningLimit(p);
 
     private int HoldCapacityOf(Player p)
     {
@@ -260,7 +262,7 @@ public sealed partial class BeltNetwork
             Int128 v2 = (Int128)p.VelX * p.VelX + (Int128)p.VelY * p.VelY + (Int128)p.VelZ * p.VelZ;
             Int128 t2 = (Int128)tx * tx + (Int128)ty * ty + (Int128)tz * tz, dot = (Int128)tx * p.VelX + (Int128)ty * p.VelY + (Int128)tz * p.VelZ;
             bool braking = t2 < v2 || dot < 0;
-            long rate = braking ? BrakeRate(s, percent) : AccelRate(s, percent);
+            long rate = braking ? BrakeRate(s, percent, p) : AccelRate(s, percent, p);
             bool over = v2 > (Int128)full * full;
             if (braking && over) rate = Math.Max(rate, IntMath.ISqrt(v2) / (2L * WorldGen!.BrakeTicks)); // over the engine speed (a boost that ended, a cloud): shed it faster
             if (_scale is { } sc)

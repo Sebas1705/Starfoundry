@@ -59,7 +59,7 @@ public class RockScaleTests
         var fresh = new MemoryStream();
         CommandCodec.WriteLog(fresh, new List<LoggedCommand>(), C.Hash, GameMode.Sandbox, Seed, structures: true);
         var bytes = fresh.ToArray();
-        Assert.Equal(35, bytes[4]);
+        Assert.Equal(36, bytes[4]);
         CommandCodec.ReadLog(new MemoryStream(bytes), out _, out _, out _, out _, out _, out _, out var current);
         Assert.False(current.LegacyRockScale);
         for (byte version = 8; version <= 30; version++)
@@ -75,7 +75,7 @@ public class RockScaleTests
     [Fact]
     public void A_log_of_version_30_replays_byte_for_byte_in_the_legacy_rock_scale()
     {
-        var recorded = World(new WorldRules().WithLegacyRockScale(true));
+        var recorded = World(new WorldRules().WithLegacyRockScale(true).WithLegacyMassHold(true).WithLegacyMassFlight(true).WithLegacyKineticDamage(true));
         Assert.Null(recorded.Network.RockScale);
         Assert.NotNull(recorded.Network.Scale); // the world scale of version 30 is still there
         recorded.Submit(0, new SetBoost(true));

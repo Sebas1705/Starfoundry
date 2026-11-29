@@ -335,7 +335,7 @@ public sealed partial class BeltNetwork
                 return room;
             }
             case ContainerKind.Hold:
-                return Math.Max(0, HoldCapacityOf(p) - p.HoldTotal - p.ShipReserved);
+                return HoldRoomFor(p, item);
             case ContainerKind.Stock:
                 return Math.Max(0, StockCapacity(c.Id) - StockTotal(c.Id));
             case ContainerKind.Reactor:

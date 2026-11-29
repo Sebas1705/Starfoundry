@@ -433,7 +433,7 @@ public sealed partial class BeltNetwork
     /// </summary>
     private bool LaserWouldMine(Player p) =>
         p.MiningDeposit >= 0 && !p.LaserReleased && _deposits[p.MiningDeposit].Remaining > 0
-        && HandMiningHasRoom(p) && InMineRange(p.Id, p.MiningDeposit);
+        && HandMiningHasRoom(p, _deposits[p.MiningDeposit].Item) && InMineRange(p.Id, p.MiningDeposit);
 
     /// <summary>Whether the laser draws power in this world: structure rules, not the legacy laser.</summary>
     private bool LaserDrawsPower => StructureRules && !Rules.LegacyLaser;
@@ -585,10 +585,9 @@ public sealed partial class BeltNetwork
     internal void GiveStartingItems(int player, IReadOnlyList<ItemStack> stacks)
     {
         var p = GetOrCreatePlayer(player);
-        int capacity = HoldCapacityOf(p);
         foreach (var s in stacks)
         {
-            int fit = Math.Clamp(capacity - p.HoldTotal, 0, s.Count);
+            int fit = Math.Min(HoldRoomFor(p, s.Item), s.Count);
             if (fit > 0) AddToHold(p, s.Item, fit);
             StartingItemsClamped += s.Count - fit;
         }
@@ -847,7 +846,7 @@ public sealed partial class BeltNetwork
             inTotal += i.Count;
         }
         foreach (var o in r.Outputs) outTotal += o.Count;
-        if (p.HoldTotal - inTotal + outTotal > HoldCapacityOf(p)) return;
+        if (MassHold ? HoldLoadUnits(p) - CraftUnits(r.Inputs) + CraftUnits(r.Outputs) > HoldCapacityUnits(p) : p.HoldTotal - inTotal + outTotal > HoldCapacityOf(p)) return;
 
         foreach (var i in r.Inputs)
         {
@@ -918,10 +917,10 @@ public sealed partial class BeltNetwork
     {
         if (depot.Owner < 0 || item >= Content!.Items.Count) return false;
         var p = GetOrCreatePlayer(depot.Owner);
-        int capacity = HoldCapacityOf(p);
-        if (p.HoldTotal + p.ShipReserved >= capacity) return false;
-        if (StructureRules && (long)(p.HoldTotal + p.ShipReserved) * 100 >= (long)capacity * PlayerRules.DepotHoldLimitPercent) return false; // a few slots stay free
-        if (p.Hold[item] >= capacity * 2 / 5) return false; // one item type never takes the whole hold
+        long capacity = HoldCapacityUnits(p), used = HoldLoadUnits(p) + HoldReservedUnits(p);
+        if (used + ItemUnits(item) > capacity) return false;
+        if (StructureRules && used * 100 >= capacity * PlayerRules.DepotHoldLimitPercent) return false; // a few slots stay free
+        if (p.Hold[item] * ItemUnits(item) >= capacity * 2 / 5) return false; // one item type never takes the whole hold
 
         AddToHold(p, item, 1);
         s.PopFront();

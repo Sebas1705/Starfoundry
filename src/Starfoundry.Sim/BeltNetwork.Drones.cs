@@ -64,7 +64,7 @@ public sealed partial class BeltNetwork
         DepositRules.Scale(Math.Max(1, Content!.Structures!.DroneIntervalTicks(ModuleKind.DroneBay) * 100 / (100 + _bonus[(int)BonusKind.DroneRate])), d.Density);
 
     /// <summary>Same limit as hand mining: room in the hold and below the mining limit.</summary>
-    private bool DroneHoldHasRoom(Player p) => p.HoldTotal + p.ShipReserved < HoldCapacityOf(p) && !MiningHoldLimitReached(p);
+    private bool DroneHoldHasRoom(Player p, int item = -1) => (item < 0 ? HoldFreeUnits(p) > 0 : HoldHasRoomFor(p, item)) && !MiningHoldLimitReached(p);
 
     /// <summary>Power the drone bays of a structure draw: the bay power use each while a deposit is assigned.</summary>
     private int DroneDemand(Structure s)
@@ -103,7 +103,7 @@ public sealed partial class BeltNetwork
                 long acc = progress + s.Satisfaction;
                 if (acc >= need)
                 {
-                    if (d.Remaining > 0 && DroneHoldHasRoom(owner))
+                    if (d.Remaining > 0 && DroneHoldHasRoom(owner, d.Item))
                     {
                         d.Remaining--;
                         MinedByDrones++;

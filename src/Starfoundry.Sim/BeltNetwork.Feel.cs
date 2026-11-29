@@ -187,8 +187,8 @@ public sealed partial class BeltNetwork
     // ---- hand mining past the limit ---------------------------------------------------------------------------
 
     /// <summary>True when hand mining may run: always in a world with the new feel (a full hold overflows and a filling one slows), else only with room and below the limit.</summary>
-    private bool HandMiningHasRoom(Player p) =>
-        !Rules.LegacyFeel || (p.HoldTotal + p.ShipReserved < HoldCapacityOf(p) && !MiningHoldLimitReached(p));
+    private bool HandMiningHasRoom(Player p, int item) =>
+        !Rules.LegacyFeel || (HoldHasRoomFor(p, item) && !MiningHoldLimitReached(p));
 
     /// <summary>The factor by which hand mining slows past <see cref="PlayerRules.MiningHoldLimitPercent"/> of the hold (structure worlds with the new feel): 1 otherwise.</summary>
     private int HandMiningPenalty(Player p) => !Rules.LegacyFeel && MiningHoldLimitReached(p) ? FeelRules.SoftHoldPenalty : 1;
@@ -205,7 +205,7 @@ public sealed partial class BeltNetwork
     /// <summary>One item of hand-mined ore: into the hold, or, when the hold is full (new feel), into a pickup beside the rock.</summary>
     private void HandMinedItem(Player p, Deposit d)
     {
-        if (Rules.LegacyFeel || p.HoldTotal + p.ShipReserved < HoldCapacityOf(p)) { AddToHold(p, d.Item, 1); return; }
+        if (Rules.LegacyFeel || HoldHasRoomFor(p, d.Item)) { AddToHold(p, d.Item, 1); return; }
         Overflow(p, d, 1);
     }
 
@@ -307,7 +307,7 @@ public sealed partial class BeltNetwork
             foreach (var p in _players.Values)
             {
                 if (p.RespawnRemaining > 0) continue;
-                int room = HoldCapacityOf(p) - p.HoldTotal - p.ShipReserved;
+                int room = HoldRoomFor(p, k.Item);
                 if (room <= 0) continue;
                 var (hx, hy, hz) = NearestHullPoint(p, k.X, k.Y, k.Z); // the ship is long: the tractor reaches from its nearest module, not from the seat
                 long dx = hx - k.X, dy = hy - k.Y, dz = hz - k.Z, d2 = IntMath.Dist2(dx, dy, dz);

@@ -98,7 +98,7 @@ public sealed partial class SimWorld
             }
 
         // Room: the new hold must still take what the old one carries, and the new modules must not sit inside the station.
-        if (Network.HoldCapacityOfKinds(next.Values) < Network.HoldLoadOf(player)) return Fail(Reject.NoRoom);
+        if (!Network.HoldFitsDesign(player, next.Values)) return Fail(Reject.NoRoom);
         if (Network.DesignOverlaps(ship, next.Keys)) return Fail(Reject.Overlap);
 
         var extra = ExtraWithPieces(piecePlan, null);

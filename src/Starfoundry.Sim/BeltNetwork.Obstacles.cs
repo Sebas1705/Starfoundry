@@ -347,12 +347,16 @@ public sealed partial class BeltNetwork
         }
 
         if (s.ImpactCooldown > 0 || closing <= 0) return;
-        if (closing <= w.SafeSpeedUnits)
+        // ADR 0062: kinetic damage. The thresholds were tuned for the 172.5 t reference ship; a heavier ship carries more energy (E = m v2 / 2), so its closing speed counts as the speed of the reference ship with the same energy.
+        Int128 energy = (Int128)closing * closing;
+        if (KineticDamage) energy = energy * LoadedMassGrams(s, pilot) / Content!.Physics!.ReferenceShipGrams;
+        long safe2 = (long)w.SafeSpeedUnits * w.SafeSpeedUnits;
+        if (energy <= safe2)
         {
             _obstacleEvents.Add(new ObstacleEvent(ObstacleEventKind.Bump, id, s.Id, 0, (int)closing, Deposit: deposit));
             return;
         }
-        long c2s = closing * closing - (long)w.SafeSpeedUnits * w.SafeSpeedUnits, span = (long)w.ReferenceSpeedUnits * w.ReferenceSpeedUnits - (long)w.SafeSpeedUnits * w.SafeSpeedUnits;
+        long c2s = (long)(energy - safe2), span = (long)w.ReferenceSpeedUnits * w.ReferenceSpeedUnits - (long)w.SafeSpeedUnits * w.SafeSpeedUnits;
         long damage = Math.Min((long)baseDamage * ObstacleRules.MaxDamageFactor, Math.Max(1, (long)baseDamage * c2s / span));
         s.ImpactCooldown = w.ImpactCooldownTicks;
         int hits = _moduleHits.Count;
@@ -389,7 +393,7 @@ public sealed partial class BeltNetwork
         bool near = SphereTouchesStructure(s, g.X, g.Y, g.Z, g.Radius + (long)w.SalvageRangeCells * Units.CellUnits);
         if (!near || speed2 > slow * slow || pilot.ShipLost) { st.Salvage = 0; return; }
         if (++st.Salvage < w.SalvageTicks) return;
-        int room = Math.Max(0, HoldCapacityOf(pilot) - pilot.HoldTotal);
+        int room = MassHold ? HoldRoomFor(pilot, g.LootItem) : Math.Max(0, HoldCapacityOf(pilot) - pilot.HoldTotal);
         if (room == 0) { st.Salvage = w.SalvageTicks; return; } // wait for room in the hold
         int take = Math.Min(room, g.LootCount);
         AddToHold(pilot, g.LootItem, take);

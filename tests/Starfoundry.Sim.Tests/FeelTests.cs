@@ -98,7 +98,7 @@ public class FeelTests
         using var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, log, C.Hash, GameMode.Sandbox, Seed, threats: false, structures: true);
         byte[] bytes = ms.ToArray();
-        Assert.Equal(35, bytes[4]);
+        Assert.Equal(36, bytes[4]);
         var back = CommandCodec.ReadLog(new MemoryStream(bytes));
         Assert.Equal(new SetAim(10, -700, 512), back[0].Command);
         Assert.Equal(new SetAim(0, 0, -1024), ((Batch)back[1].Command).Commands[0]);
@@ -439,10 +439,13 @@ public class FeelTests
         return (w, dep);
     }
 
+    /// <summary>Fills the hold with carbon (12 kg an item) until about <paramref name="spare"/> reference lots (25 kg each) are left free: the hold is limited by mass (ADR 0062).</summary>
     private static void Fill(SimWorld w, int spare = 0)
     {
-        int room = w.Network.HoldCapacity(0) - w.Network.HoldTotal(0) - spare;
-        if (room > 0) w.Network.GiveItems(0, Carbon, room);
+        const long carbon = 12_000;
+        long free = w.Network.HoldCapacityGrams(0) - w.Network.HoldMassGrams(0) - spare * 25_000L;
+        long n = spare > 0 ? (free + carbon - 1) / carbon : free / carbon;
+        if (n > 0) w.Network.GiveItems(0, Carbon, (int)n);
     }
 
     [Fact]
@@ -459,7 +462,7 @@ public class FeelTests
     {
         var (w, dep) = MiningWorld(30);
         Fill(w);
-        Assert.Equal(w.Network.HoldCapacity(0), w.Network.HoldTotal(0));
+        Assert.True(w.Network.HoldFillPercent(0) >= 99);
         Assert.Equal(Reject.None, Run(w, new StartMining(dep)));
         int created = 0;
         for (int i = 0; i < 2000 && w.Network.DepositRemaining(dep) > 0; i++)
@@ -469,7 +472,7 @@ public class FeelTests
         }
         Assert.Equal(0, w.Network.DepositRemaining(dep));                   // the rock broke
         Assert.Equal(1, created);                                           // one toast per rock
-        Assert.Equal(w.Network.HoldCapacity(0), w.Network.HoldTotal(0));    // nothing squeezed in
+        Assert.True(w.Network.HoldFillPercent(0) >= 99);                            // nothing squeezed in
         var pickup = Assert.Single(w.Network.Pickups());
         Assert.Equal((Ore, dep), (pickup.Item, pickup.Source));
         Assert.Equal(30, pickup.Count + w.Network.HoldCount(0, Ore)); // the reactor burns a little hydrogen, which makes room for what the tractor takes in

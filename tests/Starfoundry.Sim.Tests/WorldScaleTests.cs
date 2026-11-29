@@ -82,7 +82,7 @@ public class WorldScaleTests
         var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, new List<LoggedCommand> { new(0, 0, new Batch(new Command[] { new SetCruise(true) })) }, C.Hash, GameMode.Sandbox, Seed, structures: true);
         byte[] bytes = ms.ToArray();
-        Assert.Equal(35, bytes[4]);
+        Assert.Equal(36, bytes[4]);
         Assert.Single(CommandCodec.ReadLog(new MemoryStream(bytes)));
         for (byte version = 8; version <= 29; version++)
         {
@@ -113,7 +113,7 @@ public class WorldScaleTests
     [Fact]
     public void A_log_of_version_29_replays_byte_for_byte_in_the_legacy_scale_and_never_meets_a_cruise_drive()
     {
-        var recorded = World(new WorldRules().WithLegacyWorldScale(true));
+        var recorded = World(new WorldRules().WithLegacyWorldScale(true).WithLegacyMassHold(true).WithLegacyMassFlight(true).WithLegacyKineticDamage(true));
         Assert.Null(recorded.Network.Scale);
         recorded.Submit(0, new SetBoost(true));
         recorded.Submit(0, new SetThrust(0, 0, PlayerRules.ThrustScale));
