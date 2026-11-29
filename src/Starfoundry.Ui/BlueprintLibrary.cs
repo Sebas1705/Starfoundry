@@ -28,7 +28,7 @@ public sealed record DesignData(string Structure, string Name, string Variant, b
     IReadOnlyList<((int Mx, int My, int Mz) Cell, ModuleKind Kind, int Rotation)> Modules, BlueprintInterior Interior);
 
 /// <summary>A row of the design list.</summary>
-public sealed record DesignInfo(string File, string Structure, string Name, string Variant, bool Preset, int Modules, int Parts);
+public sealed record DesignInfo(string File, string Structure, string Name, string Variant, bool Preset, int Modules, int Parts, bool Shipped = false);
 
 /// <summary>
 /// Saved blueprints for ships and stations (spec E1 and phase 5 of the blueprint editor): several named designs per structure kind, with variants (the same design
@@ -186,13 +186,23 @@ public sealed class BlueprintLibrary
 {
     public const int MaxDesigns = 64;
 
+    /// <summary>The prefix of the virtual files of the designs that ship with the game (<see cref="ShippedPresets"/>); no real file name can carry it, because a store refuses a colon.</summary>
+    public const string ShippedPrefix = "shipped:";
+
+    public static bool IsShipped(string file) => file.StartsWith(ShippedPrefix, StringComparison.Ordinal);
+
     private readonly IBlueprintStore _store;
     private readonly ContentDb _content;
 
     public BlueprintLibrary(IBlueprintStore store, ContentDb content) { _store = store; _content = content; }
 
-    /// <summary>The designs of a structure kind ("ship" or "station"): presets first, then by name and variant.</summary>
-    public IReadOnlyList<DesignInfo> List(string structure)
+    /// <summary>The designs of a structure kind ("ship" or "station"): pinned presets first, then the designs that ship with the game (ships only), then by name and variant.</summary>
+    public IReadOnlyList<DesignInfo> List(string structure) =>
+        Saved(structure).Concat(structure == "ship" ? ShippedPresets.All.Select(p => new DesignInfo(p.File, "ship", Loc.T(p.NameKey), "", false, p.Modules.Count, 0, true)) : Array.Empty<DesignInfo>())
+            .OrderByDescending(i => i.Preset).ThenByDescending(i => i.Shipped).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ThenBy(i => i.Variant, StringComparer.OrdinalIgnoreCase).ToList();
+
+    /// <summary>The designs the player saved, without the built-in ones (the cap of <see cref="MaxDesigns"/> counts these only).</summary>
+    public IReadOnlyList<DesignInfo> Saved(string structure)
     {
         var list = new List<DesignInfo>();
         foreach (var f in _store.Files())
@@ -203,10 +213,11 @@ public sealed class BlueprintLibrary
             if (d is null || d.Structure != structure) continue;
             list.Add(new DesignInfo(f, d.Structure, d.Name, d.Variant, d.Preset, d.Modules.Count, d.Interior.Machines.Length + d.Interior.Belts.Length));
         }
-        return list.OrderByDescending(i => i.Preset).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ThenBy(i => i.Variant, StringComparer.OrdinalIgnoreCase).ToList();
+        return list;
     }
 
-    public DesignData? Load(string file) => _store.Read(file) is { } t ? BlueprintDesignFormat.Parse(t, _content) : null;
+    public DesignData? Load(string file) =>
+        ShippedPresets.FromFile(file) is { } p ? ShippedPresets.ToDesign(p) : IsShipped(file) ? null : _store.Read(file) is { } t ? BlueprintDesignFormat.Parse(t, _content) : null;
 
     private static string Slug(string s)
     {
@@ -226,16 +237,17 @@ public sealed class BlueprintLibrary
         if (name.Length == 0) return null;
         var data = d with { Name = name, Variant = BlueprintDesignFormat.Clean(d.Variant) };
         string file = FileFor(d.Structure, data.Name, data.Variant);
-        if (_store.Read(file) is null && List(d.Structure).Count >= MaxDesigns) return null;
+        if (_store.Read(file) is null && Saved(d.Structure).Count >= MaxDesigns) return null;
         return _store.Write(file, BlueprintDesignFormat.Serialize(data, _content)) ? file : null;
     }
 
-    public bool Delete(string file) => _store.Read(file) is not null && _store.Delete(file);
+    /// <summary>Deletes a saved design. The designs that ship with the game cannot be deleted.</summary>
+    public bool Delete(string file) => !IsShipped(file) && _store.Read(file) is not null && _store.Delete(file);
 
     /// <summary>Renames a design (its name; the variant stays). Refuses an empty name or one already taken by another design.</summary>
     public string? Rename(string file, string newName)
     {
-        var d = Load(file);
+        var d = IsShipped(file) ? null : Load(file);
         var name = BlueprintDesignFormat.Clean(newName);
         if (d is null || name.Length == 0) return null;
         string target = FileFor(d.Structure, name, d.Variant);
@@ -252,13 +264,13 @@ public sealed class BlueprintLibrary
         var v = BlueprintDesignFormat.Clean(variant);
         if (d is null || v.Length == 0) return null;
         string target = FileFor(d.Structure, d.Name, v);
-        if (_store.Read(target) is not null || List(d.Structure).Count >= MaxDesigns) return null;
+        if (_store.Read(target) is not null || Saved(d.Structure).Count >= MaxDesigns) return null;
         return _store.Write(target, BlueprintDesignFormat.Serialize(d with { Variant = v, Preset = false }, _content)) ? target : null;
     }
 
     public bool SetPreset(string file, bool preset)
     {
-        var d = Load(file);
+        var d = IsShipped(file) ? null : Load(file);
         return d is not null && _store.Write(file, BlueprintDesignFormat.Serialize(d with { Preset = preset }, _content));
     }
 }

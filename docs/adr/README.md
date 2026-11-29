@@ -61,6 +61,7 @@ One decision per file, `NNNN-slug.md`. An accepted ADR is never rewritten; add a
 | [0055](0055-simulation-positions-and-velocities-are-64-bit.md) | Simulation positions and velocities are 64-bit (`long`), no flag and no log change; the state hash and old logs are unchanged | accepted | 2026-11-29 |
 | [0056](0056-system-bubbles-wide-wire-and-128-bit-safe-geometry.md) | System bubbles: wide positions on the wire (log version 32), 128-bit-safe geometry, planets and the system regime of the cruise governor | accepted | 2026-11-29 |
 | [0057](0057-the-storage-crate-keeps-items-in-a-machine.md) | The storage crate: a machine that keeps items, loaded by hand or by belt (log version 33) | accepted | 2026-11-29 |
+| [0058](0058-ship-designs-ship-with-the-game.md) | Four ship designs ship with the game and list in the blueprint editor | accepted | 2026-11-29 |
 
 ## Template
 ```markdown

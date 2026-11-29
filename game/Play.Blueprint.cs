@@ -460,10 +460,45 @@ public partial class Play
         int ship = ShipStruct;
         Check("the ship has the new module", Net.GetStructure(ship).Modules.Count == _bpModulesBefore + 1 && Net.MiningLasers(Player).Count == _bpLasersBefore + 1, $"modules={Net.GetStructure(ship).Modules.Count} lasers={Net.MiningLasers(Player).Count}");
         Check("the editor reloaded the applied layout", !s.Dirty && s.Draft.Count == Net.GetStructure(ship).Modules.Count && !s.CanApply);
+        BlueprintCheckShipped(); // ADR 0058
         _bpWait = 0; _bpPhase = 7; // on to the station
         CloseBlueprint();
         _wantCapture = false;
         OpenBlueprint(_bpStation);
+    }
+
+    /// <summary>ADR 0058: the four built-in ship designs list first, load into the draft, and refuse rename, pin and delete.</summary>
+    private void BlueprintCheckShipped()
+    {
+        var ed = _blueprint!;
+        var s = ed.Session;
+        ed.Store = new MemoryBlueprintStore(); // never the user's own files
+        var lib = new BlueprintLibrary(ed.Store, _content);
+        ed.OpenDesigns();
+        var rows = Enumerable.Range(0, 8).Select(i => ed.FindChild("Design_" + i, true, false) as Button).Where(b => b is not null).ToList();
+        Check("shipped: the list shows the four built-in ship designs", rows.Count == 4 && ed.FindChild("Design_4", true, false) is null, $"rows={rows.Count}");
+        foreach (var lang in new[] { Language.Es, Language.En })
+        {
+            Loc.Lang = lang;
+            ed.OpenDesigns();
+            Check("shipped: rows are marked built-in in " + lang, Enumerable.Range(0, 4).All(i => ed.FindChild("Design_" + i, true, false) is Button b && b.Text.Contains(Loc.T("bp.design.shipped"))));
+        }
+        Loc.Lang = Language.En;
+        ed.OpenDesigns();
+        var pick = ShippedPresets.Find("scout")!;
+        var infos = lib.List("ship");
+        int at = infos.ToList().FindIndex(i => i.File == pick.File);
+        ((Button)ed.FindChild("Design_" + at, true, false)!).EmitSignal(BaseButton.SignalName.Pressed);
+        ed.RenameDesign(); ed.TogglePreset(); ed.DeleteDesign(); ed.DeleteDesign();
+        Check("shipped: rename, pin and delete leave the built-in list as it was", lib.List("ship").Count == 4 && ed.Store.Files().Count == 0);
+        ed.LoadDesign();
+        Check("shipped: loading puts the design in the draft", !ed.DesignsOpen && s.Draft.Modules.Count == pick.Modules.Count && pick.Modules.All(m => s.Draft.Modules.TryGetValue(m.Cell, out var k) && k == m.Kind));
+        Check("shipped: the loaded design validates (the live yard may lack items)", !s.Validation.Errors.Any(x => x.Code != "items"), s.Report.Reject.ToString() + " " + string.Join(",", s.Validation.Entries.Select(x => x.Code)));
+        ed.QuickSave();
+        Check("shipped: Ctrl+S on a built-in design opens the list and writes nothing", ed.DesignsOpen && ed.Store.Files().Count == 0);
+        ed.CloseDesigns();
+        foreach (var field in new[] { "DesignName", "DesignVariant" }) if (ed.FindChild(field, true, false) is LineEdit le) le.Text = ""; // later checks start from empty fields
+        ed.RunAction("bpRevert", 0);
     }
 
     // ---- the station section of --blueprint-check ------------------------------------------------------------------
