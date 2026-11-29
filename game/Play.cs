@@ -395,9 +395,10 @@ public partial class Play : Node3D
 
     private void BuildScene()
     {
+        Ambience.FogScale = Net.RockScale is null ? 1f : 0.04f; // the rock scale (ADR 0054) is seen from kilometres: a thin haze, not 830 m
         Ambience.Build(this, Ambience.SystemSeed(_galaxySeed, Net.CurrentSystem(Player)), CurrentStarId()); // sky, sun light and dust
 
-        _camera = new Camera3D { Far = 500f, Fov = Overview ? 75f : CockpitFov, CullMask = Overview ? 0xFFFFFu : 0xFFFFFu & ~ShipLayer };
+        _camera = new Camera3D { Far = Net.RockScale is null ? 500f : 150_000f, Fov = Overview ? 75f : CockpitFov, CullMask = Overview ? 0xFFFFFu : 0xFFFFFu & ~ShipLayer };
         AddChild(_camera);
         PlaceCamera(ShipPosition(0f));
 
@@ -849,7 +850,7 @@ void fragment() {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         _rockField?.Sync(Net, _content, eye);
         long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
-        _clusterGlow?.Update(Net, _content, eye, delta, _content.World?.Field?.LoadCells ?? 360);
+        _clusterGlow?.Update(Net, _content, eye, delta, Net.FieldLoadCells);
         if (_fieldPerf && _fieldPerfFrame > 4 + 120) { _fpSyncMs += System.Diagnostics.Stopwatch.GetElapsedTime(t0, t1).TotalMilliseconds; _fpGlowMs += System.Diagnostics.Stopwatch.GetElapsedTime(t1).TotalMilliseconds; }
         for (int d = 0; d < Net.DepositCount; d++)
         {

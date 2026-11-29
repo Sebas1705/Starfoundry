@@ -73,6 +73,8 @@ if (args.Contains("--structures"))
     if (args.Contains("--legacy-clusters")) rules = rules.WithLegacyRockClusters(true);
     // --legacy-world-scale plays the small world (systems a few kilometres apart, the ore close by, no cruise drive) as before ADR 0053 stage 2: the baseline to compare the world scale against.
     if (args.Contains("--legacy-world-scale")) rules = rules.WithLegacyWorldScale(true);
+    // --legacy-rock-scale keeps the world scale but draws rocks, sectors and clusters at the old size (ADR 0054): the baseline for the rock scale.
+    if (args.Contains("--legacy-rock-scale")) rules = rules.WithLegacyRockScale(true);
     // --telemetry prints a per-minute table and the time budget (simulated playtest study); --no-turrets and --afk=SECONDS[/EVERY] play a careless player.
     var telemetry = args.Contains("--telemetry") ? new BotTelemetry() : null;
     int afk = 0, afkEvery = 600;

@@ -40,7 +40,16 @@ public sealed record ClusterRules(
     public int MaxReachCells => (int)((long)(RadiusBaseCells + RadiusPerRichnessCells * 5) * 1200 / 1000 * 3 / 2) + 1;
 
     /// <summary>Radius in units of a rock of this mass in a cluster: the size law times <see cref="RadiusPercent"/>.</summary>
-    public int RadiusOf(int mass) => (int)((long)FieldRules.RadiusOfMass(mass) * RadiusPercent / 100);
+    public int RadiusOf(int mass) => (int)((long)FieldRules.RadiusOfMass(mass) * RadiusPercent / 100 * ClassPercentOf(mass) / 100);
+
+    /// <summary>The rock scale of ADR 0054, set by <see cref="RockScaleRules.Apply"/>: extra percent of the radius for small, medium, large rocks and giants. Null leaves the radius law as it was.</summary>
+    public int[]? ClassRadiusPercent { get; init; }
+
+    /// <summary>The size class of a mass by the mass ranges: 0 small, 1 medium, 2 large, 3 giant.</summary>
+    public int ClassOf(int mass) => mass <= SmallMass.Max ? 0 : mass <= MediumMass.Max ? 1 : mass <= LargeMass.Max ? 2 : 3;
+
+    /// <summary>The percent the radius of this mass is multiplied by after the size law (100 without the rock scale).</summary>
+    public int ClassPercentOf(int mass) => ClassRadiusPercent is { } p ? p[ClassOf(mass)] : 100;
 
     /// <summary>How far the drawn rock reaches from its centre, in cells (1.6 times its radius, rounded up).</summary>
     public static int ReachCellsOf(int radiusUnits) => (int)(((long)radiusUnits * 160 / 100 + Units.CellUnits - 1) / Units.CellUnits);

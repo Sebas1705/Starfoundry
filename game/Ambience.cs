@@ -11,6 +11,9 @@ namespace Starfoundry.Game;
 /// </summary>
 public static class Ambience
 {
+    /// <summary>Multiplies the fog density: 1 at the first world scale, lower with the rock scale (ADR 0054), where rocks are seen kilometres away and 1/0.0012 is only 830 m. Set by the play scene before it builds the sky.</summary>
+    public static float FogScale { get; set; } = 1f;
+
     private const string SkyShader = @"
 shader_type sky;
 
@@ -303,7 +306,7 @@ void sky() {
             // A very thin tinted haze: distant deposits and stations fall into the dark with a hint of the system colour.
             FogEnabled = true,
             FogMode = Godot.Environment.FogModeEnum.Exponential,
-            FogDensity = 0.0012f,
+            FogDensity = 0.0012f * FogScale,
             FogSkyAffect = 0.0f,
             FogLightEnergy = 0.8f,
             AdjustmentEnabled = true,
@@ -382,7 +385,7 @@ void sky() {
             _streaks.Visible = k > 0.01f;
             _streaks.GlobalTransform = Transform3D.Identity; // the mesh is built in world space
             DrawStreaks(cam.GlobalPosition, velocity, k);
-            if (_environment is not null) _environment.FogDensity = 0.0012f + 0.0012f * k;
+            if (_environment is not null) _environment.FogDensity = (0.0012f + 0.0012f * k) * FogScale;
             UpdateSun(cam, tree.Root.GetProcessDeltaTime());
         }
         tree.ProcessFrame += Update;

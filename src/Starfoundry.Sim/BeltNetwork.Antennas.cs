@@ -16,8 +16,10 @@ public sealed partial class BeltNetwork
     public long ScanRangeCells(int player)
     {
         long baseRange = Galaxy?.Wide == true ? ExplorationRules.WideScanRangeCells : ExplorationRules.ScanRangeCells;
-        if (Rules.LegacyArms || !StructureRules || !_players.TryGetValue(player, out var p) || !_structures.TryGetValue(p.ShipStructure, out var s)) return baseRange;
-        return Math.Max(baseRange, ShieldSensorRules.Stack(PoweredAntennas(s).Select(k => SensorRangeCells(k))));
+        long range = baseRange;
+        if (!Rules.LegacyArms && StructureRules && _players.TryGetValue(player, out var p) && _structures.TryGetValue(p.ShipStructure, out var s))
+            range = Math.Max(baseRange, ShieldSensorRules.Stack(PoweredAntennas(s).Select(k => SensorRangeCells(k))));
+        return _rocks is { } rocks ? range * rocks.ScanRangePercent / 100 : range; // the rock scale widens the scanner: 300 m becomes 40 km (ADR 0054)
     }
 
     /// <summary>
