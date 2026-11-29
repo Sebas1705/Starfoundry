@@ -2245,6 +2245,41 @@
       "hold": [],
       "machines": [],
       "belts": []
+    },
+    "foundry_station": {
+      "modules": [
+        { "at": [0, 0, 0], "kind": "core" },
+        { "at": [0, 0, -1], "kind": "cargo" },
+        { "at": [1, 0, -1], "kind": "cargo" },
+        { "at": [0, 0, -2], "kind": "cargo" },
+        { "at": [1, 0, -2], "kind": "cargo" },
+        { "at": [0, 0, 1], "kind": "workshop" },
+        { "at": [1, 0, 1], "kind": "workshop" },
+        { "at": [2, 0, 1], "kind": "workshop" },
+        { "at": [0, 0, 2], "kind": "workshop" },
+        { "at": [1, 0, 2], "kind": "workshop" },
+        { "at": [2, 0, 2], "kind": "workshop" },
+        { "at": [0, 0, 3], "kind": "workshop" },
+        { "at": [1, 0, 3], "kind": "workshop" },
+        { "at": [2, 0, 3], "kind": "workshop" },
+        { "at": [0, 1, 1], "kind": "reactor" }
+      ],
+      "spans": [
+        { "at": [0, 0, -2], "size": 2 },
+        { "at": [0, 0, 1], "size": 3 }
+      ],
+      "hold": [],
+      "machines": [
+        { "id": "ore_port", "machine": "core:ore_unloader", "at": [0, 0, 10] },
+        { "id": "smelter", "machine": "core:large_smelter", "at": [3, 0, 10], "recipe": "core:smelt_iron_bulk" },
+        { "id": "press", "machine": "core:long_assembler", "at": [3, 0, 15], "turn": 1, "recipe": "core:iron_plate_batch" },
+        { "id": "depot", "machine": "core:depot", "at": [3, 0, 21] }
+      ],
+      "belts": [
+        { "at": [1, 0, 10], "dir": "+x", "length": 2, "tier": "mk1", "from": "ore_port", "to": "smelter" },
+        { "at": [3, 0, 12], "dir": "+z", "length": 3, "tier": "mk1", "from": "smelter", "to": "press" },
+        { "at": [3, 0, 18], "dir": "+z", "length": 3, "tier": "mk1", "from": "press", "to": "depot" }
+      ]
     }
   },
   "threat": {

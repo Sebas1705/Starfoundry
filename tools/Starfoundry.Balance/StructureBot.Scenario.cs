@@ -4,13 +4,13 @@ using Starfoundry.Ui;
 namespace Starfoundry.Balance;
 
 /// <summary>
-/// Story levels ([ADR 0025](docs/adr/0025-scenarios-and-goals.md)): the bot plays the stated goals of levels 01, 02, 03, 06 and 07 with the same
+/// Story levels ([ADR 0025](docs/adr/0025-scenarios-and-goals.md)): the bot plays the stated goals of levels 01, 02, 03, 06, 07 and 08 with the same
 /// commands a player uses. Levels 04 and 05 have no plan; they are validated by reachability analysis in the content tests.
 /// </summary>
 public sealed partial class StructureBot
 {
     /// <summary>Scenario ids this bot can play.</summary>
-    public static readonly string[] PlayableScenarios = { "01_first_light", "02_cold_fuel", "03_under_siege", "06_salvage_run", "07_hull_breach" };
+    public static readonly string[] PlayableScenarios = { "01_first_light", "02_cold_fuel", "03_under_siege", "06_salvage_run", "07_hull_breach", "08_heavy_foundry" };
 
     /// <summary>The scenario's stars after the run (0 when it was not won or the bot played the standard campaign).</summary>
     public int Stars => _progress?.Stars ?? 0;
@@ -50,6 +50,9 @@ public sealed partial class StructureBot
                 break;
             case "07_hull_breach":
                 PlayHullBreach();
+                break;
+            case "08_heavy_foundry":
+                PlayHeavyFoundry();
                 break;
             default:
                 throw new NotSupportedException($"The bot has no plan for scenario '{_scenario.Id}' (levels 04 and 05 are validated by reachability analysis only).");
@@ -168,6 +171,18 @@ public sealed partial class StructureBot
         if (!WaitUntil(() => Net.GetObstacle(wreck).Gone, 10)) { Stuck("the wreck was not salvaged"); return; }
         Milestone("Wreck salvaged");
         DockAndStore("core:resonant_crystal", 0);
+    }
+
+    /// <summary>
+    /// Level 08: the station is pre-built with a large workshop and multi-cell machines (large smelter, a turned long assembler across the floor seam, ADR 0050/0051). Its ore port takes
+    /// ore from the hold, so the bot only hand-mines and lets the factory run; nothing else is built.
+    /// </summary>
+    private void PlayHeavyFoundry()
+    {
+        _station = Net.Structures().First(s => s.Kind == StructureKind.Station && s.Owner == 0).Id;
+        _factoryUp = true; // the pre-built press line replaces the workbench
+        MineIron();
+        Goal("heavy foundry: keep the hold stocked, the station press does the rest");
     }
 
     private void PlayHullBreach()

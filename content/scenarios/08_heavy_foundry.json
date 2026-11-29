@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "08_heavy_foundry",
+  "order": 8,
+  "name_es": "Fundición pesada",
+  "name_en": "Heavy Foundry",
+  "description_es": "Una estación con módulos grandes y máquinas de varias celdas: aliméntala con mineral y saca placas por lotes.",
+  "description_en": "A station with large modules and multi-cell machines: feed it ore and pull plates out by the batch.",
+  "briefing_es": "Esta estación se construyó en grande: un taller de tres por tres módulos con el suelo unido, sin paredes entre sus celdas, y una fundidora grande que se come cuatro de mineral cada dos segundos y medio. Una prensa larga, girada a lo largo del taller, cruza la junta del suelo y saca placas de tres en tres. Tú solo tienes que mantener la bodega llena de mineral: el puerto de mineral lo toma de ahí.",
+  "briefing_en": "This station was built big: a three by three module workshop with one joined floor, no walls between its cells, and a large smelter that eats four ore every two and a half seconds. A long press, turned along the workshop, crosses the floor seam and turns out plates three at a time. All you have to do is keep the hold stocked with ore: the ore port takes it from there.",
+  "rules": {
+    "preset": "relaxed",
+    "threats_enabled": false,
+    "starting_items": [
+      { "item": "core:hydrogen", "count": 40 }
+    ]
+  },
+  "start": {
+    "structures": [
+      { "template": "starter_ship" },
+      { "template": "foundry_station", "kind": "station", "offset": [10, 0, -8] }
+    ],
+    "seed": 20261121
+  },
+  "goals": {
+    "primary": [
+      { "id": "mine_ore", "type": "mine", "item": "core:iron_ore", "count": 150,
+        "text_es": "Mina 150 de mineral de hierro", "text_en": "Mine 150 iron ore" },
+      { "id": "batch_plates", "type": "produce", "item": "core:iron_plate", "count": 100,
+        "text_es": "Fabrica 100 placas de hierro con la prensa de la estación", "text_en": "Make 100 iron plates with the station press" }
+    ],
+    "secondary": [
+      { "id": "fast_batch", "type": "produce", "item": "core:iron_plate", "count": 100, "time_limit_seconds": 480,
+        "text_es": "100 placas en menos de 8 minutos", "text_en": "100 plates in under 8 minutes" }
+    ]
+  },
+  "story": [
+    { "trigger": "start",
+      "text_es": "La fundidora, la prensa y el depósito ya están tendidos sobre el suelo del taller. Mina mineral y deja que el puerto lo tome de la bodega: el taller grande hace el resto.",
+      "text_en": "The smelter, the press and the depot are already laid across the workshop floor. Mine ore and let the port take it from the hold: the big workshop does the rest." },
+    { "trigger": "goal:mine_ore",
+      "text_es": "Ciento cincuenta de mineral. La fundidora ya no espera al mineral; ahora manda la prensa.",
+      "text_en": "One hundred and fifty ore. The smelter no longer waits on ore; now the press sets the pace." },
+    { "trigger": "win",
+      "text_es": "Cien placas por lotes. Una máquina de varias celdas y un taller grande dan más por segundo que ninguna celda suelta.",
+      "text_en": "One hundred plates by the batch. A multi-cell machine and a large workshop give more per second than any single cell." }
+  ],
+  "stars": { "two_star_seconds": 720, "three_star_seconds": 480, "two_star_secondary": 0, "three_star_secondary": -1 }
+}

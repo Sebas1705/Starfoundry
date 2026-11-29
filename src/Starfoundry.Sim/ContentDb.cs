@@ -1036,7 +1036,7 @@ public sealed class ContentDb
     private static StructureTemplate LoadTemplate(JsonElement t, string owner, StructureContent kinds, List<MachineDef> machineDefs,
         List<RecipeDef> recipeDefs, Dictionary<string, BeltTier> beltIds, Dictionary<string, int> itemIds, bool floorBuilding)
     {
-        RequireObject(t, owner, "modules", "machines", "belts", "hold");
+        RequireObject(t, owner, "modules", "machines", "belts", "hold", "spans");
         var kindNames = Enum.GetValues<ModuleKind>().ToDictionary(ModuleKindIds.Id);
         var modules = new List<TemplateModule>();
         var moduleKinds = new Dictionary<(int, int, int), ModuleKind>();
@@ -1061,6 +1061,34 @@ public sealed class ContentDb
         }
         if (seen.Count != modules.Count) throw new InvalidDataException($"The modules of {owner} are not one face-connected piece.");
 
+        // ADR 0051: large modules, each a full square of 2 or 3 module cells of one kind, none overlapping.
+        var spans = new List<DesignSpan>();
+        if (t.TryGetProperty("spans", out var spanArr))
+        {
+            if (spanArr.ValueKind != JsonValueKind.Array) throw new InvalidDataException($"'spans' in {owner} must be an array.");
+            var covered = new HashSet<(int, int, int)>();
+            foreach (var e in spanArr.EnumerateArray())
+            {
+                RequireObject(e, "template span", "at", "size");
+                var at = Cell(e, "at", owner);
+                int size = Int(e, "size", owner, 2, 3);
+                if (!moduleKinds.TryGetValue((at[0], at[1], at[2]), out var spanKind)) throw new InvalidDataException($"A large module of {owner} has no module at its anchor.");
+                for (int dx = 0; dx < size; dx++)
+                    for (int dz = 0; dz < size; dz++)
+                    {
+                        var c = (at[0] + dx, at[1], at[2] + dz);
+                        if (!moduleKinds.TryGetValue(c, out var k) || k != spanKind) throw new InvalidDataException($"A large module of {owner} must cover modules of one kind.");
+                        if (!covered.Add(c)) throw new InvalidDataException($"The large modules of {owner} overlap.");
+                    }
+                spans.Add(new DesignSpan(at[0], at[1], at[2], size));
+            }
+            spans.Sort((a, b) => (a.My, a.Mx, a.Mz, a.Size).CompareTo((b.My, b.Mx, b.Mz, b.Size)));
+        }
+        bool SameFloor((int Mx, int My, int Mz) a, (int Mx, int My, int Mz) b) =>
+            a == b || spans.Any(sp => a.My == sp.My && b.My == sp.My
+                && a.Mx >= sp.Mx && a.Mx < sp.Mx + sp.Size && a.Mz >= sp.Mz && a.Mz < sp.Mz + sp.Size
+                && b.Mx >= sp.Mx && b.Mx < sp.Mx + sp.Size && b.Mz >= sp.Mz && b.Mz < sp.Mz + sp.Size);
+
         bool InModule(int x, int y, int z, out ModuleKind kind) =>
             moduleKinds.TryGetValue(StationGrid.ModuleOfCell(x, y, z), out kind);
 
@@ -1069,7 +1097,7 @@ public sealed class ContentDb
         var names = new Dictionary<string, int>();
         foreach (var e in Array(t, "machines"))
         {
-            RequireObject(e, "template machine", "id", "machine", "at", "recipe");
+            RequireObject(e, "template machine", "id", "machine", "at", "recipe", "turn");
             string name = Str(e, "id", owner);
             if (name.Any(c => !(char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '_')))
                 throw new InvalidDataException($"{owner} has an invalid machine name '{name}'.");
@@ -1090,8 +1118,19 @@ public sealed class ContentDb
             var at = Cell(e, "at", owner);
             if (!InModule(at[0], at[1], at[2], out var kind) || kinds.CellProblem(kind, at[1], false, role, legacy: !floorBuilding) != Reject.None)
                 throw new InvalidDataException($"Machine '{name}' of {owner} is not on the floor of a module that allows it.");
-            if (!cells.Add((at[0], at[1], at[2]))) throw new InvalidDataException($"{owner} puts two things in the cell of '{name}'.");
-            machines.Add(new TemplateMachine(name, at[0], at[1], at[2], type, recipe));
+            int turn = e.TryGetProperty("turn", out _) ? Int(e, "turn", owner, 0, 3) : 0;
+            var def = machineDefs[type];
+            if (turn != 0 && !def.IsMultiCell) throw new InvalidDataException($"{owner} turns the one-cell machine '{name}'.");
+            var anchorModule = StationGrid.ModuleOfCell(at[0], at[1], at[2]);
+            foreach (var (dx, dz) in def.Cells(turn))
+            {
+                int cx = at[0] + dx, cz = at[2] + dz;
+                if (!StructureGrid.InLocalBounds(cx) || !StructureGrid.InLocalBounds(cz)
+                    || !SameFloor(anchorModule, StationGrid.ModuleOfCell(cx, at[1], cz)) || !InModule(cx, at[1], cz, out _))
+                    throw new InvalidDataException($"The footprint of '{name}' in {owner} leaves its floor (a footprint stays in one module or one large module).");
+                if (!cells.Add((cx, at[1], cz))) throw new InvalidDataException($"{owner} puts two things in the cell of '{name}'.");
+            }
+            machines.Add(new TemplateMachine(name, at[0], at[1], at[2], type, recipe, turn));
         }
 
         var belts = new List<TemplateBelt>();
@@ -1128,7 +1167,7 @@ public sealed class ContentDb
                 string n = Str(e, key, owner);
                 if (!names.TryGetValue(n, out int mi)) throw new InvalidDataException($"{owner} links a belt to unknown machine '{n}'.");
                 var m = machines[mi];
-                if (Math.Abs(m.X - cx) + Math.Abs(m.Y - cy) + Math.Abs(m.Z - cz) != 1)
+                if (!machineDefs[m.Type].Cells(m.Turn).Any(c => Math.Abs(m.X + c.Dx - cx) + Math.Abs(m.Y - cy) + Math.Abs(m.Z + c.Dz - cz) == 1))
                     throw new InvalidDataException($"A belt of {owner} is linked to '{n}' but does not touch it.");
                 return mi;
             }
@@ -1146,7 +1185,7 @@ public sealed class ContentDb
         var hold = t.TryGetProperty("hold", out _) ? Stacks(t, "hold", owner, itemIds, allowEmpty: true, max: MaxCostStack) : System.Array.Empty<ItemStack>();
         long capacity = moduleKinds.Values.Sum(k => (long)kinds.HoldCapacity(k)), held = hold.Sum(s => (long)s.Count);
         if (held > capacity) throw new InvalidDataException($"The starting hold of {owner} ({held} items) is larger than its cargo capacity ({capacity}).");
-        return new StructureTemplate(modules.ToArray(), machines.ToArray(), belts.ToArray(), hold);
+        return new StructureTemplate(modules.ToArray(), machines.ToArray(), belts.ToArray(), hold, spans.Count > 0 ? spans.ToArray() : null);
     }
 
     internal static int IntInternal(JsonElement e, string name, string owner, int min, int max) => Int(e, name, owner, min, max);
@@ -1334,6 +1373,9 @@ public sealed class ContentDb
             Mix(ship.Belts.Length);
             foreach (var b in ship.Belts) { Mix(b.X); Mix(b.Y); Mix(b.Z); Mix((int)b.Dir); Mix(b.Length); Mix((int)b.Tier); Mix(b.From); Mix(b.To); }
             if (ship.Hold.Length > 0) MixStacks(ship.Hold);
+            // Large modules and turned machines hash only when present, so older templates hash as before.
+            if (ship.Spans is { Length: > 0 }) { Mix(-71); foreach (var sp in ship.Spans) { Mix(sp.Mx); Mix(sp.My); Mix(sp.Mz); Mix(sp.Size); } }
+            foreach (var m in ship.Machines) if (m.Turn != 0) { Mix(-72); MixStr(m.Name); Mix(m.Turn); }
         }
         if (StarterShip is { } ship) MixTemplate(ship);
         else Mix(-1);
