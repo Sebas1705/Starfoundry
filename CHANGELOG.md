@@ -47,6 +47,7 @@ First public build: no version has been released yet (`VERSION` is 0.1.0). The l
 
 ### Fixed
 
+- Release pipeline: the temporary solution for the Godot export is now always a `.sln` (`dotnet new sln --format sln`), because the .NET 10 SDK on GitHub runners wrote a `.slnx` and the export stopped with "Could not find solution".
 - The walking body now respects the drawn hull shell (floor and ceiling chamfers, nose, tail, door frames, station walls).
 - Workbench interaction priority, the dock assist cancel, the sandbox cost label and a launch-flag bug found by the headless playability run.
 - Warnings about solid rocks, impact speed display and the computer tabs staying in place.
