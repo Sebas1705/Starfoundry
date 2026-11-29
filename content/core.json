@@ -461,6 +461,17 @@
       "hp": 320,
       "signature": 5,
       "power_use": 45
+    },
+    {
+      "id": "core:storage_crate",
+      "role": "storage",
+      "cost": [
+        { "item": "core:iron_plate", "count": 12 },
+        { "item": "core:iron_ingot", "count": 8 }
+      ],
+      "hp": 120,
+      "signature": 1,
+      "storage": { "capacity": 200 }
     }
   ],
   "recipes": [
@@ -1921,7 +1932,7 @@
     "core": {
       "cost": [{ "item": "core:iron_ingot", "count": 12 }, { "item": "core:iron_plate", "count": 8 }],
       "hp": 300,
-      "allows": ["crafter", "lab", "depot", "unloader", "repairer", "belt"],
+      "allows": ["crafter", "lab", "depot", "unloader", "repairer", "storage", "belt"],
       "hold_capacity": 0,
       "thrust_speed_percent": 0
     },
@@ -1959,7 +1970,7 @@
     "workshop": {
       "cost": [{ "item": "core:iron_ingot", "count": 24 }, { "item": "core:iron_plate", "count": 8 }],
       "hp": 200,
-      "allows": ["crafter", "lab", "depot", "unloader", "repairer", "belt"],
+      "allows": ["crafter", "lab", "depot", "unloader", "repairer", "storage", "belt"],
       "hold_capacity": 0,
       "thrust_speed_percent": 0
     },

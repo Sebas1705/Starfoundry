@@ -60,6 +60,7 @@ One decision per file, `NNNN-slug.md`. An accepted ADR is never rewritten; add a
 | [0054](0054-rock-scale-rocks-sectors-and-clusters-at-realistic-size.md) | Rock scale: rocks of tens of metres to 1.6 km in sectors of 10 km and clusters of 4 to 10 km radius, scanner 40 km, far plane 150 km; `LegacyRockScale`, log version 31 | accepted | 2026-11-29 |
 | [0055](0055-simulation-positions-and-velocities-are-64-bit.md) | Simulation positions and velocities are 64-bit (`long`), no flag and no log change; the state hash and old logs are unchanged | accepted | 2026-11-29 |
 | [0056](0056-system-bubbles-wide-wire-and-128-bit-safe-geometry.md) | System bubbles: wide positions on the wire (log version 32), 128-bit-safe geometry, planets and the system regime of the cruise governor | accepted | 2026-11-29 |
+| [0057](0057-the-storage-crate-keeps-items-in-a-machine.md) | The storage crate: a machine that keeps items, loaded by hand or by belt (log version 33) | accepted | 2026-11-29 |
 
 ## Template
 ```markdown

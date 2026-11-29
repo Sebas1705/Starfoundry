@@ -182,7 +182,7 @@ public partial class InventoryPanel : Control
     {
         _machine = machine;
         if (target is { } t) _other = t;
-        else if (machine >= 0) _other = ContainerRef.MachineIn(machine);
+        else if (machine >= 0) _other = IsCrate(machine) ? ContainerRef.MachineOut(machine) : ContainerRef.MachineIn(machine);
         Visible = true;
         _signature = "";
         _held = null; _binPending = null; _drag = null;
@@ -241,9 +241,14 @@ public partial class InventoryPanel : Control
         if (_machine >= 0 && net.IsMachineAlive(_machine) && net.CheckReach(me, ContainerRef.MachineIn(_machine)) == Reject.None)
         {
             string name = Loc.Name("machine", _content.Machines[net.GetMachineInfo(_machine).Type].Id);
-            yield return new InventoryTab(ContainerRef.MachineIn(_machine), name, "tool:machine", name);
+            yield return new InventoryTab(IsCrate(_machine) ? ContainerRef.MachineOut(_machine) : ContainerRef.MachineIn(_machine), name, "tool:machine", name);
         }
     }
+
+    /// <summary>A storage crate (ADR 0057) keeps its items on its output side, which the panel then shows as one grid you can also put items into.</summary>
+    private bool IsCrate(int machine) => Net.IsMachineAlive(machine) && _content.Machines[Net.GetMachineInfo(machine).Type].Storage is not null;
+
+    private bool IsStorage(ContainerRef c) => c.Kind == ContainerKind.MachineOut && IsCrate(c.Id);
 
     private static bool SameTab(ContainerRef a, ContainerRef b)
     {
@@ -288,7 +293,7 @@ public partial class InventoryPanel : Control
     private List<(int Slot, int Item, int Count)> OtherStacks()
     {
         var list = new List<(int, int, int)>();
-        if (_other.Kind is ContainerKind.Hold or ContainerKind.Stock or ContainerKind.Reactor)
+        if (_other.Kind is ContainerKind.Hold or ContainerKind.Stock or ContainerKind.Reactor || IsStorage(_other))
             list.AddRange(Net.ContainerStacks(Me, _other));
         return list;
     }
@@ -409,6 +414,7 @@ public partial class InventoryPanel : Control
         {
             case ContainerKind.Hold or ContainerKind.Stock: BuildList(columns, stacks); break;
             case ContainerKind.Reactor: BuildReactor(); break;
+            case ContainerKind.MachineIn or ContainerKind.MachineOut when IsStorage(_other): BuildCrate(columns, stacks); break;
             case ContainerKind.MachineIn or ContainerKind.MachineOut: BuildMachine(columns); break;
         }
         if (_tabs.Count == 1 && _tabs[0].Ref.Kind == ContainerKind.Hold && Net.StructureRules)
@@ -429,6 +435,25 @@ public partial class InventoryPanel : Control
         _gauge = new GaugeBar(60f, 8f);
         _gaugeText = UiKit.Text(UiTheme.Body, UiTheme.Muted);
         row.AddChild(new IconRect(_other.Kind == ContainerKind.Hold ? "status:cargo" : "tool:stock", 18, UiTheme.Muted, tooltip: false));
+        row.AddChild(_gauge);
+        row.AddChild(_gaugeText);
+        _right.AddChild(row);
+        int total = InventoryView.PaddedSlots(stacks.Count, columns, 4);
+        var grid = NewGrid(columns);
+        for (int i = 0; i < total; i++) grid.AddChild(NewSlot(_other, -1, _tile));
+        _right.AddChild(grid);
+    }
+
+    private void BuildCrate(int columns, List<(int Slot, int Item, int Count)> stacks)
+    {
+        var info = Net.GetMachineInfo(_other.Id);
+        string name = Loc.Name("machine", _content.Machines[info.Type].Id);
+        _right.AddChild(Heading(Capitalise(name)));
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 8);
+        _gauge = new GaugeBar(60f, 8f);
+        _gaugeText = UiKit.Text(UiTheme.Body, UiTheme.Muted);
+        row.AddChild(new IconRect("tool:stock", 18, UiTheme.Muted, tooltip: false));
         row.AddChild(_gauge);
         row.AddChild(_gaugeText);
         _right.AddChild(row);
@@ -561,6 +586,21 @@ public partial class InventoryPanel : Control
                 }
                 break;
             }
+            case ContainerKind.MachineIn or ContainerKind.MachineOut when IsStorage(_other):
+            {
+                var list = _slots.Where(s => s.Container == _other).ToList();
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (i < stacks.Count) { list[i].Slot = stacks[i].Slot; Fill(list[i], stacks[i].Item, stacks[i].Count); }
+                    else { list[i].Slot = -1; Fill(list[i], -1, 0); }
+                }
+                int used = net.GetMachineInfo(_other.Id).OutputItems;
+                int cap = _content.Machines[net.GetMachineInfo(_other.Id).Type].Storage!.Capacity;
+                float f = cap > 0 ? used / (float)cap : 0f;
+                _gauge!.Set(f, f >= 1f ? UiTheme.Bad : f > 0.85f ? UiTheme.Warn : UiTheme.Good);
+                _gaugeText!.Text = $"{used}/{cap}";
+                break;
+            }
             case ContainerKind.MachineIn or ContainerKind.MachineOut:
             {
                 FillBuffer(ContainerKind.MachineIn);
@@ -690,7 +730,7 @@ public partial class InventoryPanel : Control
             _menu.AddItem(Loc.T("inv.menu.all"), MenuAll);
         }
         string move = slot.Container.Kind != ContainerKind.Person ? Loc.T("inv.menu.toBag")
-            : _other is { Kind: not ContainerKind.Person and not ContainerKind.Hold and not ContainerKind.Void and not ContainerKind.MachineOut } ? Loc.T("inv.menu.toOther")
+            : _other is { Kind: not ContainerKind.Person and not ContainerKind.Hold and not ContainerKind.Void } && (_other.Kind != ContainerKind.MachineOut || IsStorage(_other)) ? Loc.T("inv.menu.toOther")
             : Loc.T("inv.menu.toHold");
         _menu.AddItem(move, MenuMove);
         _menu.Popup(new Rect2I((Vector2I)globalPos, Vector2I.Zero));
@@ -728,7 +768,7 @@ public partial class InventoryPanel : Control
     {
         if (!Visible || _drag is null) return;
         var over = SlotAt(GetGlobalMousePosition());
-        foreach (var s in _slots) s.DropTarget = s == over && s != _drag && InventoryView.CanDrop(_drag.Container, s.Container);
+        foreach (var s in _slots) s.DropTarget = s == over && s != _drag && InventoryView.CanDrop(_drag.Container, s.Container, IsStorage(s.Container));
         foreach (var s in _slots) s.QueueRedraw();
     }
 
@@ -740,7 +780,7 @@ public partial class InventoryPanel : Control
             AskBin(from, half ? InventoryView.HalfOf(from.Count) : from.Count);
             return;
         }
-        if (!InventoryView.CanDrop(from.Container, to.Container)) { Deny(); return; }
+        if (!InventoryView.CanDrop(from.Container, to.Container, IsStorage(to.Container))) { Deny(); return; }
         _send(InventoryView.Drop(from.Container, from.Slot, from.Count, to.Container, to.Slot, half));
         Confirm();
     }
@@ -748,7 +788,7 @@ public partial class InventoryPanel : Control
     private void QuickMove(InventorySlot slot)
     {
         if (slot.Empty || slot.IsBin) return;
-        _send(InventoryView.QuickMove(slot.Container, slot.Slot, _other));
+        _send(InventoryView.QuickMove(slot.Container, slot.Slot, _other, IsStorage(_other)));
         Confirm();
     }
 

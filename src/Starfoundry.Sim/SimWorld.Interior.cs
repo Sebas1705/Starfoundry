@@ -42,6 +42,7 @@ public sealed partial class SimWorld
             if (!content.IsMachine(m.Type)) return Reject.UnknownMachineType;
             var def = content.Machines[m.Type];
             if (def.Role == MachineRole.Ship) return Reject.NotPlaceable;
+            if (def.Role == MachineRole.Storage && Network.Rules.LegacyStorage) return Reject.NotPlaceable; // ADR 0057
             if ((uint)m.Turn > 3) return Reject.InvalidArgument;
             if (Network.Rules.LegacyFootprints && (m.Turn != 0 || def.IsMultiCell)) return Reject.NotAllowedHere; // ADR 0050: a world from before footprints has one-cell machines only
             if (m.Turn != 0 && !def.IsMultiCell) return Reject.InvalidArgument; // a one-cell machine has no turn to give
@@ -177,7 +178,7 @@ public sealed partial class SimWorld
                     break;
                 default:
                     if ((uint)l.From >= (uint)nm || (uint)l.To >= (uint)nb) return Reject.InvalidArgument;
-                    if (content.Machines[it.Machines[l.From].Type].Role is MachineRole.Wall or MachineRole.Repairer) return Reject.WrongRole;
+                    if (content.Machines[it.Machines[l.From].Type].Role is MachineRole.Wall or MachineRole.Repairer or MachineRole.Storage) return Reject.WrongRole;
                     if (!TouchesMachine(Start(l.To), l.From)) return Reject.NotAdjacent;
                     machineOut[l.From]++; beltIn[l.To]++;
                     break;

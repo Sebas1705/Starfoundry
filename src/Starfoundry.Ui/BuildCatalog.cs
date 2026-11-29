@@ -100,6 +100,7 @@ public static class BuildCatalog
     private static (BuildCategory, int) Place(MachineDef m) => m.Role switch
     {
         MachineRole.Depot => (BuildCategory.Logistics, 10),
+        MachineRole.Storage => (BuildCategory.Logistics, 15), // ADR 0057
         MachineRole.Unloader => (BuildCategory.Logistics, 20 + m.Index),
         MachineRole.Crafter => (BuildCategory.Production, m.Index),
         MachineRole.Lab => (BuildCategory.Production, 100),

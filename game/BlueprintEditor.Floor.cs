@@ -127,6 +127,7 @@ public partial class BlueprintFloorCanvas : Control
         MachineRole.Wall => new Color(0.60f, 0.64f, 0.70f),
         MachineRole.Repairer => new Color(0.45f, 0.85f, 0.55f),
         MachineRole.Unloader => new Color(0.30f, 0.80f, 0.80f),
+        MachineRole.Storage => new Color(0.85f, 0.72f, 0.45f),
         _ => new Color(0.8f, 0.8f, 0.8f),
     };
 

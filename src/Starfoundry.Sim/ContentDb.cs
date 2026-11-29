@@ -36,6 +36,9 @@ public enum MachineRole
 
     /// <summary>Takes one item at a time from its owner's hold and puts it on an output belt, keeping a reserve in the hold.</summary>
     Unloader = 8,
+
+    /// <summary>Keeps any item up to a capacity (ADR 0057): loaded and emptied by hand, or loaded by a belt that ends at it. It has no recipe and feeds no belt.</summary>
+    Storage = 9,
 }
 
 /// <summary>How a turret fires. One ammo item is used per shot.</summary>
@@ -46,6 +49,9 @@ public sealed record RepairerDef(int RangeCells, int Heal, int IntervalTicks, in
 
 /// <summary>How an unloader works: every interval it moves one <c>Item</c> from the owner's hold to its belt, but only while the hold keeps more than <c>Reserve</c> of it.</summary>
 public sealed record UnloaderDef(int Item, int IntervalTicks, int Reserve);
+
+/// <summary>A storage machine (ADR 0057): the most items of all kinds together it keeps.</summary>
+public sealed record StorageDef(int Capacity);
 
 /// <summary>Station module costs: the first module (the core), later hull modules, and the percent each existing module adds to the next cost.</summary>
 public sealed record ModuleRules(ItemStack[] CoreCost, ItemStack[] HullCost, int GrowthPercent);
@@ -80,7 +86,7 @@ public sealed record ThreatRules(
 /// <param name="Signature">What the machine adds to its system's signature, which attracts waves.</param>
 public sealed record MachineDef(
     int Index, string Id, MachineRole Role, ItemStack[] Cost, bool SandboxOnly, int Hp = 100, int Signature = 0, TurretDef? Turret = null, RepairerDef? Repairer = null, UnloaderDef? Unloader = null,
-    int PowerUse = 0, (int Dx, int Dz)[]? FootprintMask = null)
+    int PowerUse = 0, (int Dx, int Dz)[]? FootprintMask = null, StorageDef? Storage = null)
 {
     /// <summary>The cells a machine of this type covers when turned <paramref name="turn"/> quarter turns, relative to its anchor (ADR 0050): the anchor itself first, then in row order. One cell for most machines.</summary>
     public (int Dx, int Dz)[] Cells(int turn = 0)
@@ -271,6 +277,7 @@ public sealed class ContentDb
     public const int MaxRecipeStacks = 4;
     public const int MaxResearch = 256;
     public const int MaxCostStack = 10_000;
+    public const int MaxStorageCapacity = 10_000;
     public const int MaxRecipeTicks = Units.TicksPerSecond * 600;
 
     private readonly Dictionary<string, int> _items = new();
@@ -426,7 +433,7 @@ public sealed class ContentDb
             var machineIds = new Dictionary<string, int>();
             foreach (var e in Array(root, "machines"))
             {
-                RequireObject(e, "machine", "id", "role", "cost", "sandbox_only", "hp", "signature", "turret", "repairer", "unloader", "power_use", "footprint");
+                RequireObject(e, "machine", "id", "role", "cost", "sandbox_only", "hp", "signature", "turret", "repairer", "unloader", "power_use", "footprint", "storage");
                 string id = Id(e, "machine");
                 if (!machineIds.TryAdd(id, machines.Count)) throw new InvalidDataException($"Duplicate machine '{id}'.");
                 if (!allIds.Add(id)) throw new InvalidDataException($"Id '{id}' is used twice across machines, recipes, belts and research.");
@@ -445,6 +452,7 @@ public sealed class ContentDb
                         "wall" => MachineRole.Wall,
                         "repairer" => MachineRole.Repairer,
                         "unloader" => MachineRole.Unloader,
+                        "storage" => MachineRole.Storage,
                         _ => throw new InvalidDataException($"Machine '{id}' has an unknown role."),
                     } : throw new InvalidDataException($"Machine '{id}' role must be a string.");
                 }
@@ -493,6 +501,14 @@ public sealed class ContentDb
                     unloaderDef = new UnloaderDef(carriedIndex, Int(un, "interval_ticks", id, 1, 600), Int(un, "reserve", id, 0, 60));
                 }
                 else if (role == MachineRole.Unloader) throw new InvalidDataException($"Unloader '{id}' needs unloader data.");
+                StorageDef? storageDef = null;
+                if (e.TryGetProperty("storage", out var sg))
+                {
+                    if (role != MachineRole.Storage) throw new InvalidDataException($"Machine '{id}' has storage data but is not a storage machine.");
+                    RequireObject(sg, "storage", "capacity");
+                    storageDef = new StorageDef(Int(sg, "capacity", id, 1, MaxStorageCapacity));
+                }
+                else if (role == MachineRole.Storage) throw new InvalidDataException($"Storage machine '{id}' needs storage data.");
                 int powerUse = e.TryGetProperty("power_use", out _) ? Int(e, "power_use", id, 0, 1000) : 0;
                 (int, int)[]? footprint = null;
                 if (e.TryGetProperty("footprint", out var fp))
@@ -500,7 +516,7 @@ public sealed class ContentDb
                     if (role is not (MachineRole.Crafter or MachineRole.Lab or MachineRole.Depot)) throw new InvalidDataException($"Machine '{id}': only crafters, labs and depots may cover more than one cell.");
                     footprint = ParseFootprint(fp, id);
                 }
-                machines.Add(new MachineDef(machines.Count, id, role, cost, sandboxOnly, hp, signature, turretDef, repairerDef, unloaderDef, powerUse, footprint));
+                machines.Add(new MachineDef(machines.Count, id, role, cost, sandboxOnly, hp, signature, turretDef, repairerDef, unloaderDef, powerUse, footprint, storageDef));
             }
 
             var recipes = new List<RecipeDef>();
@@ -520,8 +536,8 @@ public sealed class ContentDb
                 var outputs = Stacks(e, "outputs", id, itemIds, allowEmpty: false, max: MaxStack);
 
                 var role = machines[machine].Role;
-                if (role is MachineRole.Lab or MachineRole.Depot or MachineRole.Turret or MachineRole.Wall or MachineRole.Repairer or MachineRole.Unloader)
-                    throw new InvalidDataException($"Recipe '{id}' targets a lab, depot, turret, wall, repairer or unloader, which have no recipes.");
+                if (role is MachineRole.Lab or MachineRole.Depot or MachineRole.Turret or MachineRole.Wall or MachineRole.Repairer or MachineRole.Unloader or MachineRole.Storage)
+                    throw new InvalidDataException($"Recipe '{id}' targets a lab, depot, turret, wall, repairer, unloader or storage machine, which have no recipes.");
                 if (role == MachineRole.Drill && (inputs.Length != 0 || outputs.Length != 1))
                     throw new InvalidDataException($"Drill recipe '{id}' must have no inputs and exactly one output.");
 
@@ -955,6 +971,7 @@ public sealed class ContentDb
                     "wall" => MachineRole.Wall,
                     "repairer" => MachineRole.Repairer,
                     "unloader" => MachineRole.Unloader,
+                    "storage" => MachineRole.Storage,
                     _ => throw new InvalidDataException($"'allows' in {owner} has an unknown entry '{s}'."),
                 };
                 if (roles.Contains(role)) throw new InvalidDataException($"'allows' in {owner} lists '{s}' twice.");
@@ -1174,7 +1191,7 @@ public sealed class ContentDb
             int from = Link("from", at[0], at[1], at[2]), to = Link("to", lx, ly, lz);
             if (from >= 0)
             {
-                if (machineDefs[machines[from].Type].Role is MachineRole.Wall or MachineRole.Repairer)
+                if (machineDefs[machines[from].Type].Role is MachineRole.Wall or MachineRole.Repairer or MachineRole.Storage)
                     throw new InvalidDataException($"{owner}: '{machines[from].Name}' cannot feed a belt.");
                 if (++outputs[from] > 2) throw new InvalidDataException($"{owner}: '{machines[from].Name}' feeds more than two belts.");
             }
@@ -1302,6 +1319,7 @@ public sealed class ContentDb
             if (m.Repairer is { } rp) { Mix(rp.RangeCells); Mix(rp.Heal); Mix(rp.IntervalTicks); Mix(rp.Item); Mix(rp.ItemCap); }
             if (m.Unloader is { } un) { Mix(un.Item); Mix(un.IntervalTicks); Mix(un.Reserve); }
             else Mix(-1);
+            if (m.Storage is { } sg) Mix(sg.Capacity); // mixed only for storage machines, so content without them hashes as before
             if (m.PowerUse != 0) Mix(m.PowerUse); // mixed only when set so content without power hashes as before
         }
         Mix(Recipes.Count);

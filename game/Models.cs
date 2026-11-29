@@ -76,6 +76,7 @@ public static partial class Models
         "core:turret" => BuildTurret(),
         "core:wall" => BuildWall(),
         "core:repair_bay" => BuildRepairBay(),
+        "core:storage_crate" => BuildCrate(),
         "core:unloader" => BuildUnloader(UnloaderKind.Ingot),
         "core:ore_unloader" => BuildUnloader(UnloaderKind.IronOre),
         "core:titanium_ore_unloader" => BuildUnloader(UnloaderKind.TitaniumOre),

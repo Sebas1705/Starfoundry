@@ -351,6 +351,12 @@ public sealed partial class BeltNetwork
                 int cap = MachineInputCapacity(c.Id, item);
                 return cap == 0 ? -1 : Math.Max(0, cap - _machines[c.Id]!.In[item]);
             }
+            case ContainerKind.MachineOut:
+            {
+                // Only a storage machine takes items by hand into its output side (ADR 0057).
+                if (!IsMachineAlive(c.Id) || Content!.Machines[_machines[c.Id]!.Type].Storage is not { } storage) return -1;
+                return Math.Max(0, storage.Capacity - _machines[c.Id]!.HeldOutputs);
+            }
             case ContainerKind.Void:
                 return int.MaxValue;
             default:
@@ -428,6 +434,9 @@ public sealed partial class BeltNetwork
             }
             case ContainerKind.MachineIn:
                 _machines[c.Id]!.In[item] += n; HandIntoMachines += n;
+                break;
+            case ContainerKind.MachineOut:
+                _machines[c.Id]!.Out[item] += n; HandIntoMachines += n;
                 break;
         }
     }

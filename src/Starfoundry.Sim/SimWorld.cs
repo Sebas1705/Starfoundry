@@ -623,7 +623,7 @@ public sealed partial class SimWorld
             {
                 int mach = Resolve(cfm.Machine, machines), seg = Resolve(cfm.Segment, created);
                 if (!Network.IsMachineAlive(mach)) return Reject.UnknownMachine;
-                if (Network.Content!.Machines[Network.GetMachineInfo(mach).Type].Role is MachineRole.Wall or MachineRole.Repairer) return Reject.WrongRole;
+                if (Network.Content!.Machines[Network.GetMachineInfo(mach).Type].Role is MachineRole.Wall or MachineRole.Repairer or MachineRole.Storage) return Reject.WrongRole;
                 if (!Network.IsAlive(seg)) return Reject.UnknownSegment;
                 if (Network.IsFedByMachine(seg, mach)) return Reject.AlreadyConnected;
                 var s = Network.GetSegmentInfo(seg);
@@ -842,6 +842,7 @@ public sealed partial class SimWorld
         if (content is null) return Reject.NoContent;
         if (!content.IsMachine(p.Machine)) return Reject.UnknownMachineType;
         if (content.Machines[p.Machine].Role == MachineRole.Ship) return Reject.NotPlaceable;
+        if (content.Machines[p.Machine].Role == MachineRole.Storage && Network.Rules.LegacyStorage) return Reject.NotPlaceable; // ADR 0057: no crate before log v33
         var recipe = CheckRecipe(p.Machine, p.Recipe);
         if (recipe != Reject.None) return recipe;
         if (Network.MachineCount >= MaxMachines) return Reject.TooManyMachines;
@@ -952,6 +953,7 @@ public sealed partial class SimWorld
         if (!content.IsMachine(p.Type)) return Reject.UnknownMachineType;
         var def = content.Machines[p.Type];
         if (def.Role == MachineRole.Ship) return Reject.NotPlaceable;
+        if (def.Role == MachineRole.Storage && Network.Rules.LegacyStorage) return Reject.NotPlaceable; // ADR 0057
         var recipe = CheckRecipe(p.Type, p.Recipe);
         if (recipe != Reject.None) return recipe;
         if (Network.MachineCount >= MaxMachines) return Reject.TooManyMachines;
