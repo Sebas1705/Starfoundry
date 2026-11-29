@@ -27,6 +27,9 @@ public static class FeelRules
     /// <summary>A stack the player dropped lies for 30 minutes (ADR 0038); it may be taken by hand within <see cref="HandReachUnits"/> on foot or by a seated pilot within <see cref="TractorRangeUnits"/>.</summary>
     public const int DropLifeTicks = 30 * 60 * Units.TicksPerSecond, HandReachUnits = 3 * Units.CellUnits, DropMergeUnits = Units.CellUnits, DropActorReachUnits = 40 * Units.CellUnits;
 
+    /// <summary>A dropped stack within this distance of a module box of the player's ship rides with the ship (ADR 0060): inside the hull, on its floor or just outside a wall.</summary>
+    public const int RideReachUnits = Units.CellUnits;
+
     /// <summary>A pickup fades after three minutes.</summary>
     public const int PickupLifeTicks = 180 * Units.TicksPerSecond;
 
@@ -77,7 +80,7 @@ public enum PickupEventKind : byte
 public readonly record struct PickupEvent(PickupEventKind Kind, int Source, int Item, int Count);
 
 /// <summary>An ore pickup for rendering and tests: items that did not fit the hold, floating near the rock they came from. Position in units.</summary>
-public readonly record struct PickupInfo(int Id, int Item, int Count, int Source, long X, long Y, long Z, int Life)
+public readonly record struct PickupInfo(int Id, int Item, int Count, int Source, long X, long Y, long Z, int Life, int Ship = -1)
 {
     /// <summary>True for a stack the player dropped (ADR 0038), false for ore from a rock.</summary>
     public bool Dropped => Source < 0;
@@ -97,6 +100,9 @@ internal sealed class OrePickup
     public long X, Y, Z, Vx, Vy, Vz;
     /// <summary>A stack the player dropped (ADR 0038): it has no source rock (Source is -1), does not drift and no tractor pulls it.</summary>
     public bool Dropped;
+    /// <summary>The structure a dropped stack rides with (ADR 0060), or -1 when it lies in the world. A riding stack keeps its place in that structure's frame (<see cref="Lx"/>, <see cref="Ly"/>, <see cref="Lz"/>) and its world place is derived from it every tick.</summary>
+    public int Ship = -1;
+    public long Lx, Ly, Lz;
 
     public OrePickup Clone() => (OrePickup)MemberwiseClone();
 }
@@ -229,7 +235,7 @@ public sealed partial class BeltNetwork
 
     /// <summary>The ore pickups in creation order.</summary>
     public IReadOnlyList<PickupInfo> Pickups() =>
-        _pickups.Select(k => new PickupInfo(k.Id, k.Item, k.Count, k.Source, k.X, k.Y, k.Z, k.Life)).ToList();
+        _pickups.Select(k => new PickupInfo(k.Id, k.Item, k.Count, k.Source, k.X, k.Y, k.Z, k.Life, k.Ship)).ToList();
 
     /// <summary>The projectiles in flight in creation order.</summary>
     public IReadOnlyList<ProjectileInfo> Projectiles() =>
@@ -291,7 +297,11 @@ public sealed partial class BeltNetwork
                 _pickups.RemoveAt(i--);
                 continue;
             }
-            if (k.Dropped) continue; // dropped stacks lie where they fell and are taken by hand (ADR 0038)
+            if (k.Dropped)
+            {
+                if (k.Ship >= 0) RideWithShip(k); // a stack that rides keeps its place in the ship's frame (ADR 0060)
+                continue; // dropped stacks lie where they fell and are taken by hand (ADR 0038)
+            }
             if (k.Life > FeelRules.PickupLifeTicks - FeelRules.PickupDriftTicks) { k.X += k.Vx; k.Y += k.Vy; k.Z += k.Vz; }
 
             foreach (var p in _players.Values)
@@ -319,6 +329,13 @@ public sealed partial class BeltNetwork
                 break;
             }
         }
+    }
+
+    /// <summary>Puts a riding stack where its place in the ship's frame is in the world now; a stack whose ship is gone stays where it last was and lies in the world from then on (ADR 0060).</summary>
+    private void RideWithShip(OrePickup k)
+    {
+        if (!_structures.TryGetValue(k.Ship, out var s)) { k.Ship = -1; return; }
+        (k.X, k.Y, k.Z) = StructureToWorld(s, k.Lx, k.Ly, k.Lz);
     }
 
     /// <summary>The centre of the module of the player's ship nearest to a point (units), or the ship's reference point when it has none.</summary>
@@ -574,6 +591,7 @@ public sealed partial class BeltNetwork
             mix(-612); mix(_nextPickupId); mix(_pickups.Count);
             foreach (var k in _pickups) { mix(k.Id); mix(k.Item); mix(k.Count); mix(k.Source); mix(k.Life); mix(k.X); mix(k.Y); mix(k.Z); mix(k.Vx); mix(k.Vy); mix(k.Vz); }
             foreach (var k in _pickups) if (k.Dropped) { mix(-616); mix(k.Id); } // only when something was dropped
+            foreach (var k in _pickups) if (k.Ship >= 0) { mix(-617); mix(k.Id); mix(k.Ship); mix(k.Lx); mix(k.Ly); mix(k.Lz); } // only when a stack rides (ADR 0060)
         }
         foreach (var d in _deposits)
             if (d.RegrowTicks != 0) { mix(-614); mix(d.Id); mix(d.RegrowTicks); }
@@ -603,6 +621,7 @@ public sealed partial class BeltNetwork
             if (k.Id <= lastId) Fail("pickup ids are not increasing");
             lastId = k.Id;
             if (k.Count < 1 || k.Item < 0 || k.Item >= items || k.Life < 1) Fail($"pickup {k.Id} is out of range");
+            if (k.Ship >= 0 && (!k.Dropped || Rules.LegacyRidingStacks || !_structures.ContainsKey(k.Ship))) Fail($"pickup {k.Id} rides with a ship it cannot ride with");
             if (k.Dropped ? k.Source != -1 || k.Life > FeelRules.DropLifeTicks || Rules.LegacyInventory : k.Life > FeelRules.PickupLifeTicks || !IsDeposit(k.Source)) Fail($"pickup {k.Id} is out of range");
         }
         if (_nextPickupId <= lastId) Fail("the pickup id counter is behind");

@@ -20,7 +20,7 @@ The bag and the hold only exchanged items with machines and stocks; nothing coul
 - Benefits: items can be parked and moved without a machine; no new entity type, hash or save format beyond two commands.
 - Costs: the position comes from the client, so a tampered client could drop or reach within the 40-cell bound; stacks live in world space, so a ship that flies off leaves them behind; no confirmation for large drops (a drop is undone by picking up).
 - Checked by: `DropTests` (round trip, validation, merge, reach, bag then hold, the cap, expiry, checksum, codec, version gate, legacy), `--drop-shot`.
-- Not decided here: storage crates (decided in [ADR 0057](0057-the-storage-crate-keeps-items-in-a-machine.md)), stacks that ride with a ship, a drop count prompt.
+- Not decided here: storage crates (decided in [ADR 0057](0057-the-storage-crate-keeps-items-in-a-machine.md)), stacks that ride with a ship (decided in [ADR 0060](0060-stacks-dropped-on-the-ship-ride-with-it.md)), a drop count prompt.
 
 ## Alternatives considered
 - **A. Reuse the pickup list with a flag (chosen).** Least code, one hash block.
