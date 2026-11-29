@@ -134,7 +134,7 @@ public partial class Play
         int dx = 12, dz = 16;
         if (parts.Length == 2) { int.TryParse(parts[0], out dx); int.TryParse(parts[1], out dz); }
         var o = ShipPosition(0f);
-        Send(new FoundStation((int)MathF.Round(o.X) + dx, (int)MathF.Round(o.Y), (int)MathF.Round(o.Z) + dz));
+        Send(new FoundStation(View.OriginX + (long)MathF.Round(o.X) + dx, View.OriginY + (long)MathF.Round(o.Y), View.OriginZ + (long)MathF.Round(o.Z) + dz));
         return false;
     }
 

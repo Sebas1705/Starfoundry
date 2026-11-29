@@ -61,6 +61,7 @@ public partial class Play
         if (text != _hazardText) { _hazardText = text; _hazardLabel!.Text = text; }
         _hazardLabel!.Visible = text.Length > 0 && !(_detailsOpen || PanelOpen()); // the open info cards and the computer fill the top of the view and would be run over
         WatchCruise();
+        UpdateCruiseHint();
         bool cruising = Net.IsCruising(Player);
         _boostLabel!.Visible = cruising || Net.IsBoosting(Player);
         if (_boostLabel.Visible) _boostLabel.Text = cruising ? L("hud.cruise") + "  " + Metric.Speed(Physical.MetresPerSecond(_speedCps), Loc.Culture) : L("hud.boost");

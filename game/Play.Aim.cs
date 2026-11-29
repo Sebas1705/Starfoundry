@@ -17,7 +17,7 @@ public partial class Play
     private readonly record struct Cell(int S, int X, int Y, int Z);
 
     private (int S, int Mx, int My, int Mz)? _structModuleAim;
-    private (int X, int Y, int Z)? _foundAim;
+    private (long X, long Y, long Z)? _foundAim;
 
     private bool AimActive => _mouseLook || _cockpitShotPath is not null || _turnShotPath is not null || _stationDemo || _structuresShot || _walkShot || _flightShot || _dockShot || _keysShotPath is not null;
 
@@ -417,7 +417,7 @@ public partial class Play
     // ---- founding a station ------------------------------------------------------------------------------------
 
     /// <summary>The world cell for a new station core, centred on the aim point of the plane at the ship's altitude.</summary>
-    private (int X, int Y, int Z)? FoundCellUnderAim()
+    private (long X, long Y, long Z)? FoundCellUnderAim()
     {
         if (!Net.HasPlayer(Player)) return null;
         var origin = AimOrigin();
@@ -427,11 +427,11 @@ public partial class Play
         float t = (planeView - origin.Y) / dir.Y;
         if (t < AimMinCells || t > AimMaxCells) return null;
         var hit = origin + dir * t;
-        return ((int)(MathF.Floor(hit.X) + View.OriginX) - StationGrid.ModuleX / 2, (int)(planeView + View.OriginY), (int)(MathF.Floor(hit.Z) + View.OriginZ) - StationGrid.ModuleZ / 2);
+        return (View.OriginX + (long)MathF.Floor(hit.X) - StationGrid.ModuleX / 2, planeView + View.OriginY, View.OriginZ + (long)MathF.Floor(hit.Z) - StationGrid.ModuleZ / 2); // long: far from the origin a float sum would lose whole cells
     }
 
     /// <summary>Why <see cref="FoundStation"/> would be refused at this world cell (the sim's checks), or null if it would succeed.</summary>
-    private string? FoundProblem((int X, int Y, int Z) c)
+    private string? FoundProblem((long X, long Y, long Z) c)
     {
         long cu = Units.CellUnits;
         long ox = c.X * cu, oy = c.Y * cu, oz = c.Z * cu;

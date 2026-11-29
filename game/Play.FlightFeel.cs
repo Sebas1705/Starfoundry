@@ -42,6 +42,7 @@ public partial class Play
         {
             _speedCps = _topCps = _targetCps = _targetShown = _accelNorm = _fovKick = _flameLevel = _rumble = 0f;
             _velCps = Vector3.Zero;
+            Ambience.ReportedVelocity = null;
             return;
         }
         var pi = Net.GetPlayerInfo(Player);
@@ -70,11 +71,13 @@ public partial class Play
             top = ShipStruct >= 0 ? Net.ShipSpeedUnitsPerTick(Player) * Units.TicksPerSecond / (float)Units.CellUnits * (Net.IsBoosting(Player) && _content.World is { } w ? w.BoostPercent / 100f : 1f) : BaseCps;
             accelNormRaw = 0f;
         }
+        if (inertia && Net.IsCruising(Player)) top = MathF.Max(top, CruiseCapCps()); // the gauge of the drive that is engaged: the field cruise speed, or the system's
         top = MathF.Max(top, 0.01f);
         float demand = MathF.Sqrt((float)pi.ThrustX * pi.ThrustX + (float)pi.ThrustY * pi.ThrustY + (float)pi.ThrustZ * pi.ThrustZ) / PlayerRules.ThrustScale;
         if (demand == 0f && (pi.MoveX | pi.MoveY | pi.MoveZ) != 0) demand = 1f;
         float jump = Net.JumpRemaining(Player) > 0 ? 0f : 1f;
         _velCps = v;
+        Ambience.ReportedVelocity = inertia ? v : null;
         _topCps = top;
         _targetCps = Net.CanFly(Player) ? Math.Min(demand, 1f) * top * jump : 0f;
         _targetShown = Mathf.Lerp(_targetShown, _targetCps, 1f - MathF.Exp(-12f * dt));
@@ -117,7 +120,7 @@ public partial class Play
         bool show = !_demo && !Overview && Net.HasPlayer(Player);
         _velMarkers.Visible = show && Piloting && MarkersWanted; // the cockpit-only and minimal modes leave the velocity markers to the flight display
         if (!show) return;
-        string cur = Metric.Number(Physical.MetresPerSecond(_speedCps), Loc.Culture), top = Metric.Number(Physical.MetresPerSecond(_topCps), Loc.Culture);
+        string cur = Metric.Speed(Physical.MetresPerSecond(_speedCps), Loc.Culture), top = Metric.Speed(Physical.MetresPerSecond(_topCps), Loc.Culture);
         _flightSpeed.SetText("status:speed", L("hud.flightSpeedOf", cur, top), UiTheme.Text, Icons.Name("status:speed"));
         _speedGauge.Set(_speedCps / _topCps, _targetShown / _topCps, Net.IsBoosting(Player));
         float accelCps2 = Net.ShipAccelMilli(Player) * (float)Units.TicksPerSecond * Units.TicksPerSecond / (1000f * Units.CellUnits);

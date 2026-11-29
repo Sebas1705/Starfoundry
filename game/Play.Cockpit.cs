@@ -225,6 +225,7 @@ public partial class Play
                 list.Add(new NavTarget(NavKind.Cluster, unchecked((int)p.Id), ClusterName(p), v.Length(), NavFrame.TurnDegrees(V(v), shipCam), Icons.ItemId(_content.Items[p.Item].Id), false, ShipLocal(v)));
             }
         }
+        AddSystemNav(list, ship, shipCam);
         var enemies = new List<(float D2, EnemyInfo E)>();
         foreach (var en in Net.Enemies())
         {
@@ -335,7 +336,7 @@ public partial class Play
             if (toPort.Length() > stopPort) _waypoint = ship + toPort.Normalized() * (toPort.Length() - stopPort);
             return;
         }
-        if (current is { Kind: NavKind.Enemy or NavKind.Gate or NavKind.Cluster } || !Net.IsDeposit(_selectedDeposit) || !Net.IsDepositRevealed(_selectedDeposit)) { ToastLogistics(L("cp.nav.noPick")); return; }
+        if (current is { Kind: NavKind.Enemy or NavKind.Gate or NavKind.Cluster or NavKind.Planet or NavKind.Anchor } || !Net.IsDeposit(_selectedDeposit) || !Net.IsDepositRevealed(_selectedDeposit)) { ToastLogistics(L("cp.nav.noPick")); return; }
         var q = Net.DepositPosition(_selectedDeposit);
         var to = View.FromCells(q.X, q.Y, q.Z) - ship;
         float stop = PlayerRules.MineRangeCells * 0.6f;

@@ -34,8 +34,8 @@ public static class Metric
 
     private readonly record struct Step(double Min, double Divisor, string Unit);
 
-    private static readonly Step[] LengthSteps = { new(0, 1, "m"), new(1e3, 1e3, "km"), new(1e6, 1e6, "Mm") };
-    private static readonly Step[] SpeedSteps = { new(0, 1, "m/s"), new(1e3, 1e3, "km/s") };
+    private static readonly Step[] LengthSteps = { new(0, 1, "m"), new(1e3, 1e3, "km"), new(1e6, 1e6, "Mm"), new(1e9, 1e9, "Gm") };
+    private static readonly Step[] SpeedSteps = { new(0, 1, "m/s"), new(1e3, 1e3, "km/s"), new(1e6, 1e6, "Mm/s") };
     private static readonly Step[] MassSteps = { new(0, 1e-3, "g"), new(1, 1, "kg"), new(1e3, 1e3, "t"), new(1e6, 1e6, "kt"), new(1e9, 1e9, "Mt") };
     private static readonly Step[] VolumeSteps = { new(0, 1e-3, "L"), new(1, 1, "m³") };
     private static readonly Step[] PowerSteps = { new(0, 1, "W"), new(1e3, 1e3, "kW"), new(1e6, 1e6, "MW"), new(1e9, 1e9, "GW") };
@@ -43,10 +43,10 @@ public static class Metric
 
     private static IFormatProvider Cult(IFormatProvider? c) => c ?? Loc.Culture;
 
-    /// <summary>A length in metres: "45 m", "1.2 km", "4.0 Mm".</summary>
+    /// <summary>A length in metres: "45 m", "1.2 km", "4.0 Mm", "8.0 Gm" (the system bubbles of ADR 0056 are gigametres wide).</summary>
     public static string Length(double metres, IFormatProvider? culture = null) => Scale(metres, LengthSteps, "m", Cult(culture));
 
-    /// <summary>A speed in metres per second: "6.0 m/s", "24 m/s", "1.5 km/s".</summary>
+    /// <summary>A speed in metres per second: "6.0 m/s", "24 m/s", "1.5 km/s", "10 Mm/s" (the system cruise drive).</summary>
     public static string Speed(double metresPerSecond, IFormatProvider? culture = null) => Scale(metresPerSecond, SpeedSteps, "m/s", Cult(culture));
 
     /// <summary>A speed in kilometres per hour for a tooltip: "22 km/h".</summary>

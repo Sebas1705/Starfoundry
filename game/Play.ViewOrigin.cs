@@ -116,14 +116,15 @@ public partial class Play
         GetTree().Quit(_vocFail > 0 ? 1 : 0);
     }
 
-    /// <summary>The farthest any node of the scene is from the view origin, in cells (nodes outside the tree and the 2D layers do not count).</summary>
-    private float FarthestNode(Node from, out string name)
+    /// <summary>The farthest any visible node of the scene is from the view origin, in cells (nodes outside the tree, hidden nodes and the 2D layers do not count).</summary>
+    private float FarthestNode(Node from, out string name, Node? skip = null)
     {
         float worst = 0f;
         string where = "";
         void Visit(Node n)
         {
-            if (n is Node3D n3 && n3.IsInsideTree())
+            if (n == skip) return;
+            if (n is Node3D n3 && n3.IsInsideTree() && n3.IsVisibleInTree()) // hidden nodes (the deposits of other systems, a galaxy away) are not drawn, so their precision does not matter
             {
                 float d = n3.GlobalPosition.Length();
                 if (d > worst) { worst = d; where = $"{n3.GetPath()} ({n3.GetType().Name}, parent {n3.GetParent()?.GetType().Name}, group {(n3.IsInGroup(View.WorldGroup) ? "world" : "-")}, local {n3.Position}, visible {n3.Visible}, scale {n3.Scale}, mesh {(n3 as MeshInstance3D)?.Mesh?.GetType().Name}, tracer {(_tracers.Contains(n3) ? "yes" : "no")}, ship {(n3 == _ship ? "yes" : "no")})"; }
@@ -181,6 +182,29 @@ public partial class Play
             case 5:
                 VocRound("5,000 cells from the origin (no rebase)", expectRebase: false);
                 return;
+            case 6: // ADR 0056: the heliopause of a system bubble, 1.5 Gm from home: the rebase is exercised at the scale of the bubbles
+                if (!HasBubbles) { _vocPhase = 99; return; }
+                _vocTarget = (1_500_000_000L, 20_000L, -1_000_000_000L);
+                _vocOriginBefore = View.Origin.Cells;
+                TeleportShipToCells(_vocTarget.X, _vocTarget.Y, _vocTarget.Z);
+                _vocWait = 0;
+                _vocPhase = 7;
+                return;
+            case 7:
+            {
+                var want = (ViewOrigin.Snap(_vocTarget.X), ViewOrigin.Snap(_vocTarget.Y), ViewOrigin.Snap(_vocTarget.Z));
+                bool arrived = View.Origin.Cells == want;
+                if (!arrived && _vocWait < 60) return;
+                VocCheck("1.5 Gm: the origin follows the ship the whole way", arrived, $"origin {View.Origin.Cells} wanted {want}");
+                if (!arrived) { VocFinish(); return; }
+                VocCheck("1.5 Gm: the camera stays near the view origin", _camera.GlobalPosition.Length() <= ViewOrigin.RebaseCells + 1000f, $"{_camera.GlobalPosition.Length():F0}");
+                VocBegin((_vocTarget.X + 30000, _vocTarget.Y, _vocTarget.Z - 24000)); // the probe is placed against the new origin, then the ship flies on
+                _vocPhase = 8;
+                return;
+            }
+            case 8:
+                VocRound("1.5 Gm, flying on 30,000 cells", expectRebase: true);
+                return;
             default:
                 VocFinish();
                 return;
@@ -212,7 +236,7 @@ public partial class Play
         var cachedAfter = _overviewTarget;
         VocCheck($"{label}: a cached view vector moved by exactly the delta", (_vocProbeBefore - cachedAfter) == shift, $"{cachedAfter}");
         VocCheck($"{label}: the legacy frame sits at minus the origin", World0.Position == new Vector3(-o.X, -o.Y, -o.Z), $"{World0.Position}");
-        float far = FarthestNode(this, out string name);
+        float far = FarthestNode(this, out string name, _vocPhase >= 8 ? World0 : null); // far from home the legacy frame (home's machines) is correctly far away: it is not drawn
         VocCheck($"{label}: no node is farther than 50,000 cells from the view origin", far <= 50000f, $"{far:F0} at {name}");
         float cam = _camera.GlobalPosition.Length();
         VocCheck($"{label}: the camera stays near the view origin", cam <= ViewOrigin.RebaseCells + 1000f, $"{cam:F0}");

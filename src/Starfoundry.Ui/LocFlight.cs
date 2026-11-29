@@ -6,7 +6,7 @@ public static partial class Loc
     private static readonly Dictionary<string, (string Es, string En)> FlightTable = new()
     {
         ["toast.reject.overlapsDeposit"] = ("Ahí hay una roca de mineral: construye junto a ella, no dentro", "There is a rock of ore there: build beside it, not inside it"),
-        ["hud.flightSpeedOf"] = ("{0} / {1} m/s", "{0} / {1} m/s"),
+        ["hud.flightSpeedOf"] = ("{0} / {1}", "{0} / {1}"),
         ["hud.flightGaugeTip"] = ("Velocidad frente a la máxima de los motores ahora. La marca blanca es la velocidad que pide el empuje ({0} m/s); la nave la alcanza con una aceleración de {1}.", "Speed against what the engines can do now. The white tick is the speed the thrust asks for ({0} m/s); the ship gets there at an acceleration of {1}."),
         ["obstacle.depositRock"] = ("roca de {0}", "{0} rock"),
         ["designer.flight"] = ("Motores: {0}  -  velocidad máxima {1} m/s, {2} s en alcanzarla", "Engines: {0}  -  top speed {1} m/s, {2} s to reach it"),

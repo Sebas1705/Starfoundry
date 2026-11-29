@@ -98,6 +98,7 @@ public partial class Gallery : Node3D
             case "deposits": _focusPoint = new Vector3(14.4f, 0.6f, 19f); defDist = 66f; break;
             case "rocks": _focusPoint = new Vector3(20f, 0.6f, 32f); defDist = 90f; break;
             case "units": _focusPoint = new Vector3(2.6f, 0.3f, -6.3f); defDist = 11f; break;
+            case "planets": _focusPoint = new Vector3(14f, 1.5f, 4f); defDist = 36f; break;
             case "framing": _focusPoint = new Vector3(14f, 1f, 8f); defDist = 40f; break;
             default: _focusPoint = new Vector3(1.2f, 0.2f, -3f); defDist = 18f; break;
         }
@@ -112,6 +113,7 @@ public partial class Gallery : Node3D
         else if (focus == "belts") BuildBeltGallery();
         else if (focus == "items") BuildItemGallery();
         else if (focus == "framing") BuildFramingGallery();
+        else if (focus == "planets") BuildPlanetGallery();
         else if (focus == "workbench") BuildWorkbenchGallery(Arg("--bench") ?? "plate", Arg("--wall") == "right", Enum.TryParse<ModuleKind>(Arg("--module"), true, out var mk) ? mk : ModuleKind.Hull);
         else BuildModels();
         if (Arg("--audit") is { } audit) { SetProcess(false); RunAudit(audit, F("--step", 1f)); GetTree().Quit(); }
@@ -295,6 +297,37 @@ public partial class Gallery : Node3D
                     Label(cols[c].Left == 0f ? "depleted" : cols[c].Left < 1f ? "30% left" : $"density {cols[c].Density}", v.Position + new Vector3(0, -1.6f, -3.6f));
             }
             Label(items[r]["core:".Length..], new Vector3(-4.6f, 0.6f, r * 7.2f));
+        }
+    }
+
+    /// <summary>
+    /// --focus=planets (ADR 0056): the looks of the planets of the bubbles side by side, as the distant impostor draws them: rocky, ocean and gas giant (back row, lit from the side),
+    /// and the same planet at five phases of its star (front row: full, gibbous, half, crescent, night side with a thin rim).
+    /// </summary>
+    private void BuildPlanetGallery()
+    {
+        (string Name, int Seed, long Radius)[] looks =
+        {
+            ("rock 1.5 Mm", 3, 1_500_000), ("rock 4 Mm", 11, 4_000_000), ("rock 8 Mm", 27, 8_000_000), ("ocean 6 Mm", 5, 6_000_000),
+            ("ocean 9 Mm", 8, 9_000_000), ("gas 20 Mm", 14, 20_000_000), ("gas 40 Mm", 21, 40_000_000),
+        };
+        for (int i = 0; i < looks.Length; i++)
+        {
+            var node = PlanetLayer.Sample(looks[i].Seed, looks[i].Radius, new Vector3(-0.6f, 0.35f, 0.7f));
+            node.Position = new Vector3(i * 5.2f, 3.5f, 0f);
+            node.Scale = Vector3.One * (looks[i].Radius >= 12_000_000 ? 2.2f : 1.5f);
+            AddChild(node);
+            Label(looks[i].Name, new Vector3(node.Position.X, 0.05f, node.Position.Z + 3.6f));
+        }
+        float[] phases = { 0f, 40f, 90f, 140f, 175f };
+        for (int i = 0; i < phases.Length; i++)
+        {
+            float a = Mathf.DegToRad(phases[i]);
+            var node = PlanetLayer.Sample(5, 6_000_000, new Vector3(Mathf.Sin(a), 0.1f, Mathf.Cos(a)));
+            node.Position = new Vector3(i * 5.2f + 4f, 3.5f, 9f);
+            node.Scale = Vector3.One * 1.5f;
+            AddChild(node);
+            Label($"phase {phases[i]:0} deg", new Vector3(node.Position.X, 0.05f, node.Position.Z + 3.6f));
         }
     }
 

@@ -641,7 +641,7 @@ public partial class Play
         {
             if (!Net.IsMachineAlive(id)) continue;
             var m = Net.GetMachineInfo(id);
-            _baseTmp.Add(new Vec3(m.X + 0.5f - View.OriginX, m.Y + 0.5f - View.OriginY, m.Z + 0.5f - View.OriginZ)); // legacy world cells, relative to the view origin like the ship and the camera
+            _baseTmp.Add(new Vec3((m.X - View.OriginX) + 0.5f, (m.Y - View.OriginY) + 0.5f, (m.Z - View.OriginZ) + 0.5f)); // legacy world cells, relative to the view origin like the ship and the camera
         }
         if (_stationRules && Net.ModuleCount(Player) > 0)
         {
