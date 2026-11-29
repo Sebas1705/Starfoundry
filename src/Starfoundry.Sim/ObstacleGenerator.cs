@@ -37,7 +37,7 @@ internal static class ObstacleGenerator
         public (long X, long Y, long Z)[] Keep = Array.Empty<(long, long, long)>(); // anchor first, then the deposits (units)
     }
 
-    public static List<GeneratedObstacle> Generate(WorldGenRules w, ulong seed, StarSystem sys, int depth, List<(int X, int Y, int Z)> depositsCells)
+    public static List<GeneratedObstacle> Generate(WorldGenRules w, ulong seed, StarSystem sys, int depth, List<(long X, long Y, long Z)> depositsCells)
     {
         var star = w.StarTypes[sys.Star];
         var p = new Placer
@@ -197,7 +197,7 @@ internal static class ObstacleGenerator
             var c = RandomPoint(p, p.W.SystemRadiusCells * 80 / 100);
             // Clouds may cover rocks but never the arrival point; at home they also stay clear of every deposit.
             if (!ClearOfKeep(p, c.X, c.Y, c.Z, r, p.W.AnchorClearCells, home ? p.W.DepositClearCells + 40 : 0)) continue;
-            p.Out.Add(new GeneratedObstacle(p.Sys.Id, kind, (int)c.X, (int)c.Y, (int)c.Z, (int)r, p.Rng.Next(0, 1_000_000)));
+            p.Out.Add(new GeneratedObstacle(p.Sys.Id, kind, c.X, c.Y, c.Z, (int)r, p.Rng.Next(0, 1_000_000)));
             return;
         }
     }
@@ -213,7 +213,7 @@ internal static class ObstacleGenerator
             if (!ClearOfKeep(p, c.X, c.Y, c.Z, r, p.W.AnchorClearCells, p.W.DepositClearCells)) continue;
             if (p.Solids.Any(s => Dist2(c.X, c.Y, c.Z, s.X, s.Y, s.Z) < (r + s.R + 4L * Cell) * (r + s.R + 4L * Cell))) continue;
             var loot = def.Loot[p.Rng.Next(0, def.Loot.Length - 1)];
-            p.Out.Add(new GeneratedObstacle(p.Sys.Id, kind, (int)c.X, (int)c.Y, (int)c.Z, (int)r, p.Rng.Next(0, 1_000_000), LootItem: loot.Item, LootCount: p.Rng.Next(loot.CountMin, loot.CountMax)));
+            p.Out.Add(new GeneratedObstacle(p.Sys.Id, kind, c.X, c.Y, c.Z, (int)r, p.Rng.Next(0, 1_000_000), LootItem: loot.Item, LootCount: p.Rng.Next(loot.CountMin, loot.CountMax)));
             return;
         }
     }
@@ -261,7 +261,7 @@ internal static class ObstacleGenerator
             }
             if (!ok) continue;
             int phase = p.Rng.Next(0, 4 * amp - 1);
-            p.Out.Add(new GeneratedObstacle(p.Sys.Id, kind, (int)c.X, (int)c.Y, (int)c.Z, (int)r, p.Rng.Next(0, 1_000_000), axis, amp, phase));
+            p.Out.Add(new GeneratedObstacle(p.Sys.Id, kind, c.X, c.Y, c.Z, (int)r, p.Rng.Next(0, 1_000_000), axis, amp, phase));
             return;
         }
     }

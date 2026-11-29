@@ -64,7 +64,8 @@ internal sealed class SystemThreat
 
 internal sealed class Enemy
 {
-    public int Id, Type, System, X, Y, Z, Hp, Cooldown;
+    public int Id, Type, System, Hp, Cooldown;
+    public long X, Y, Z;
 
     /// <summary>What the enemy attacked last tick (structure worlds; not part of the state): a structure id and module, or -1.</summary>
     public int TargetStructure = -1, TargetMx, TargetMy, TargetMz;
@@ -73,13 +74,13 @@ internal sealed class Enemy
 }
 
 /// <summary>An enemy for rendering and tests. Position in units.</summary>
-public readonly record struct EnemyInfo(int Id, int Type, int System, int X, int Y, int Z, int Hp,
+public readonly record struct EnemyInfo(int Id, int Type, int System, long X, long Y, long Z, int Hp,
     int TargetStructure = -1, int TargetMx = 0, int TargetMy = 0, int TargetMz = 0);
 
 public enum ShotKind { Turret, Ship, Enemy }
 
 /// <summary>A shot fired this tick, for effects. Not part of the simulation state. Positions in units.</summary>
-public readonly record struct ShotEvent(ShotKind Kind, int FromX, int FromY, int FromZ, int ToX, int ToY, int ToZ);
+public readonly record struct ShotEvent(ShotKind Kind, long FromX, long FromY, long FromZ, long ToX, long ToY, long ToZ);
 
 /// <summary>A machine that was destroyed by enemies. <see cref="SimWorld"/> uses it to free the machine's cell.</summary>
 public readonly record struct DestroyedMachine(int Id, int X, int Y, int Z, int Structure = 0, int Type = 0, int Turn = 0);
@@ -403,7 +404,7 @@ public sealed partial class BeltNetwork
             MachineInputsConsumed++;
             AmmoFired++;
             m.TurretCooldown = TurretInterval(turret);
-            _shots.Add(new ShotEvent(ShotKind.Turret, (int)cx, (int)cy, (int)cz, target.X, target.Y, target.Z));
+            _shots.Add(new ShotEvent(ShotKind.Turret, cx, cy, cz, target.X, target.Y, target.Z));
         }
 
         StepRepairers();
@@ -559,9 +560,9 @@ public sealed partial class BeltNetwork
                 _enemies.Add(new Enemy
                 {
                     Id = _nextEnemyId++, Type = spec.Enemy, System = system, Hp = EnemyMaxHp(spec.Enemy),
-                    X = (int)nodeX + rng.Next(-Units.CellUnits, Units.CellUnits),
-                    Y = (int)nodeY + rng.Next(-Units.CellUnits, Units.CellUnits),
-                    Z = (int)nodeZ + rng.Next(-Units.CellUnits, Units.CellUnits),
+                    X = nodeX + rng.Next(-Units.CellUnits, Units.CellUnits),
+                    Y = nodeY + rng.Next(-Units.CellUnits, Units.CellUnits),
+                    Z = nodeZ + rng.Next(-Units.CellUnits, Units.CellUnits),
                 });
                 spawned++;
             }

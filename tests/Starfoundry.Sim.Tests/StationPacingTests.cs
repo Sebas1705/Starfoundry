@@ -92,7 +92,7 @@ public class StationPacingTests
                     Do(new SetShipRecipe(C.RecipeIndex("core:ship_smelt")));
                     mining = true;
                     r.Arrived = w.Tick;
-                    var cell = (X: p.X / Units.CellUnits, Y: p.Y / Units.CellUnits, Z: p.Z / Units.CellUnits);
+                    var cell = (X: (int)(p.X / Units.CellUnits), Y: (int)(p.Y / Units.CellUnits), Z: (int)(p.Z / Units.CellUnits));
                     module = StationGrid.ModuleOfCell(cell.X, cell.Y, cell.Z);
                     r.CoreModule = module;
                 }
@@ -212,7 +212,7 @@ public class StationPacingTests
 
         // The ore port is what moves it out: the module goes where the ship is, the line inside it.
         var pl = net.GetPlayerInfo(0);
-        var module = StationGrid.ModuleOfCell(pl.X / Units.CellUnits, pl.Y / Units.CellUnits, pl.Z / Units.CellUnits);
+        var module = StationGrid.ModuleOfCell((int)(pl.X / Units.CellUnits), (int)(pl.Y / Units.CellUnits), (int)(pl.Z / Units.CellUnits));
         net.GiveItems(0, Ingot, 200); // stands for the hand-refined ingots the pacing script above pays with
         Ok(new PlaceModule(module.Item1, module.Item2, module.Item3));
         int bx = module.Item1 * StationGrid.ModuleX, by = module.Item2 * StationGrid.ModuleY + 1, bz = module.Item3 * StationGrid.ModuleZ + 1;

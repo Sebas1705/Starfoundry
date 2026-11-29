@@ -42,7 +42,7 @@ public class WorldTests
         Assert.Equal(6 * Units.CellUnits, Info(w).X);
 
         Ok(w, new SetMovement(0, 0, 0));
-        int x = Info(w).X;
+        long x = Info(w).X;
         w.Step(100);
         Assert.Equal(x, Info(w).X); // the stop applies at the start of its tick, before the ship moves
         w.ValidateInvariants();

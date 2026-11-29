@@ -1638,10 +1638,10 @@ void fragment() {
     }
 
     /// <summary>Flies the ship towards a cell (cells), sending a movement command only when the intent changes.</summary>
-    private void BotSteer((int X, int Y, int Z) target)
+    private void BotSteer((long X, long Y, long Z) target)
     {
         var p = Net.GetPlayerInfo(Player);
-        static int Axis(int diffUnits) => Math.Abs(diffUnits) > Units.CellUnits / 2 ? Math.Sign(diffUnits) : 0;
+        static int Axis(long diffUnits) => Math.Abs(diffUnits) > Units.CellUnits / 2 ? Math.Sign(diffUnits) : 0;
         var intent = (Axis(target.X * Units.CellUnits - p.X), Axis(target.Y * Units.CellUnits - p.Y), Axis(target.Z * Units.CellUnits - p.Z));
         if (intent == _botIntent) return;
         _botIntent = intent;

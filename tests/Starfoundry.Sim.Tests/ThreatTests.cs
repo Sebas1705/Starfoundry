@@ -86,7 +86,7 @@ public class ThreatTests
         // A machine in another system counts there, not at home.
         var g = w.Network.Galaxy!;
         var other = g.Systems[g.Systems[0].Lanes[0]];
-        Ok(w, new PlaceMachine(other.X, other.Y, other.Z, Smelter, SmeltIron));
+        Ok(w, new PlaceMachine((int)other.X, (int)other.Y, (int)other.Z, Smelter, SmeltIron));
         Assert.Equal(14, w.Network.SystemSignature(0));
         Assert.Equal(3, w.Network.SystemSignature(other.Id));
 

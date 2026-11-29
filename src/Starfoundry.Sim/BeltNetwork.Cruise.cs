@@ -104,6 +104,6 @@ public sealed partial class BeltNetwork
         long len = IntMath.ISqrt(v2), limit = Math.Max(full, CruiseAllowedMilli(p, sc));
         if (len <= limit) return;
         long next = Math.Max(limit, len - sc.Cruise.BrakeMilli);
-        p.VelX = (int)((long)p.VelX * next / len); p.VelY = (int)((long)p.VelY * next / len); p.VelZ = (int)((long)p.VelZ * next / len);
+        p.VelX = p.VelX * next / len; p.VelY = p.VelY * next / len; p.VelZ = p.VelZ * next / len;
     }
 }

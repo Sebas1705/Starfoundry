@@ -369,7 +369,7 @@ public sealed partial class BeltNetwork
         // The normal points from the rock towards the module: velocity against it is movement into the rock.
         long dot = p.VelX * normal.X + p.VelY * normal.Y + p.VelZ * normal.Z;
         if (dot >= 0) return;
-        p.VelX -= (int)(normal.X * dot / n2); p.VelY -= (int)(normal.Y * dot / n2); p.VelZ -= (int)(normal.Z * dot / n2);
+        p.VelX -= normal.X * dot / n2; p.VelY -= normal.Y * dot / n2; p.VelZ -= normal.Z * dot / n2;
         p.VelRemX = p.VelRemY = p.VelRemZ = 0;
     }
 
@@ -379,7 +379,7 @@ public sealed partial class BeltNetwork
         long ny = Math.Clamp(p.Y + dy, -WorldLimit, WorldLimit);
         long nz = Math.Clamp(p.Z + dz, -WorldLimit, WorldLimit);
         s.OriginX += nx - p.X; s.OriginY += ny - p.Y; s.OriginZ += nz - p.Z;
-        p.X = (int)nx; p.Y = (int)ny; p.Z = (int)nz;
+        p.X = nx; p.Y = ny; p.Z = nz;
     }
 
     private void Salvage(Structure s, Player pilot, int id, ObstacleState st, GeneratedObstacle g, WorldGenRules w)

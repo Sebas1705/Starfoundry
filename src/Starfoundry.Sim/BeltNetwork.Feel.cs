@@ -53,10 +53,10 @@ public static class FeelRules
 public enum ImpactKind : byte { Enemy, Rock, Debris, Mine, Wreck, Deposit }
 
 /// <summary>A projectile ended in something this tick. Position in units. <paramref name="Id"/> is the enemy, obstacle or deposit id. Not part of the simulation state.</summary>
-public readonly record struct ImpactEvent(ImpactKind Kind, int Id, int X, int Y, int Z, bool Destroyed = false);
+public readonly record struct ImpactEvent(ImpactKind Kind, int Id, long X, long Y, long Z, bool Destroyed = false);
 
 /// <summary>A projectile in flight, for rendering. Position in units, velocity in units per tick.</summary>
-public readonly record struct ProjectileInfo(int Player, int X, int Y, int Z, int Vx, int Vy, int Vz, int Life);
+public readonly record struct ProjectileInfo(int Player, long X, long Y, long Z, long Vx, long Vy, long Vz, int Life);
 
 public enum PickupEventKind : byte
 {
@@ -77,7 +77,7 @@ public enum PickupEventKind : byte
 public readonly record struct PickupEvent(PickupEventKind Kind, int Source, int Item, int Count);
 
 /// <summary>An ore pickup for rendering and tests: items that did not fit the hold, floating near the rock they came from. Position in units.</summary>
-public readonly record struct PickupInfo(int Id, int Item, int Count, int Source, int X, int Y, int Z, int Life)
+public readonly record struct PickupInfo(int Id, int Item, int Count, int Source, long X, long Y, long Z, int Life)
 {
     /// <summary>True for a stack the player dropped (ADR 0038), false for ore from a rock.</summary>
     public bool Dropped => Source < 0;
@@ -86,7 +86,7 @@ public readonly record struct PickupInfo(int Id, int Item, int Count, int Source
 internal sealed class Projectile
 {
     public int Player, Life, Damage;
-    public int X, Y, Z, Vx, Vy, Vz;
+    public long X, Y, Z, Vx, Vy, Vz;
 
     public Projectile Clone() => (Projectile)MemberwiseClone();
 }
@@ -94,7 +94,7 @@ internal sealed class Projectile
 internal sealed class OrePickup
 {
     public int Id, Item, Count, Source, Life;
-    public int X, Y, Z, Vx, Vy, Vz;
+    public long X, Y, Z, Vx, Vy, Vz;
     /// <summary>A stack the player dropped (ADR 0038): it has no source rock (Source is -1), does not drift and no tractor pulls it.</summary>
     public bool Dropped;
 
@@ -220,8 +220,8 @@ public sealed partial class BeltNetwork
         var k2 = new OrePickup
         {
             Id = _nextPickupId++, Item = d.Item, Count = count, Source = d.Id, Life = FeelRules.PickupLifeTicks,
-            X = (int)(cx + dx * reach / len), Y = (int)(cy + dy * reach / len), Z = (int)(cz + dz * reach / len),
-            Vx = (int)(dx * FeelRules.PickupDriftUnits / len), Vy = (int)(dy * FeelRules.PickupDriftUnits / len), Vz = (int)(dz * FeelRules.PickupDriftUnits / len),
+            X = cx + dx * reach / len, Y = cy + dy * reach / len, Z = cz + dz * reach / len,
+            Vx = dx * FeelRules.PickupDriftUnits / len, Vy = dy * FeelRules.PickupDriftUnits / len, Vz = dz * FeelRules.PickupDriftUnits / len,
         };
         _pickups.Add(k2);
         _pickupEvents.Add(new PickupEvent(PickupEventKind.Created, d.Id, d.Item, count));
@@ -376,8 +376,8 @@ public sealed partial class BeltNetwork
         var shot = new Projectile
         {
             Player = p.Id, Damage = damage, Life = (int)((range + FeelRules.ProjectileSpeedUnits - 1) / FeelRules.ProjectileSpeedUnits),
-            X = (int)from.X, Y = (int)from.Y, Z = (int)from.Z,
-            Vx = (int)(wx * FeelRules.ProjectileSpeedUnits / len), Vy = (int)(wy * FeelRules.ProjectileSpeedUnits / len), Vz = (int)(wz * FeelRules.ProjectileSpeedUnits / len),
+            X = from.X, Y = from.Y, Z = from.Z,
+            Vx = wx * FeelRules.ProjectileSpeedUnits / len, Vy = wy * FeelRules.ProjectileSpeedUnits / len, Vz = wz * FeelRules.ProjectileSpeedUnits / len,
         };
         _projectiles.Add(shot);
         p.WeaponCooldown = VolleyInterval(guns, interval);
@@ -489,7 +489,7 @@ public sealed partial class BeltNetwork
 
         if (id >= 0)
         {
-            int hx = (int)(q.X + (long)q.Vx * bestT / 1024), hy = (int)(q.Y + (long)q.Vy * bestT / 1024), hz = (int)(q.Z + (long)q.Vz * bestT / 1024);
+            long hx = q.X + q.Vx * bestT / 1024, hy = q.Y + q.Vy * bestT / 1024, hz = q.Z + q.Vz * bestT / 1024;
             bool destroyed = false;
             switch (kind)
             {

@@ -149,7 +149,7 @@ public class ThrustTests
         var p = Info(w);
         Assert.Equal((0, 0, 0), (p.ThrustX, p.ThrustY, p.ThrustZ));
         Assert.Equal((1, 0, 0), (p.MoveX, p.MoveY, p.MoveZ));
-        int y = p.Y;
+        long y = p.Y;
         w.Step(10);
         Assert.Equal(y, Info(w).Y); // only the axis intent moves now
         Assert.True(Info(w).X > p.X);
@@ -158,7 +158,7 @@ public class ThrustTests
         p = Info(w);
         Assert.Equal((0, 0, 0), (p.MoveX, p.MoveY, p.MoveZ));
         Assert.Equal((0, 0, 512), (p.ThrustX, p.ThrustY, p.ThrustZ));
-        int x = p.X;
+        long x = p.X;
         w.Step(10);
         Assert.Equal(x, Info(w).X);
         w.ValidateInvariants();

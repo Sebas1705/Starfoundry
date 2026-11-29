@@ -180,7 +180,7 @@ public class StructureFlightTests
     [Fact]
     public void Engine_count_scales_speed()
     {
-        int Travel(int engines, Action<SimWorld>? command = null)
+        long Travel(int engines, Action<SimWorld>? command = null)
         {
             var w = World();
             Ship(w, engines: engines);
@@ -261,7 +261,7 @@ public class StructureFlightTests
                 int s = Ship(w, engines: 2);
                 Ok(w, thrust ? new SetThrust(600, 300, 0) : new SetMovement(1, 1, 0));
                 w.Step(50);
-                int x = Pilot(w).X;
+                long x = Pilot(w).X;
                 Assert.True(x > 0);
 
                 // Losing one engine of two only slows it down.
@@ -315,7 +315,7 @@ public class StructureFlightTests
             {
                 if (shot.Kind != ShotKind.Enemy) continue;
                 fired++;
-                Assert.Contains((shot.ToX, shot.ToY, shot.ToZ), centres);
+                Assert.Contains(((int)shot.ToX, (int)shot.ToY, (int)shot.ToZ), centres);
             }
         }
         Assert.True(fired >= 5, "the enemies never attacked");

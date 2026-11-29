@@ -193,7 +193,7 @@ public class StarterShipTests
         int dep = HomeIron(p);
         var (x, _, z) = p.Network.DepositPosition(dep);
         // Everything goes through commands: fly, mine by hand, let the factory make ingots, fly again and found a station.
-        ParkViaFlight(p, dep, x, p.Network.DepositPosition(dep).Y, z);
+        ParkViaFlight(p, dep, (int)x, (int)p.Network.DepositPosition(dep).Y, (int)z);
         p.Submit(0, new StartMining(dep));
         p.Step(1500);
         p.Submit(0, new StopMining());
@@ -202,7 +202,7 @@ public class StarterShipTests
         p.Submit(0, new SetThrust(PlayerRules.ThrustScale, 0, 0));
         p.Step(50);
         p.Submit(0, new SetThrust(0, 0, 0));
-        p.Submit(0, new FoundStation(p.Network.GetPlayerInfo(0).X / Cell + 14, p.Network.GetPlayerInfo(0).Y / Cell, p.Network.GetPlayerInfo(0).Z / Cell));
+        p.Submit(0, new FoundStation((int)(p.Network.GetPlayerInfo(0).X / Cell) + 14, (int)(p.Network.GetPlayerInfo(0).Y / Cell), (int)(p.Network.GetPlayerInfo(0).Z / Cell)));
         p.Step(200);
         Assert.Equal(1, Stations(p));
 

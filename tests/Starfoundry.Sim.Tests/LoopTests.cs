@@ -651,7 +651,7 @@ public class LoopTests
     {
         if (!w.Network.HasPlayer(player)) return new SetMovement(rng.Next(0, 2), 0, 0);
         var p = w.Network.GetPlayerInfo(player);
-        static int Home(int units) => Math.Abs(units) > 4 * Units.CellUnits ? -Math.Sign(units) : 0;
+        static int Home(long units) => Math.Abs(units) > 4 * Units.CellUnits ? -Math.Sign(units) : 0;
         int hx = Home(p.X), hy = Home(p.Y), hz = Home(p.Z);
         if (hx != 0 || hy != 0 || hz != 0) return new SetMovement(hx, hy, hz);
         return rng.Next(0, 4) == 0

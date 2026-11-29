@@ -28,7 +28,7 @@ public class SaveGameTests
         w.Submit(0, new SetShipRecipe(C.RecipeIndex("core:ship_smelt")));
         w.Step(30 * 80);
         // Spend what the hold has on a belt and a failing command, so the log holds a rejection too.
-        w.Submit(0, new PlaceSegment(x + 2, 0, z, Dir.PosX, 3, BeltTier.Mk1));
+        w.Submit(0, new PlaceSegment((int)x + 2, 0, (int)z, Dir.PosX, 3, BeltTier.Mk1));
         w.Submit(0, new PlaceMachine(0, 0, 0, C.MachineIndex("core:research_lab"), -1)); // too expensive: rejected
         w.Step(30 * 10 + extraTicks);
         return w;

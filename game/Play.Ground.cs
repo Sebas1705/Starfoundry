@@ -30,7 +30,7 @@ public partial class Play
         if (StackInReach() is not { } k) return;
         var eye = View.ToUnitsTrunc(AimOrigin()); // back to simulation units through the view origin
         _groundToasts.Enqueue(L("toast.pickedUp", k.Count, ItemName(k.Item)));
-        Send(new PickUp(k.Id, !Standing, (int)eye.X, (int)eye.Y, (int)eye.Z));
+        Send(new PickUp(k.Id, !Standing, eye.X, eye.Y, eye.Z));
     }
 
     /// <summary>Releases a stack dragged out of the inventory window: it lands a step in front of the player (on the floor when walking, ahead of the ship when seated).</summary>
@@ -47,7 +47,7 @@ public partial class Play
         {
             if (s != slot) continue;
             _groundToasts.Enqueue(L("toast.dropped", Math.Min(count, have), ItemName(item)));
-            Send(new DropItems(from, slot, count, (int)atUnits.X, (int)atUnits.Y, (int)atUnits.Z));
+            Send(new DropItems(from, slot, count, atUnits.X, atUnits.Y, atUnits.Z));
             return;
         }
     }

@@ -88,7 +88,7 @@ public sealed partial class BalanceBot
             for (int k = 3; k <= 12 && _carbonStep == 0; k += 1)
                 foreach (var (sx, sz) in new[] { (1, 1), (-1, 1), (1, -1), (-1, -1) })
                 {
-                    int x = cx + sx * k, z = cz + sz * k;
+                    int x = (int)cx + sx * k, z = (int)cz + sz * k;
                     bool ok = Enumerable.Range(0, 5).All(i => Free(x + i, 0, z) && _w.InBuildRange(0, x + i, 0, z));
                     if (!ok) continue;
                     _carbonSpot = (x, z);
@@ -246,7 +246,7 @@ public sealed partial class BalanceBot
     }
 
     /// <summary>Flies tick by tick (the ship covers 6 cells a second, so once-a-second corrections overshoot) until the test holds.</summary>
-    private void FlyTo((int X, int Y, int Z) target, Func<bool> arrived)
+    private void FlyTo((long X, long Y, long Z) target, Func<bool> arrived)
     {
         for (int tick = 0; tick < 60 * Units.TicksPerSecond && !arrived(); tick++)
         {
@@ -264,11 +264,11 @@ public sealed partial class BalanceBot
     private void BuildRemoteLine()
     {
         var (dx, dy, dz) = Net.DepositPosition(_remoteDeposit);
-        int x = dx + 2;
+        int x = (int)dx + 2;
         // _remoteStep 0 to 4 build the ingot line at depth dz, 5 to 9 the plate line at dz + 4.
-        int z = _remoteStep < 5 ? dz : dz + 4;
+        int z = (int)(_remoteStep < 5 ? dz : dz + 4);
         int i = _remoteStep < 5 ? _remoteStep : _remoteStep - 5;
-        if (_remoteStep < 5 ? RemoteStep(i, false, x, dy, z) : RemoteStep(i, true, x, dy, z)) _remoteStep++;
+        if (_remoteStep < 5 ? RemoteStep(i, false, x, (int)dy, z) : RemoteStep(i, true, x, (int)dy, z)) _remoteStep++;
         if (_remoteStep == 10)
         {
             _deliveredAtRemote = Net.DepotDelivered;

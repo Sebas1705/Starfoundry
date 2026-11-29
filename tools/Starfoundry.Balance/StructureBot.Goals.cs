@@ -24,7 +24,7 @@ public sealed partial class StructureBot
     private int _lab = -1;
     private int _stationBatteries;
 
-    private static int FloorCell(int units) => (int)Math.Floor(units / (double)Cell);
+    private static int FloorCell(long units) => (int)Math.Floor(units / (double)Cell);
 
     private int Hydrogen => Net.HoldCount(0, Item("core:hydrogen"));
     private int Have(string item) => Net.HoldCount(0, Item(item));

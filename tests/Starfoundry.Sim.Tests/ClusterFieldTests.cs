@@ -139,7 +139,7 @@ public class ClusterFieldTests
         int near = 0, total = 0;
         foreach (var s in G.Systems)
         {
-            int cx0 = (int)Math.Floor((s.X - 700) / 200.0), cx1 = (s.X + 700) / 200, cz0 = (int)Math.Floor((s.Z - 700) / 200.0), cz1 = (s.Z + 700) / 200;
+            int cx0 = (int)Math.Floor((s.X - 700) / 200.0), cx1 = (int)((s.X + 700) / 200), cz0 = (int)Math.Floor((s.Z - 700) / 200.0), cz1 = (int)((s.Z + 700) / 200);
             for (int cx = cx0; cx <= cx1; cx++) for (int cz = cz0; cz <= cz1; cz++) for (int cy = -2; cy <= 2; cy++)
                 foreach (var r in Sector(cx, cy, cz, 140))
                 {
@@ -259,7 +259,7 @@ public class ClusterFieldTests
         Assert.True(n.HasRockClusters);
         var loaded = new List<(int, int, int, int)>();
         for (int i = 0; i < n.DepositCount; i++)
-            if (n.DepositIsFieldRock(i) && n.DepositClusterId(i) == p.Id) { var q = n.DepositPosition(i); loaded.Add((q.X, q.Y, q.Z, n.DepositInitial(i))); }
+            if (n.DepositIsFieldRock(i) && n.DepositClusterId(i) == p.Id) { var q = n.DepositPosition(i); loaded.Add(((int)q.X, (int)q.Y, (int)q.Z, n.DepositInitial(i))); }
         Assert.True(loaded.Count > 60, $"{loaded.Count} cluster rocks loaded around its centre");
         // every loaded rock of the cluster is a rock of the generator, with its amount, and the readers name the cluster
         var expected = rocks.Select(r => (r.X, r.Y, r.Z, Math.Max(1, WorldRules.Scale(r.Amount, 100)))).ToHashSet();

@@ -305,7 +305,7 @@ public class StructureDefenceTests
         Assert.True(w.Network.ModuleHits.Single().ShipLost);
         Assert.Equal(1, w.Network.ShipsLost);
         Assert.False(w.Network.CanFly(0));
-        int x = w.Network.GetPlayerInfo(0).X;
+        long x = w.Network.GetPlayerInfo(0).X;
         w.Step(60);
         var p = w.Network.GetPlayerInfo(0);
         Assert.Equal(x, p.X);

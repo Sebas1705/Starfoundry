@@ -184,9 +184,9 @@ public static class CommandCodec
             case ClearBench:
                 return true;
             case DropItems di:
-                return Encodable(di.From);
-            case PickUp:
-                return true;
+                return Encodable(di.From) && FitsInt(di.X) && FitsInt(di.Y) && FitsInt(di.Z); // a log stores a position in 32 bits until a log version widens it (ADR 0055)
+            case PickUp pk:
+                return FitsInt(pk.X) && FitsInt(pk.Y) && FitsInt(pk.Z);
             case SetAttitude sa:
                 return FitsShort(sa.W) && FitsShort(sa.X) && FitsShort(sa.Y) && FitsShort(sa.Z);
             case DesignerApply da:
@@ -199,6 +199,8 @@ public static class CommandCodec
                 return false;
         }
     }
+
+    private static bool FitsInt(long v) => v >= int.MinValue && v <= int.MaxValue;
 
     private static bool FitsShort(int v) => v >= short.MinValue && v <= short.MaxValue;
 
@@ -355,10 +357,10 @@ public static class CommandCodec
                 w.Write(TagTransferItems); w.Write(ti.Item); w.Write(ti.Count); w.Write(ti.ToStation);
                 break;
             case DropItems di:
-                w.Write(TagDropItems); WriteContainer(w, di.From); w.Write(di.Slot); w.Write(di.Count); w.Write(di.X); w.Write(di.Y); w.Write(di.Z);
+                w.Write(TagDropItems); WriteContainer(w, di.From); w.Write(di.Slot); w.Write(di.Count); w.Write((int)di.X); w.Write((int)di.Y); w.Write((int)di.Z);
                 break;
             case PickUp pu:
-                w.Write(TagPickUp); w.Write(pu.Entity); w.Write(pu.Seated); w.Write(pu.X); w.Write(pu.Y); w.Write(pu.Z);
+                w.Write(TagPickUp); w.Write(pu.Entity); w.Write(pu.Seated); w.Write((int)pu.X); w.Write((int)pu.Y); w.Write((int)pu.Z);
                 break;
             case MoveItems mv:
                 w.Write(TagMoveItems); WriteContainer(w, mv.From); w.Write(mv.FromSlot); WriteContainer(w, mv.To); w.Write(mv.ToSlot); w.Write(mv.Count);

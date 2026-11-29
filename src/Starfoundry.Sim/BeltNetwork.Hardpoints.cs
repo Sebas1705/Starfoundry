@@ -115,7 +115,7 @@ public sealed partial class BeltNetwork
         }
         target.Hp -= Math.Max(1, (int)((long)ShipWeaponDamage * percent / 100));
         p.WeaponCooldown = VolleyInterval(guns, rules.ShipWeaponIntervalTicks);
-        _shots.Add(new ShotEvent(ShotKind.Ship, (int)from.X, (int)from.Y, (int)from.Z, target.X, target.Y, target.Z));
+        _shots.Add(new ShotEvent(ShotKind.Ship, from.X, from.Y, from.Z, target.X, target.Y, target.Z));
     }
 
     /// <summary>Power the lasers that would mine now ask for: <see cref="PlayerRules.LaserPowerUse"/> for the implicit laser, the sum of the module draws otherwise.</summary>

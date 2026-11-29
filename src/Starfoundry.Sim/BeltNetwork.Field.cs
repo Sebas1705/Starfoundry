@@ -19,7 +19,7 @@ public sealed partial class BeltNetwork
     public bool HasRockField => _field is not null;
 
     /// <summary>The limit of the world in units on each axis: the finite cube, or the content's wide limit for a world with a rock field.</summary>
-    internal int WorldLimit => _field?.WorldLimitUnits ?? PlayerRules.WorldLimitUnits;
+    internal long WorldLimit => _field?.WorldLimitUnits ?? PlayerRules.WorldLimitUnits;
 
     /// <summary>Rocks of the field materialized right now.</summary>
     public int FieldLoadedRocks => _fieldLoaded;
