@@ -65,6 +65,7 @@ One decision per file, `NNNN-slug.md`. An accepted ADR is never rewritten; add a
 | [0059](0059-station-walls-wear-four-skins.md) | Station walls wear four skins | accepted | 2026-11-29 |
 | [0060](0060-stacks-dropped-on-the-ship-ride-with-it.md) | Stacks dropped on the ship ride with it; log version 34 | accepted | 2026-11-29 |
 | [0061](0061-hull-shapes-cut-the-module-box.md) | Hull shapes cut the module box; log version 35 | accepted | 2026-11-29 |
+| [0062](0062-real-physics-mass-limited-hold-thrust-over-mass-kinetic-damage.md) | Real physics: a mass-limited hold, thrust over mass and kinetic damage; log version 36 | accepted | 2026-11-29 |
 
 ## Template
 ```markdown

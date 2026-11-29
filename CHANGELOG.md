@@ -42,6 +42,7 @@ First public build: no version has been released yet (`VERSION` is 0.1.0). The l
 
 ### Changed
 
+- Real physics ([ADR 0062](docs/adr/0062-real-physics-mass-limited-hold-thrust-over-mass-kinetic-damage.md)): the hold is limited by the mass of what it carries (kilograms, a lot is 25 kg), a ship accelerates with engine thrust over its loaded mass (a full hold of ore slows it) and a collision deals damage by kinetic energy relative to the 172.5 t reference ship; the cockpit and the HUD show the hold in kilograms, the ship mass, thrust-to-weight and a heavy-impact warning. New worlds only, behind `LegacyMassHold`, `LegacyMassFlight` and `LegacyKineticDamage` and log version 36.
 - Rebalanced pacing (Normal takes about 49 minutes; Hard needs 13 waves at 120 percent enemy scaling).
 - Construction happens on the floor of fabrication bays; the starter ship has a workbench instead of a factory ([ADR 0031](docs/adr/0031-construction-rules-fabrication-bays-and-floor-building.md)).
 - Performance work on rock rendering and the simulation tick.
