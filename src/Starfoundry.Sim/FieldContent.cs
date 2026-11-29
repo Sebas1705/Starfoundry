@@ -24,7 +24,7 @@ public sealed record FieldItemDef(int Item, int Weight, int MinDistanceCells);
 /// <param name="WorldLimitCells">The ship, stations and enemies may go this far from the origin on each axis (instead of the finite world cube).</param>
 public sealed record FieldRules(
     int SectorCells, int LoadCells, int KeepCells, int ExclusionCells, int MarginCells, int RocksMin, int RocksMax, int MassMin, int MassMax, int MassBias,
-    int DensityMin, int DensityMax, int UnitAmount, int StepTicks, int MaxLoaded, int WorldLimitCells, FieldItemDef[] Items)
+    int DensityMin, int DensityMax, int UnitAmount, int StepTicks, int MaxLoaded, long WorldLimitCells, FieldItemDef[] Items)
 {
     /// <summary>The clustered generator's numbers (ADR 0046), or null for content that keeps the uniform field only.</summary>
     public ClusterRules? Clusters { get; init; }

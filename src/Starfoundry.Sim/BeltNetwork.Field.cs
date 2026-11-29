@@ -61,7 +61,7 @@ public sealed partial class BeltNetwork
         foreach (var s in Galaxy.Systems)
         {
             long dx = p.X - s.X, dy = p.Y - s.Y, dz = p.Z - s.Z;
-            if (dx * dx + dy * dy + dz * dz <= r2) return false;
+            if (IntMath.Dist2(dx, dy, dz) <= r2) return false;
         }
         return true;
     }
@@ -165,7 +165,7 @@ public sealed partial class BeltNetwork
         long dx = Outside(p.X, cx * sectorUnits, (cx + 1) * sectorUnits);
         long dy = Outside(p.Y, cy * sectorUnits, (cy + 1) * sectorUnits);
         long dz = Outside(p.Z, cz * sectorUnits, (cz + 1) * sectorUnits);
-        return dx * dx + dy * dy + dz * dz;
+        return IntMath.Dist2(dx, dy, dz);
     }
 
     private static long Outside(long v, long lo, long hi) => v < lo ? lo - v : v > hi ? v - hi : 0;

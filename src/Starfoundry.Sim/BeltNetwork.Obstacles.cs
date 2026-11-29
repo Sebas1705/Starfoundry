@@ -284,7 +284,7 @@ public sealed partial class BeltNetwork
             long cx = (long)dep.X * Units.CellUnits, cy = (long)dep.Y * Units.CellUnits, cz = (long)dep.Z * Units.CellUnits;
             long dx = Math.Clamp(cx, minX, maxX) - cx, dy = Math.Clamp(cy, minY, maxY) - cy, dz = Math.Clamp(cz, minZ, maxZ) - cz;
             long r = DepositRockRadius(i) + margin;
-            if (dx * dx + dy * dy + dz * dz < r * r) return true;
+            if (IntMath.Dist2(dx, dy, dz) < r * r) return true;
         }
         return false;
     }
@@ -432,7 +432,7 @@ public sealed partial class BeltNetwork
             var od = w.Kinds[other.Kind];
             if (j == id || other.System != g.System || od.Behaviour != ObstacleBehaviour.Mine || _obstacleState[j].Gone || _obstacleState[j].Fuse > 0) continue;
             long dx = other.X - g.X, dy = other.Y - g.Y, dz = other.Z - g.Z;
-            if (dx * dx + dy * dy + dz * dz <= blast * blast)
+            if (IntMath.Dist2(dx, dy, dz) <= blast * blast)
             {
                 _obstacleState[j].Fuse = od.FuseTicks;
                 _obstacleEvents.Add(new ObstacleEvent(ObstacleEventKind.Armed, j, -1, 0, 0));

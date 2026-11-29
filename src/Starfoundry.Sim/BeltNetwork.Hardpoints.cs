@@ -50,7 +50,7 @@ public sealed partial class BeltNetwork
     private static bool InReach(HardpointMount m, long px, long py, long pz, long rangeUnits)
     {
         long dx = px - m.X, dy = py - m.Y, dz = pz - m.Z;
-        return dx * dx + dy * dy + dz * dz <= rangeUnits * rangeUnits;
+        return IntMath.Dist2(dx, dy, dz) <= rangeUnits * rangeUnits;
     }
 
     /// <summary>The lasers of the player's ship that reach the deposit from where their modules are now (hardpoint worlds only).</summary>
@@ -103,7 +103,7 @@ public sealed partial class BeltNetwork
         {
             var e = NearestEnemy(g.X, g.Y, g.Z, range);
             if (e is null) continue;
-            long dx = e.X - g.X, dy = e.Y - g.Y, dz = e.Z - g.Z, d = dx * dx + dy * dy + dz * dz;
+            long dx = e.X - g.X, dy = e.Y - g.Y, dz = e.Z - g.Z, d = IntMath.Dist2(dx, dy, dz);
             if (d < best) { best = d; target = e; from = g; }
         }
         if (target is null) return;
@@ -111,7 +111,7 @@ public sealed partial class BeltNetwork
         foreach (var g in guns)
         {
             long dx = target.X - g.X, dy = target.Y - g.Y, dz = target.Z - g.Z;
-            if (dx * dx + dy * dy + dz * dz <= range * range) percent += g.Percent;
+            if (IntMath.Dist2(dx, dy, dz) <= range * range) percent += g.Percent;
         }
         target.Hp -= Math.Max(1, (int)((long)ShipWeaponDamage * percent / 100));
         p.WeaponCooldown = VolleyInterval(guns, rules.ShipWeaponIntervalTicks);

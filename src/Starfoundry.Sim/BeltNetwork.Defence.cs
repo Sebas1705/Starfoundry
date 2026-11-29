@@ -124,7 +124,7 @@ public sealed partial class BeltNetwork
             {
                 var c = ModuleWorldCentre(s.Id, k.Mx, k.My, k.Mz);
                 long dx = c.X - e.X, dy = c.Y - e.Y, dz = c.Z - e.Z;
-                long d = dx * dx + dy * dy + dz * dz;
+                long d = IntMath.Dist2(dx, dy, dz);
                 if (d <= best && (d < best || !found)) { best = d; structure = s.Id; key = k; centre = c; found = true; }
             }
         }
@@ -145,7 +145,7 @@ public sealed partial class BeltNetwork
                 var c = ModuleWorldCentre(s.Id, k.Mx, k.My, k.Mz);
                 if (Galaxy!.SystemAt(c.X, c.Y, c.Z) != e.System) continue;
                 long dx = c.X - e.X, dy = c.Y - e.Y, dz = c.Z - e.Z;
-                long d = dx * dx + dy * dy + dz * dz;
+                long d = IntMath.Dist2(dx, dy, dz);
                 if (d < best) { best = d; structure = s.Id; key = k; centre = c; found = true; }
             }
         }
@@ -265,7 +265,7 @@ public sealed partial class BeltNetwork
         {
             var c = ModuleWorldCentre(s.Id, key.Mx, key.My, key.Mz);
             long dx = c.X - bx, dy = c.Y - by, dz = c.Z - bz;
-            if (dx * dx + dy * dy + dz * dz > range * range) continue;
+            if (IntMath.Dist2(dx, dy, dz) > range * range) continue;
             int max = ModuleMaxHp(s.ModuleMap[key]);
             int now = Math.Min(max, hp + RepairHeal(def));
             AutoRepaired += now - hp;

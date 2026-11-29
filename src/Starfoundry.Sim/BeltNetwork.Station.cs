@@ -123,7 +123,7 @@ public sealed partial class BeltNetwork
         long dy = ((long)my * StationGrid.ModuleY + StationGrid.ModuleY / 2) * cu - py;
         long dz = ((long)mz * StationGrid.ModuleZ + StationGrid.ModuleZ / 2) * cu - pz;
         long r = (long)rangeCells * cu;
-        return dx * dx + dy * dy + dz * dz <= r * r;
+        return IntMath.Dist2(dx, dy, dz) <= r * r;
     }
 
     /// <summary>True if the player's modules, minus the given one, are still one face-connected piece (or none are left).</summary>

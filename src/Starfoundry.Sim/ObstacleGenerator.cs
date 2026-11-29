@@ -94,7 +94,7 @@ internal static class ObstacleGenerator
     private static long Dist2(long ax, long ay, long az, long bx, long by, long bz)
     {
         long dx = ax - bx, dy = ay - by, dz = az - bz;
-        return dx * dx + dy * dy + dz * dz;
+        return IntMath.Dist2(dx, dy, dz);
     }
 
     /// <summary>A random point of the system: inside 90 percent of the radius, flattened (the systems are disc shaped).</summary>

@@ -113,6 +113,6 @@ internal static class ResourceGenerator
     private static long Dist2(long ax, long ay, long az, long bx, long by, long bz)
     {
         long dx = ax - bx, dy = ay - by, dz = az - bz;
-        return dx * dx + dy * dy + dz * dz;
+        return IntMath.Dist2(dx, dy, dz);
     }
 }

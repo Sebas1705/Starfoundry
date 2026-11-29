@@ -6,7 +6,7 @@ public sealed partial class BeltNetwork
     {
         var (hx, hy, hz) = NearestHullPoint(p, x, y, z);
         long dx = hx - x, dy = hy - y, dz = hz - z, r = FeelRules.DropActorReachUnits;
-        return dx * dx + dy * dy + dz * dz <= r * r;
+        return IntMath.Dist2(dx, dy, dz) <= r * r;
     }
 
     /// <summary>Drops items from the person's inventory or the hold onto the ground (ADR 0038).</summary>
@@ -30,7 +30,7 @@ public sealed partial class BeltNetwork
         {
             if (!k.Dropped || k.Item != item) continue;
             long dx = k.X - x, dy = k.Y - y, dz = k.Z - z;
-            if (dx * dx + dy * dy + dz * dz <= m * m && (long)k.Count + n <= int.MaxValue / 2) { target = k; break; }
+            if (IntMath.Dist2(dx, dy, dz) <= m * m && (long)k.Count + n <= int.MaxValue / 2) { target = k; break; }
         }
         if (target is null && _pickups.Count >= FeelRules.MaxPickups) return Reject.NoRoom;
 
@@ -54,13 +54,13 @@ public sealed partial class BeltNetwork
         {
             var (hx, hy, hz) = NearestHullPoint(p, k.X, k.Y, k.Z);
             long dx = hx - k.X, dy = hy - k.Y, dz = hz - k.Z, r = FeelRules.TractorRangeUnits;
-            if (dx * dx + dy * dy + dz * dz > r * r) return Reject.OutOfRange;
+            if (IntMath.Dist2(dx, dy, dz) > r * r) return Reject.OutOfRange;
         }
         else
         {
             if (!ActorNearShip(p, x, y, z)) return Reject.OutOfRange;
             long dx = k.X - x, dy = k.Y - y, dz = k.Z - z, r = FeelRules.HandReachUnits;
-            if (dx * dx + dy * dy + dz * dz > r * r) return Reject.OutOfRange;
+            if (IntMath.Dist2(dx, dy, dz) > r * r) return Reject.OutOfRange;
         }
 
         int left = k.Count, taken = 0;

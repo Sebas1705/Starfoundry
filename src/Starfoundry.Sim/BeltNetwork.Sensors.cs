@@ -103,7 +103,7 @@ public sealed partial class BeltNetwork
                 {
                     if (d.Revealed || d.Free) continue;
                     long dx = d.X * cu + cu / 2 - c.X, dy = d.Y * cu + cu / 2 - c.Y, dz = d.Z * cu + cu / 2 - c.Z;
-                    if (dx * dx + dy * dy + dz * dz > range * range) continue;
+                    if (IntMath.Dist2(dx, dy, dz) > range * range) continue;
                     d.Revealed = true;
                     any = true;
                 }

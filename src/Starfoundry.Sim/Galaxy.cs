@@ -85,7 +85,7 @@ public sealed class Galaxy
         foreach (var s in Systems)
         {
             long dx = s.X * (long)Units.CellUnits - xUnits, dy = s.Y * (long)Units.CellUnits - yUnits, dz = s.Z * (long)Units.CellUnits - zUnits;
-            long d = dx * dx + dy * dy + dz * dz;
+            long d = IntMath.Dist2(dx, dy, dz);
             if (d < best) { best = d; found = s.Id; }
         }
         return found;
@@ -255,7 +255,7 @@ public sealed class Galaxy
     private static long DistSq((long X, long Y, long Z) a, (long X, long Y, long Z) b)
     {
         long dx = a.X - b.X, dy = a.Y - b.Y, dz = a.Z - b.Z;
-        return dx * dx + dy * dy + dz * dz;
+        return IntMath.Dist2(dx, dy, dz);
     }
 
     /// <summary>Integer square root (floor).</summary>

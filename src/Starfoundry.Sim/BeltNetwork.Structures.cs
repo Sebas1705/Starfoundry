@@ -253,7 +253,7 @@ public sealed partial class BeltNetwork
         if (p.Cruise) CruiseTarget(p, s, full, ref tx, ref ty, ref tz, out pushing); // ADR 0053: the cruise drive sets the target speed, the governor limits it
 
         long dx = tx - p.VelX, dy = ty - p.VelY, dz = tz - p.VelZ;
-        long d2 = dx * dx + dy * dy + dz * dz;
+        long d2 = IntMath.Dist2(dx, dy, dz);
         if (d2 != 0)
         {
             long v2 = (long)p.VelX * p.VelX + (long)p.VelY * p.VelY + (long)p.VelZ * p.VelZ;
@@ -301,7 +301,7 @@ public sealed partial class BeltNetwork
         long cu = Units.CellUnits;
         long dx = wx - (d.X * cu + cu / 2), dy = wy - (d.Y * cu + cu / 2), dz = wz - (d.Z * cu + cu / 2);
         long r = (long)ExplorationRules.DrillRangeCells * cu;
-        return dx * dx + dy * dy + dz * dz <= r * r;
+        return IntMath.Dist2(dx, dy, dz) <= r * r;
     }
 
     /// <summary>Drops the deposit link of every linked drill that stands in a structure and is now beyond drill range.
@@ -391,7 +391,7 @@ public sealed partial class BeltNetwork
         var p = _players.TryGetValue(player, out var found) ? found : null;
         long dx = wx - (p?.X ?? 0), dy = wy - (p?.Y ?? 0), dz = wz - (p?.Z ?? 0);
         long r = (long)rangeCells * Units.CellUnits;
-        return dx * dx + dy * dy + dz * dz <= r * r;
+        return IntMath.Dist2(dx, dy, dz) <= r * r;
     }
 
     /// <summary>World position in units of the centre of a local cell: origin + local * cell size + half a cell, per axis.

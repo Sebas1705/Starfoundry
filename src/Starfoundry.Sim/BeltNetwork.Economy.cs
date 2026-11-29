@@ -370,7 +370,7 @@ public sealed partial class BeltNetwork
         if ((uint)item >= (uint)content.Items.Count) throw new ArgumentOutOfRangeException(nameof(item));
         if (amount < 1) throw new ArgumentOutOfRangeException(nameof(amount));
         if (density < DepositRules.MinDensity || density > DepositRules.MaxDensity) throw new ArgumentOutOfRangeException(nameof(density));
-        int maxCoord = Math.Max(SimWorld.MaxCoord, content.World?.Field?.WorldLimitCells ?? 0); // a wide world places its systems far beyond the finite cube (ADR 0053)
+        long maxCoord = Math.Max(SimWorld.MaxCoord, content.World?.Field?.WorldLimitCells ?? 0); // a wide world places its systems far beyond the finite cube (ADR 0053)
         if (Math.Abs(x) > maxCoord || Math.Abs(y) > maxCoord || Math.Abs(z) > maxCoord)
             throw new ArgumentOutOfRangeException(nameof(x), "The deposit is outside the world.");
         int id = _deposits.Count;
@@ -540,7 +540,7 @@ public sealed partial class BeltNetwork
         long dy = cellY * (long)Units.CellUnits + Units.CellUnits / 2 - py;
         long dz = cellZ * (long)Units.CellUnits + Units.CellUnits / 2 - pz;
         long r = (long)rangeCells * Units.CellUnits;
-        return dx * dx + dy * dy + dz * dz <= r * r;
+        return IntMath.Dist2(dx, dy, dz) <= r * r;
     }
 
     /// <summary>True if the ship is close enough to hand-mine the deposit.</summary>
@@ -552,7 +552,7 @@ public sealed partial class BeltNetwork
         long px = p?.X ?? 0, py = p?.Y ?? 0, pz = p?.Z ?? 0;
         long dx = d.X * (long)Units.CellUnits - px, dy = d.Y * (long)Units.CellUnits - py, dz = d.Z * (long)Units.CellUnits - pz;
         long r = (long)PlayerRules.MineRangeCells * Units.CellUnits + MineReachExtraUnits(d);
-        return dx * dx + dy * dy + dz * dz <= r * r;
+        return IntMath.Dist2(dx, dy, dz) <= r * r;
     }
 
     /// <summary>Items of a kind in the player's hold (0 for an unknown player).</summary>

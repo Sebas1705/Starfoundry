@@ -80,7 +80,7 @@ public sealed partial class BeltNetwork
         // The centre in the structure's frame, relative to the origin: the box is axis aligned there, whatever the attitude.
         var (lx, ly, lz) = WorldToStructure(s, cx, cy, cz);
         long dx = Math.Clamp(lx, lo.X, lo.X + size.X) - lx, dy = Math.Clamp(ly, lo.Y, lo.Y + size.Y) - ly, dz = Math.Clamp(lz, lo.Z, lo.Z + size.Z) - lz;
-        long d2 = dx * dx + dy * dy + dz * dz;
+        long d2 = IntMath.Dist2(dx, dy, dz);
         if (s.Attitude.IsIdentity) return new BoxVector(dx, dy, dz, d2);
         var (wx, wy, wz) = DirectionToWorld(s, dx, dy, dz);
         return new BoxVector(wx, wy, wz, d2);

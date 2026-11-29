@@ -215,7 +215,7 @@ public sealed partial class BeltNetwork
         if (_pickups.Count >= FeelRules.MaxPickups) { _pickupEvents.Add(new PickupEvent(PickupEventKind.Lost, d.Id, d.Item, count)); return; }
         long cu = Units.CellUnits;
         long cx = d.X * cu, cy = d.Y * cu, cz = d.Z * cu;
-        long dx = p.X - cx, dy = p.Y - cy, dz = p.Z - cz, len = Math.Max(1, IntMath.ISqrt(dx * dx + dy * dy + dz * dz));
+        long dx = p.X - cx, dy = p.Y - cy, dz = p.Z - cz, len = Math.Max(1, IntMath.ISqrt(IntMath.Dist2(dx, dy, dz)));
         long reach = d.RadiusUnits + 120; // just outside the rock, on the side of the ship
         var k2 = new OrePickup
         {
@@ -300,7 +300,7 @@ public sealed partial class BeltNetwork
                 int room = HoldCapacityOf(p) - p.HoldTotal - p.ShipReserved;
                 if (room <= 0) continue;
                 var (hx, hy, hz) = NearestHullPoint(p, k.X, k.Y, k.Z); // the ship is long: the tractor reaches from its nearest module, not from the seat
-                long dx = hx - k.X, dy = hy - k.Y, dz = hz - k.Z, d2 = dx * dx + dy * dy + dz * dz;
+                long dx = hx - k.X, dy = hy - k.Y, dz = hz - k.Z, d2 = IntMath.Dist2(dx, dy, dz);
                 if (d2 > (long)FeelRules.TractorRangeUnits * FeelRules.TractorRangeUnits) continue;
                 long dist = IntMath.ISqrt(d2);
                 if (dist <= FeelRules.CollectRadiusUnits + FeelRules.TractorStepUnits) // one more pull and it is aboard: take it now (a step shorter than the gap could stall on integer rounding)
@@ -330,7 +330,7 @@ public sealed partial class BeltNetwork
         foreach (var key in s.ModuleMap.Keys)
         {
             var c = ModuleWorldCentre(s.Id, key.Mx, key.My, key.Mz);
-            long dx = c.X - x, dy = c.Y - y, dz = c.Z - z, d2 = dx * dx + dy * dy + dz * dz;
+            long dx = c.X - x, dy = c.Y - y, dz = c.Z - z, d2 = IntMath.Dist2(dx, dy, dz);
             if (d2 < bestD) { bestD = d2; best = (c.X, c.Y, c.Z); }
         }
         return best;
@@ -366,7 +366,7 @@ public sealed partial class BeltNetwork
         long best = long.MaxValue;
         foreach (var g in guns)
         {
-            long dx = tx - g.X, dy = ty - g.Y, dz = tz - g.Z, d2 = dx * dx + dy * dy + dz * dz;
+            long dx = tx - g.X, dy = ty - g.Y, dz = tz - g.Z, d2 = IntMath.Dist2(dx, dy, dz);
             if (d2 < best) { best = d2; from = g; }
         }
         int percent = 0;
