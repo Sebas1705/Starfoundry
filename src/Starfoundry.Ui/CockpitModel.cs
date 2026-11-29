@@ -117,6 +117,10 @@ public enum NavKind
     Gate,
     /// <summary>A rock cluster in the nav range (ADR 0053): a contact computed from the seed, not scanned.</summary>
     Cluster,
+    /// <summary>A planet of the system the ship is in (ADR 0056): a solid sphere gigametres from the ship, seen from the nav range of the system regime.</summary>
+    Planet,
+    /// <summary>The anchor of another system (ADR 0056): the point a system's bubble is centred on.</summary>
+    Anchor,
 }
 
 /// <summary>One row of the navigation list. <see cref="Id"/> is the game's id of the thing (a deposit or a system) or -1.</summary>
@@ -151,10 +155,10 @@ public static class NavList
 
     /// <summary>
     /// What the best antenna of the ship can see (ADR 0042): the rows within <paramref name="reachCells"/> of the ship. A gate (distance in map units), a port
-    /// and the selected row always stay; <see cref="long.MaxValue"/> (a world from before the antennas) keeps everything.
+    /// and the selected row always stay, and so do the planets and the anchor of a system bubble (they are charted, ADR 0056); <see cref="long.MaxValue"/> (a world from before the antennas) keeps everything.
     /// </summary>
     public static IEnumerable<NavTarget> Within(IEnumerable<NavTarget> all, long reachCells) =>
-        reachCells == long.MaxValue ? all : all.Where(t => t.Kind is NavKind.Gate or NavKind.Port || t.Selected || t.Distance <= reachCells);
+        reachCells == long.MaxValue ? all : all.Where(t => t.Kind is NavKind.Gate or NavKind.Port or NavKind.Planet or NavKind.Anchor || t.Selected || t.Distance <= reachCells);
 
     /// <summary>The id of the deposit <paramref name="step"/> places after the selected one among the selectable rows, wrapping round; the first one when none is selected, -1 when there are none.</summary>
     public static int Step(IReadOnlyList<NavTarget> rows, int selectedId, int step)
@@ -200,6 +204,10 @@ public static class CockpitMath
 
     /// <summary>The speed number as shown (the unit "m/s" is drawn beside it): a speed in cells per second is metres per second (ADR 0052); two significant digits below 100, whole above, never negative, no "-0.0".</summary>
     public static string Speed(float cellsPerSecond, IFormatProvider culture) => Metric.Number(Physical.MetresPerSecond(float.IsFinite(cellsPerSecond) ? cellsPerSecond : 0f), culture);
+
+    /// <summary>The speed as a number and its unit, scaled over the whole range of the drives: ("6.0", "m/s"), ("1.5", "km/s"), ("10", "Mm/s") in a system bubble (ADR 0056).</summary>
+    public static (string Number, string Unit) SpeedParts(float cellsPerSecond, IFormatProvider culture) =>
+        Metric.Parts(Metric.Speed(Physical.MetresPerSecond(float.IsFinite(cellsPerSecond) ? Math.Max(0f, cellsPerSecond) : 0f), culture));
 
     /// <summary>A distance in cells as shown on the nav list, with its unit and SI scaling: "42 m", "1.2 km".</summary>
     public static string Distance(float cells, IFormatProvider culture) => Metric.Length(Physical.Metres(float.IsFinite(cells) ? cells : 0f), culture);

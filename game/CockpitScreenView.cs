@@ -272,13 +272,13 @@ public partial class CockpitScreenView : Control
         bool wide = size.X > 560f;
         float colW = wide ? size.X * 0.5f - 10f : size.X - 24f;
         Txt(Loc.T("cp.speed"), 16, 50, 13, UiTheme.Muted);
-        string speed = CockpitMath.Speed(f.Speed, Loc.Culture);
+        var (speed, speedUnit) = CockpitMath.SpeedParts(f.Speed, Loc.Culture);
         Color speedColor = f.Boosting ? Cyan : UiTheme.Text;
         Txt(speed, 14, 64, wide ? 76 : 62, speedColor); // the key number: big enough to read from the seat at 720p, where the screen is about 150 pixels wide
         float numW = Measure(speed, wide ? 76 : 62);
-        Txt(Loc.T("cp.unit"), 20 + numW, wide ? 118 : 106, 16, UiTheme.Muted);
+        Txt(speedUnit, 20 + numW, wide ? 118 : 106, 16, UiTheme.Muted);
         Bar(new Rect2(16, wide ? 158 : 142, colW - 4, 10), f.SpeedFraction, f.Boosting ? Cyan : accent, f.TargetFraction); // the white mark is the demanded speed (the HUD gauge's target)
-        Txt("/ " + CockpitMath.Speed(f.MaxSpeed, Loc.Culture), colW - 80, wide ? 118 : 106, 13, UiTheme.Dim, HorizontalAlignment.Right, 76);
+        Txt("/ " + Metric.Speed(Physical.MetresPerSecond(f.MaxSpeed), Loc.Culture), colW - 130, wide ? 118 : 106, 13, UiTheme.Dim, HorizontalAlignment.Right, 126);
         // the boost chip
         if (f.BoostAvailable)
         {
@@ -417,6 +417,8 @@ public partial class CockpitScreenView : Control
         NavKind.Enemy => UiTheme.Bad,
         NavKind.Gate => Amber,
         NavKind.Port => Cyan,
+        NavKind.Planet => new Color(0.55f, 0.72f, 1f),
+        NavKind.Anchor => Amber,
         _ => selected ? UiTheme.Gold : Green,
     };
 
@@ -449,7 +451,7 @@ public partial class CockpitScreenView : Control
         Txt(Fit(name, nameFont, w - iconW), x + iconW, y, nameFont, t is null ? UiTheme.Dim : Colors.White);
         float yy = y + h + 2f;
         string dist = NavPage.BigDistance(t, Loc.Culture);
-        string speed = CockpitMath.Speed(s.Flight.Speed, Loc.Culture);
+        var (speed, speedUnit) = CockpitMath.SpeedParts(s.Flight.Speed, Loc.Culture);
         float colW = sideBySide ? w / 2f : w;
         Txt(Loc.T("cp.nav.dist"), x, yy, 12, UiTheme.Muted);
         Txt(dist, x, yy + 12f, numFont, c, num: true);
@@ -459,6 +461,7 @@ public partial class CockpitScreenView : Control
         float sy = sideBySide ? yy : yy + 12f + numFont * 1.2f + 4f;
         Txt(Loc.T("cp.speed"), sx, sy, 12, UiTheme.Muted);
         Txt(speed, sx, sy + 12f, numFont, s.Flight.Boosting ? Cyan : UiTheme.Text, num: true);
+        Txt(speedUnit, sx + Math.Min(Measure(speed, numFont, true) + 6f, colW - 50f), sy + 12f + numFont * 0.62f, 13, UiTheme.Muted);
         if (s.Flight.Boosting) Txt(Loc.T("cp.boost"), sx + Measure(Loc.T("cp.speed"), 12) + 8f, sy, 12, Cyan);
     }
 
@@ -616,7 +619,8 @@ public partial class CockpitScreenView : Control
         {
             var t = s.MapTargets[i];
             var local = t.Local;
-            if (t.Kind == NavKind.Gate) local = System.Numerics.Vector3.Normalize(local.LengthSquared() > 1e-6f ? local : System.Numerics.Vector3.UnitZ) * map.Range * 0.9f;
+            bool atRim = t.Kind == NavKind.Gate || (t.Kind is NavKind.Planet or NavKind.Anchor && local.Length() > map.Range); // a gate is a direction; a planet or an anchor gigametres away too
+            if (atRim) local = System.Numerics.Vector3.Normalize(local.LengthSquared() > 1e-6f ? local : System.Numerics.Vector3.UnitZ) * map.Range * 0.9f;
             var p = map.Project(local);
             float over = MathF.Sqrt(p.X * p.X + (p.Y / st) * (p.Y / st));
             if (over > 0.97f) { float f = 0.97f / over; p = new NavMapCamera.Point(p.X * f, p.Y * f, p.Depth, p.ShadowX * f, p.ShadowY * f); }

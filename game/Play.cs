@@ -82,6 +82,7 @@ public partial class Play : Node3D
     private Geo?[] _segGeo = Array.Empty<Geo?>(); // by segment id
     private readonly List<DepositView?> _depositNodes = new();
     private RockField? _rockField; // the rocks of the streamed field as MultiMesh batches per sector (ADR 0046); --rock-nodes draws them one node each, as before
+    private PlanetLayer? _planets; // planets and far stars of the system bubbles
     private ClusterGlow? _clusterGlow; // far glow of the clusters beyond the loaded sectors
     private bool _rockNodes;
     private readonly List<int> _depositSerials = new(); // which rock of the infinite field a slot held when its node was built (ADR 0040)
@@ -175,6 +176,7 @@ public partial class Play : Node3D
         BlueprintSetup(args);
         ViewOriginCheckSetup(args);
         FeelShotSetup(args);
+        SystemShotSetup(args);
         ArsenalShotSetup(args);
         bool threats = !(args.Contains("--demo") || _exploreDemo) && _stressMachines == 0 && !((_structuresShot || _walkShot || _dockShot || _flightShot || _designerShotPath is not null || _laserShotPath is not null || BlueprintScripted || args.Any(a => a.StartsWith("--gun-shot=") || a.StartsWith("--arsenal-shot=") || a.StartsWith("--overflow-shot=") || a.StartsWith("--drop-shot="))) && !args.Contains("--threats") && _defenceShotPath is null && _endShotPath is null);
         _stationDemo = args.Contains("--station-demo");
@@ -424,6 +426,7 @@ public partial class Play : Node3D
             _rockField = new RockField();
             AddChild(_rockField);
             if (Net.HasRockClusters) { _clusterGlow = new ClusterGlow(); AddChild(_clusterGlow); }
+            if (Net.Bubbles is not null) { _planets = new PlanetLayer(); AddChild(_planets); } // ADR 0056: planets and far stars as impostors
         }
         for (int d = 0; d < Net.DepositCount; d++) SyncDepositNode(d);
 
@@ -851,6 +854,7 @@ void fragment() {
         _rockField?.Sync(Net, _content, eye);
         long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
         _clusterGlow?.Update(Net, _content, eye, delta, Net.FieldLoadCells);
+        UpdateSystemSky(eye);
         if (_fieldPerf && _fieldPerfFrame > 4 + 120) { _fpSyncMs += System.Diagnostics.Stopwatch.GetElapsedTime(t0, t1).TotalMilliseconds; _fpGlowMs += System.Diagnostics.Stopwatch.GetElapsedTime(t1).TotalMilliseconds; }
         for (int d = 0; d < Net.DepositCount; d++)
         {
@@ -943,6 +947,7 @@ void fragment() {
         if (_selectedSystem < 0 || !Net.IsSystemKnown(_selectedSystem)) _selectedSystem = KnownSystems().FirstOrDefault();
         var nose = -_camera.GlobalTransform.Basis.Z;
         _map.Show(Net.Galaxy, _mapAllKnown ? _ => true : Net.IsSystemKnown, Net.IsSystemVisited, Net.CurrentSystem(Player), _selectedSystem, new System.Numerics.Vector3(nose.X, nose.Y, nose.Z));
+        _map.ShowSystem(BuildSystemMap(new System.Numerics.Vector3(nose.X, nose.Y, nose.Z)));
         _mapList.Text = L("map.title") + "\n" + string.Join("\n", KnownSystems().Select(SystemLine));
     }
 
@@ -992,7 +997,7 @@ void fragment() {
             {
                 _scansDone++;
                 _depositsRevealed += r.RevealedDeposits.Count;
-                ToastProduction(r.RevealedDeposits.Count == 0 ? L("toast.scanNone") : ScanClusterName(r.RevealedDeposits) is { } scanned ? L("toast.scanCluster", r.RevealedDeposits.Count, scanned) : L("toast.scanFound", r.RevealedDeposits.Count));
+                ToastProduction(r.RevealedDeposits.Count == 0 ? (ScanVoidText() ?? L("toast.scanNone")) : ScanClusterName(r.RevealedDeposits) is { } scanned ? L("toast.scanCluster", r.RevealedDeposits.Count, scanned) : L("toast.scanFound", r.RevealedDeposits.Count));
                 if (r.RevealedDeposits.Count > 0) _selectedDeposit = RevealedDeposits().FirstOrDefault();
             }
             else if (r.Command is Jump j)
@@ -1265,6 +1270,7 @@ void fragment() {
         if (_dockShot) DockShotFrame();
         if (_designerShotPath is not null || _laserShotPath is not null) DesignerShotFrame();
         if (FeelShotOn) FeelShotFrame();
+        if (_systemShotPath is not null) SystemShotFrame();
         if (_arsenalShotPath is not null) ArsenalShotFrame();
         if (BlueprintScripted) BlueprintShotFrame();
         UpdateBlueprint();

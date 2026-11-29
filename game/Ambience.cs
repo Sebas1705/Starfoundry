@@ -267,6 +267,9 @@ void sky() {
     private static QualityProfile _profile = GraphicsQualities.ProfileOf(GraphicsQualities.Default);
     private static Color _keyTint = Colors.White;
 
+    /// <summary>The colour of the light of the star of the system the ship is in.</summary>
+    public static Color KeyTint => _keyTint;
+
     /// <summary>True while the quality level adds the extra interior lamps (cockpit second lamp, floor bounce). Module models read it when they are built; <see cref="ApplyQuality"/> flips the ones already in the tree.</summary>
     public static bool InteriorExtras => _profile.InteriorExtras;
 
@@ -376,6 +379,8 @@ void sky() {
                 velocity = velocity.Lerp(v, (float)Math.Min(1.0, dt * 8.0));
             }
             else if (hasLast) velocity = Vector3.Zero;
+            // Above 120 cells per second the position step looks like a teleport: the cruise drives (up to 10 Mm/s) report their velocity from the simulation instead.
+            if (ReportedVelocity is { } reported && reported.LengthSquared() > 120f * 120f) velocity = velocity.Lerp(reported, (float)Math.Min(1.0, dt * 8.0));
             if (ForcedVelocity is { } forced) velocity = forced; // scripted shots (--streak-shot)
             _lastPos = p;
             hasLast = true;
@@ -602,31 +607,74 @@ void fragment() {
         if (_farDustMaterial is not null) _farDustMaterial.AlbedoColor = nebula.Lerp(Colors.White, 0.35f) with { A = 0.22f };
 
         // The light travels from the sun towards the scene: its forward (-Z) axis points opposite the sun direction.
-        var up = Mathf.Abs(sunDir.Y) > 0.95f ? Vector3.Right : Vector3.Up;
-        _sun.Basis = Basis.LookingAt(-sunDir, up);
         _sun.LightColor = sunColor;
         _sun.LightEnergy = _star.Energy;
+        if (_sun2 is not null)
+        {
+            var c2 = new Color(_star.SecondR, _star.SecondG, _star.SecondB);
+            _sun2.Visible = _star.Binary;
+            _sun2.LightColor = c2;
+            _sun2.LightEnergy = _star.Binary ? 0.7f : 0f;
+            _skyMaterial.SetShaderParameter("sun2_color", _star.Binary ? new Vector3(c2.R, c2.G, c2.B) : Vector3.Zero);
+        }
+        if (_rim is not null) _rim.LightColor = nebula.Lerp(new Color(0.7f, 0.82f, 1f), 0.6f).Lightened(0.25f);
+        _seedSunDir = sunDir;
+        _realSunWeight = 0f;
+        AimLights(sunDir);
+    }
+
+    private static Vector3 _seedSunDir = Vector3.Up;
+    private static Vector3 _realSunDir = Vector3.Up;
+    private static float _realSunWeight;
+
+    /// <summary>
+    /// The direction of the key light, the sky's sun and the glare: the sun's, the second sun's (a binary) and the rim light that stands behind the shadow side.
+    /// </summary>
+    private static void AimLights(Vector3 sunDir)
+    {
+        if (_sun is null || _skyMaterial is null) return;
+        var up = Mathf.Abs(sunDir.Y) > 0.95f ? Vector3.Right : Vector3.Up;
+        _sun.Basis = Basis.LookingAt(-sunDir, up);
+        _sunDir = sunDir;
+        _skyMaterial.SetShaderParameter("sun_dir", sunDir);
         if (_sun2 is not null)
         {
             // A binary's second sun stands about 35 degrees away and lower, in its own colour, without shadows.
             float a2 = Mathf.DegToRad(35f);
             var sun2Dir = new Vector3(sunDir.X * Mathf.Cos(a2) - sunDir.Z * Mathf.Sin(a2), Mathf.Max(0.15f, sunDir.Y * 0.6f), sunDir.X * Mathf.Sin(a2) + sunDir.Z * Mathf.Cos(a2)).Normalized();
-            var c2 = new Color(_star.SecondR, _star.SecondG, _star.SecondB);
-            _sun2.Visible = _star.Binary;
-            _sun2.LightColor = c2;
-            _sun2.LightEnergy = _star.Binary ? 0.7f : 0f;
             _sun2.Basis = Basis.LookingAt(-sun2Dir, Mathf.Abs(sun2Dir.Y) > 0.95f ? Vector3.Right : Vector3.Up);
             _skyMaterial.SetShaderParameter("sun2_dir", sun2Dir);
-            _skyMaterial.SetShaderParameter("sun2_color", _star.Binary ? new Vector3(c2.R, c2.G, c2.B) : Vector3.Zero);
         }
         if (_rim is not null)
         {
             // The rim stands behind the shadow side of the scene (the sun's direction turned round, a little above the horizon) in the cool sky tint.
             var rimFrom = new Vector3(-sunDir.X, 0.28f, -sunDir.Z).Normalized();
             _rim.Basis = Basis.LookingAt(-rimFrom, Vector3.Up);
-            _rim.LightColor = nebula.Lerp(new Color(0.7f, 0.82f, 1f), 0.6f).Lightened(0.25f);
         }
     }
+
+    /// <summary>The direction of the star in the view at this moment (the sun the planets are lit by) and how much of the real direction the light and sky use (ADR 0056).</summary>
+    public static Vector3 RealSunDirection => _realSunDir;
+
+    /// <summary>
+    /// Inside a system bubble the star is a real place: far from the anchor the sun of the sky, the key light and the glare turn to the true direction of the star
+    /// (<paramref name="toStar"/>, a unit vector in the view) by <paramref name="weight"/> (0 keeps the seeded sun of the working area, 1 is all real). Cheap to call every frame.
+    /// </summary>
+    public static void SetRealSun(Vector3 toStar, float weight)
+    {
+        _realSunDir = toStar.LengthSquared() < 1e-9f ? _seedSunDir : toStar.Normalized();
+        weight = Mathf.Clamp(weight, 0f, 1f);
+        if (weight <= 0f && _realSunWeight <= 0f) return; // nothing to do while the seeded sun stands
+        _realSunWeight = weight;
+        var d = _seedSunDir.Lerp(_realSunDir, weight);
+        if (d.LengthSquared() < 1e-6f) d = _realSunDir;
+        var dir = d.Normalized();
+        if (dir.DistanceSquaredTo(_sunDir) < 1e-8f) return;
+        AimLights(dir);
+    }
+
+    /// <summary>Above this speed (cells per second) the streaks stop following the true motion (see <see cref="DrawStreaks"/>): the apparent rate they stream at and their length.</summary>
+    public const float WarpStartSpeed = 1500f, WarpApparentSpeed = 700f, WarpStreakLength = 44f;
 
     private const float StreakStartSpeed = 1.2f, StreakFullSpeed = 16f;
     private const int StreakCount = 260;
@@ -684,7 +732,11 @@ void fragment() {
         if (fade <= 0.01f || speed < 0.2f) return;
         var dir = velocity / speed;
         // The exposure of the line: the distance the ship covers in a short time, so a streak is longer the faster the ship flies.
-        float length = Mathf.Clamp(speed * StreakExposure, StreakMinLength, StreakMaxLength);
+        // The system drive (ADR 0056) covers a whole box (60 cells) in a thousandth of a second: the real motion would only shimmer. Past WarpStartSpeed the specks stream past
+        // at a fixed apparent rate along the heading instead (lines longer, so the speed still reads), and the real position is left out of the wrap.
+        bool warp = speed > WarpStartSpeed;
+        float length = warp ? WarpStreakLength : Mathf.Clamp(speed * StreakExposure, StreakMinLength, StreakMaxLength);
+        var wrapCam = warp ? dir * (float)(Time.GetTicksMsec() / 1000.0 * WarpApparentSpeed) : cam;
         float half = StreakHalfWidth + StreakHalfWidthFast * Mathf.Clamp(speed / 24f, 0f, 1f);
         bool began = false; // a surface with no vertices is an engine error, so it is begun with the first quad
         float box = 2f * StreakBox;
@@ -693,7 +745,7 @@ void fragment() {
         {
             var seed = _streakSeeds[i];
             // The speck is fixed in the world: its offset from the camera wraps inside the box, so the field is endless and never moves with the ship.
-            var rel = new Vector3(Wrap(seed.X - cam.X - phase.X, box), Wrap(seed.Y - cam.Y - phase.Y, box), Wrap(seed.Z - cam.Z - phase.Z, box)) - new Vector3(StreakBox, StreakBox, StreakBox);
+            var rel = new Vector3(Wrap(seed.X - wrapCam.X - phase.X, box), Wrap(seed.Y - wrapCam.Y - phase.Y, box), Wrap(seed.Z - wrapCam.Z - phase.Z, box)) - new Vector3(StreakBox, StreakBox, StreakBox);
             float dist = rel.Length();
             if (dist < 2.5f) continue;
             // Fade at the edge of the box (a speck wraps there) and very close to the eye.
@@ -720,6 +772,9 @@ void fragment() {
         }
         if (began) _streakMesh.SurfaceEnd();
     }
+
+    /// <summary>The ship's world velocity in cells per second from the simulation, set every frame by the game (null when there is none); only the fast flight uses it.</summary>
+    public static Vector3? ReportedVelocity;
 
     /// <summary>A scripted shot sets the world velocity the streaks use (units per second); null in play.</summary>
     public static Vector3? ForcedVelocity;

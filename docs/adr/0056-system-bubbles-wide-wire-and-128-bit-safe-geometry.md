@@ -1,6 +1,6 @@
 # 0056. System bubbles: wide positions on the wire (log version 32), 128-bit-safe geometry, planets and the system regime of the cruise governor
 
-- Status: accepted (the simulation side is built; the client work listed below is still to do)
+- Status: accepted (the simulation side and the client work are built; see the status note)
 - Date: 2026-11-29
 - Area: simulation
 - Builds on: [ADR 0055](0055-simulation-positions-and-velocities-are-64-bit.md) (64-bit positions; its "Next step" list), [ADR 0054](0054-rock-scale-rocks-sectors-and-clusters-at-realistic-size.md) (rock scale), [ADR 0053](0053-world-scale-realistic-spacing-with-a-cruise-drive.md) (cruise drive and governor)
@@ -56,6 +56,17 @@ The loader rejects: unknown keys, a bubble that would touch its neighbour, a fra
 - The scanner and the nav range need a pass for the far void.
 - The ghost of a station far from the origin (wide `FoundStation`), the key hints for the system drive, the sky of a bubble (the other stars are 8 Gm away), audio at 10 Mm/s.
 - Gallery and screenshot checks of planets.
+
+### Client work, done afterwards (status note; the decision above is unchanged)
+
+- `PlanetLayer`: each planet is a lit sphere (own shader, the star is the light: phase from the true planet-to-anchor direction) on a shell of 120,000 cells around the camera, scaled by `shell / distance`, so its angular size is exact; the other systems' anchors are glows on the same shell, fainter with distance. `SystemSpace` (engine-free, in `Starfoundry.Ui`, covered by `SystemSpaceTests`) holds the maths.
+- HUD: the speed card reads km/s and Mm/s (`Metric`), the gauge top follows the cruise cap, and a hint under it names the zone that brakes the drive (planet, heliopause, region) with the distance to its edge and the allowed speed (the sim's own `CruiseAllowed`; a test checks the named zone against the sim's governor at spots near a planet and at the heliopause), or the spool-up, or "cruise free".
+- Map and nav: the nav display lists the planets of the system and the anchor, with the rim clamp for far targets; the map has a Sistema/Galaxia toggle (`MapPanel.System.cs`: the star, planets, 1-2-5 rings in Mm/Gm, the heliopause, the ship with its nose, the other systems on the rim); lengths read km, Mm and Gm.
+- Floating origin: `--view-origin-check` flies to 1.5 Gm and on (three more phases) and checks the exact delta, the snapped origin and the camera; hidden nodes (deposits of other systems) no longer count as "far".
+- Scanner and nav range: an empty scan in the system regime states its range and the nav range; the nav list keeps planets and the anchor beyond the range (they are charted).
+- Far ghost: the aim cell of a station foundation and the `FoundStation` command are 64-bit, taken from the view origin.
+- Sky and audio: the sun and the key light turn to the real direction of the star past the working area of the anchor; the dust streaks warp-stretch at cruise speed (the sim's velocity is used, the old teleport guard ignored speeds over 120 cells/s); the engine loop rises in pitch and level with the drive.
+- Checks: `Gallery.tscn --focus=planets` (looks and phases) and `--system-shot=path` (beside a planet, in the void, at the heliopause, the system map).
 
 ## Consequences
 

@@ -62,6 +62,19 @@ public static class AudioMix
         return i < 0.02f ? Silent : -34f + 24f * MathF.Pow(i, 0.7f);
     }
 
+    /// <summary>
+    /// The engine pitch with the system drive (ADR 0056): the normal range ends at full speed, and the cruise through the decades above it (<paramref name="drive01"/>, see
+    /// <see cref="SystemSpace.DriveLevel"/>) keeps raising it up to an octave and a half more, so the spool-up to 10 Mm/s is heard.
+    /// </summary>
+    public static float EnginePitch(float speed01, float drive01) => EnginePitch(speed01) + 1.1f * Math.Clamp(drive01, 0f, 1f);
+
+    /// <summary>The engine volume with the system drive: up to 6 dB louder at the top of the drive.</summary>
+    public static float EngineDb(float thrust01, float speed01, float drive01)
+    {
+        float db = EngineDb(thrust01, speed01);
+        return db <= Silent ? db : db + 6f * Math.Clamp(drive01, 0f, 1f);
+    }
+
     /// <summary>Reactor hum pitch: lower when the power is strained.</summary>
     public static float ReactorPitch(float satisfaction01) => 0.7f + 0.35f * Math.Clamp(satisfaction01, 0f, 1f);
 

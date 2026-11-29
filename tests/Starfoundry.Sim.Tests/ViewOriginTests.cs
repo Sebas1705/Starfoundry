@@ -22,6 +22,8 @@ public class ViewOriginTests
     [InlineData(100_000L)]        // 100 km
     [InlineData(10_000_000L)]     // 10,000 km
     [InlineData(1_000_000_000L)]  // 1e9 m
+    [InlineData(1_500_000_000L)]  // the heliopause of a system bubble (ADR 0056)
+    [InlineData(40_000_000_000L)] // the world limit
     public void ViewValuesNearTheShipAreExactWhateverTheDistance(long shipCells)
     {
         var o = new ViewOrigin();
@@ -107,6 +109,8 @@ public class ViewOriginTests
     [InlineData(100_000L, -777L)]
     [InlineData(10_000_000L, 240L * 9)]
     [InlineData(1_000_000_000L, 5L)]
+    [InlineData(1_500_000_000L, -4799L)]
+    [InlineData(40_000_000_000L, 5L)]
     public void ToUnitsRoundTrips(long originCells, long offsetUnits)
     {
         var o = new ViewOrigin();
@@ -114,5 +118,27 @@ public class ViewOriginTests
         long units = o.Cells.X * Cu + offsetUnits;
         Assert.Equal(units, o.ToUnitsX(o.ToViewX(units)));
         Assert.Equal(o.Cells.Y * Cu - offsetUnits, o.ToUnitsY(o.ToViewY(o.Cells.Y * Cu - offsetUnits)));
+    }
+
+    [Fact]
+    public void ARebaseAtTheHeliopauseKeepsTheViewExact()
+    {
+        var o = new ViewOrigin();
+        long x = 1_500_000_000L + 12_345L, y = 31L, z = -1_000_000_000L - 777L;
+        Assert.True(o.NeedsRebase(x * Cu, y * Cu, z * Cu));
+        var d = o.RebaseTo(x, y, z);
+        Assert.Equal((ViewOrigin.Snap(x), ViewOrigin.Snap(y), ViewOrigin.Snap(z)), d); // the origin moved from zero by its whole new value
+        Assert.False(o.NeedsRebase(x * Cu, y * Cu, z * Cu));
+        long rock = x * Cu + 25 * Cu + 60, other = z * Cu - 9 * Cu;
+        Assert.Equal((rock - o.Cells.X * Cu) / (double)Cu, o.ToViewX(rock), 4);
+        Assert.Equal((other - o.Cells.Z * Cu) / (double)Cu, o.ToViewZ(other), 4);
+        Assert.True(MathF.Abs(o.ToViewX(rock)) < 20_001f);
+        // fly on 30,000 cells: the next rebase moves the origin by exactly that, rounded to the snap
+        long x2 = x + 30_000;
+        Assert.True(o.NeedsRebase(x2 * Cu, y * Cu, z * Cu));
+        var before = o.Cells;
+        var d2 = o.RebaseTo(x2, y, z);
+        Assert.Equal(o.Cells.X - before.X, d2.X);
+        Assert.Equal(ViewOrigin.Snap(x2) - ViewOrigin.Snap(x), d2.X);
     }
 }

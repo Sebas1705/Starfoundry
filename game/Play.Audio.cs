@@ -105,7 +105,9 @@ public partial class Play
         float speed01 = _engineLevel * Math.Clamp(eng / 2f, 0f, 1f);
         // With inertia the pitch follows the real speed and rises while the engines push hard (the speed is smoothed in Play.FlightFeel.cs).
         if (Net.HasFlightInertia) speed01 = Math.Clamp(_speedCps / (3f * BaseCps) + 0.12f * _accelNorm, 0f, 1f) * Math.Max(_engineLevel, Math.Clamp(_speedCps / BaseCps, 0f, 1f) * 0.6f);
-        _audio.SetLoop(Sfx.EngineLoop, AudioMix.EngineDb(_engineLevel, speed01), AudioMix.EnginePitch(speed01));
+        float drive = Net.HasFlightInertia ? SystemSpace.DriveLevel(Physical.MetresPerSecond(_speedCps)) : 0f; // the cruise drives: the pitch keeps rising through the decades above boost speed
+        if (drive > 0f) speed01 = 1f;
+        _audio.SetLoop(Sfx.EngineLoop, AudioMix.EngineDb(_engineLevel, speed01, drive), AudioMix.EnginePitch(speed01, drive));
         _audio.SetLoop(Sfx.RoomTone, 0f);
 
         // Reactor: follows the power satisfaction and stutters when it is low.
