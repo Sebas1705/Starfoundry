@@ -227,6 +227,7 @@ public static partial class Loc
 
         // ---- status panel ----
         ["hud.hold"] = ("Bodega {0}/{1}  -  carga {2} (capacidad aprox. {3})", "Hold {0}/{1}  -  cargo {2} (capacity about {3})"),
+        ["hud.holdMass"] = ("Bodega: carga {0} de {1} (límite por masa; cada objeto pesa lo suyo)", "Hold: cargo {0} of {1} (limited by mass; every item weighs what it weighs)"),
         ["hud.noDeposit"] = ("Sin yacimiento elegido: apunta a una roca y haz clic.", "No deposit selected: aim at a rock and click."),
         ["hud.depositSelected"] = ("Yacimiento elegido: {0}, {3} (quedan {1}), a {2}", "Selected deposit: {0}, {3} ({1} left), {2} away"),
         ["hud.mining"] = ("Minando {0}, {2} (quedan {1})", "Mining {0}, {2} ({1} left)"),

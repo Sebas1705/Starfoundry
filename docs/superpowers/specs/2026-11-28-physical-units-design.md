@@ -1,6 +1,6 @@
 # Physical units: real measures for the whole game (design)
 
-Status: **decided for the display layer (step 1, built next); step 2 (real physics) is a proposal that waits for the owner's approval** (2026-11-28). Everything marked *measured* was read from the code or the content today; *proposal* is our choice; *TBD* is unknown. Nothing here is copied from another game.
+Status: **decided for the display layer (step 1, built next); step 2 (real physics: hold by mass, thrust over mass, kinetic damage) is built, see section 12** (2026-11-28). Everything marked *measured* was read from the code or the content today; *proposal* is our choice; *TBD* is unknown. Nothing here is copied from another game.
 
 The owner asked that the game use **real simulated measures**: distances in metres, quantities in kilograms or tonnes, power in kilowatts, and so on, instead of "cells", "units per tick" and bare numbers. This document fixes one coherent unit system, shows the mechanical conversion of every existing quantity, separates what is a **display change** (no simulation change, no log version) from what is a **physics change** (flag, log version, balance), and recommends an order: display first, physics later in measured steps.
 
@@ -116,7 +116,7 @@ Time (`s`, `m:ss`), research costs and times, wave timers, hit points, damage, s
 ### 4.1 Pure display (step 1: no `WorldRules` flag, no log version, no content hash change)
 Everything in sections 3.1 to 3.4 above. The conversion happens in one engine-free module (`Starfoundry.Ui.Metric` and `Physical`) and a client-side content file (`content/physical_units.json`, read like `ship_handling.json`, never hashed, never read by the simulation). Because nothing in `core.json` or the simulation changes, **logs and saves replay byte for byte, the bot bands are untouched, and no golden checksum moves**. Effort **M** (about 25 call sites and about 80 Loc strings).
 
-### 4.2 Real physics (step 2, one decision and one measured step each; **not built, awaiting approval**)
+### 4.2 Real physics (step 2, one decision and one measured step each; **P1, P2 and P5 built on 2026-11-29, see section 12; the rest not built**)
 
 | Id | Change | Needs | Effort | Legacy replay | Balance impact and bands |
 | --- | --- | --- | --- | --- | --- |
@@ -228,3 +228,13 @@ The *loaded* ship mass in step 1 is **structure + cargo** (items x lot kg): the 
 - **Decided while building**: the acceleration row shows m/s2 only (the g figure is in the speed gauge tooltip); the hold of a design is shown as items and nominal mass ("400 (about 10 t)"); the stats panel gained a *Length* row; a deposit shows the items left and their mass ("1950 (58 t)"); the nav screen draws the number and the unit apart ("1.2" and "km").
 - **Not done**: an imperial toggle (decision 9.5), the enemy speeds (unit unverified), kN of thrust (step 2), a volume readout of the hold (items have a volume in the table and the tooltip, the hold total does not use it), ore of a rock in tonnes on the rock tooltip.
 - **Verified**: `dotnet test` (fast tier and full), `--blueprint-check` in es and en with eight `units:` checks, the text-fit audit in es and en at four sizes. **Not verified**: the look of the new units in a hand-played session (no screenshots were taken), the audio, other monitors.
+
+## 12. Step 2 as built (2026-11-29)
+- **Decisions of the owner**: item lots about 25 kg (hydrogen 2.5 kg, ammo 5 kg), power unit 100 kW, walking speed 4 m/s, and step 2 with P1 (hold by mass), P2 (acceleration from thrust over mass) and P5 (kinetic collision damage). P3, P4, P6, P7, P9 and P10 stay unbuilt. [ADR 0062](../../adr/0062-real-physics-mass-limited-hold-thrust-over-mass-kinetic-damage.md), log version **36** (35 is the hull-shape work, ADR 0061).
+- **Flags**: `LegacyMassHold`, `LegacyMassFlight`, `LegacyKineticDamage` (bits 3, 4 and 5 of the fourth flags byte, which already holds the storage and riding-stack flags). Logs older than version 36 read with all three on. One flag per rule so each can be measured alone.
+- **Content**: a `physics` block in `core.json` (reference lot, reference ship mass, thrust of one engine, the mass of every item and module kind), hashed only when present; `PhysicsTests` pins it to `physical_units.json`. The thrust is the reference ship (172.5 t) times the old 5 m/s2, so that ship keeps 1,333 thousandths of a unit per tick2.
+- **Hold**: capacity is the old item capacity times 25 kg; the load is the sum of item masses (and the outputs of a craft in progress). `HoldTotal` and `HoldCapacity` still count items; `HoldMassGrams`, `HoldCapacityGrams` and `HoldFillPercent` are the mass view. Classic (no structures) worlds keep the count rule.
+- **Flight**: `a = F / m`, loaded mass = modules + the pilot's hold. Braking keeps its old ratio to the acceleration. **Collisions**: the closing speed squared is scaled by `m / 172.5 t` before the safe-speed test and the damage curve.
+- **Interface**: hold gauges (HUD strip, inventory panel, cockpit flight and systems screens) read kilograms for a mass-limited hold; the flight screen shows the loaded mass and thrust-to-weight and, from 130 percent of the reference impact, a heavy-impact warning. es and en.
+- **Balance** (`--structures --delay=6`, seeds 20261121, 20261120, 777; mm:ss): Relaxed 46:17 / 46:44 / 45:47 (before 46:19 / 46:43 / 45:48), Normal 48:14 / 49:18 / 48:47 (before 48:15 / 49:17 / 48:45), Hard 51:46 / 55:38 / 51:54 (before 51:41 / 55:35 / 51:50): all inside the bands, shifts of 5 s or less. The bot never loses a module and never flies loaded enough to matter, so the bands do not test the damage rule or heavy-hold flight; the three flags on reproduce the old times exactly.
+- **Not verified**: the look of the new hold text and the thrust-to-weight line on the cockpit screens (the game builds, but no screenshot was taken), flying a loaded ship by hand, and the tooltip wording in a played session.

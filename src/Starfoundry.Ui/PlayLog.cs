@@ -79,7 +79,7 @@ public sealed class PlayLog
         if (visited > _visited) { Add("Jump", $"visited {visited} of {net.SystemCount} systems"); _visited = visited; }
         else if (visited > 0) _visited = visited;
 
-        if (net.GetPlayerInfo(player).HoldTotal >= PlayerRules.HoldCapacity) _holdFullTicks += (int)Math.Max(0, net.Tick - _lastTick);
+        if (net.HoldFillPercent(player) >= 100) _holdFullTicks += (int)Math.Max(0, net.Tick - _lastTick);
         _lastTick = net.Tick;
 
         _entries.AddRange(fresh);

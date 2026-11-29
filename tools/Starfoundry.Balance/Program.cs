@@ -77,6 +77,10 @@ if (args.Contains("--structures"))
     if (args.Contains("--legacy-rock-scale")) rules = rules.WithLegacyRockScale(true);
     // --legacy-bubbles keeps the rock scale but plays the systems as flat working areas 100 km apart, as before ADR 0056: the baseline for the system bubbles.
     if (args.Contains("--legacy-bubbles")) rules = rules.WithLegacySystemBubbles(true);
+    // --legacy-mass-hold, --legacy-mass-flight and --legacy-kinetic play without one of the real-physics rules of ADR 0062 (a count-limited hold, the old acceleration, speed-only damage): the baselines for each.
+    if (args.Contains("--legacy-mass-hold")) rules = rules.WithLegacyMassHold(true);
+    if (args.Contains("--legacy-mass-flight")) rules = rules.WithLegacyMassFlight(true);
+    if (args.Contains("--legacy-kinetic")) rules = rules.WithLegacyKineticDamage(true);
     // --telemetry prints a per-minute table and the time budget (simulated playtest study); --no-turrets and --afk=SECONDS[/EVERY] play a careless player.
     var telemetry = args.Contains("--telemetry") ? new BotTelemetry() : null;
     int afk = 0, afkEvery = 600;

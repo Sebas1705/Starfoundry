@@ -138,9 +138,10 @@ public partial class Play
         bool reactor = HasReactor(ship);
         long fuelLeft = PowerFormat.TimeLeftTicks(st, BurnInterval);
         int maxHull = Net.ThreatActive ? Net.ShipMaxHull : 0;
-        int holdUsed = Net.HoldTotal(Player), holdCap = Net.HoldCapacity(Player);
+        var holdReading = HoldReading.Of(Net, Player);
+        int holdUsed = holdReading.Used, holdCap = holdReading.Capacity;
         snap.Flight = new FlightDisplayData(_speedCps, top, thrust, boosting, canBoost, _targetShown, Net.ThreatActive ? p.Hull : 0, maxHull,
-            st.Production, st.Demand, st.SatisfactionPermille, st.HydrogenInHold, fuelLeft, holdUsed, holdCap, HoldMassKg());
+            st.Production, st.Demand, st.SatisfactionPermille, st.HydrogenInHold, fuelLeft, holdUsed, holdCap, HoldMassKg(), holdReading.Mass, Net.ShipMassGrams(Player) / 1000.0, Net.ShipMassGrams(Player) > 0 ? Net.ShipThrustNewtons(Player) / 1000.0 : 0.0, Net.ImpactFactorPercent(Player));
         snap.HasReactor = reactor;
         snap.TurnRates = _turn.OmegaDegrees;
         snap.TurnRateMax = _turnStats.RateDegPerSecond;

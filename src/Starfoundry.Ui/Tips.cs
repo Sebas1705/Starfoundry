@@ -56,7 +56,7 @@ public sealed class Tips
         if (!_shown.Contains("drones") && net.StructureRules && _content.Research.FirstOrDefault(r => r.Id == "core:drone_automation") is { } dr && net.IsResearched(dr.Index)
             && !net.Structures().Any(st => st.Owner == player && st.Modules.Values.Contains(ModuleKind.DroneBay))) return Show("drones", "learn.drones", now);
         if (!_shown.Contains("deliver") && net.ModuleCount(player) > 0 && !HasMachine(net, "core:ore_unloader")
-            && net.HoldCount(player, _content.ItemIndex("core:iron_ore")) >= PlayerRules.HoldCapacity) return Show("deliver", "learn.deliver", now);
+            && net.HoldCount(player, _content.ItemIndex("core:iron_ore")) > 0 && net.HoldFillPercent(player) >= 95) return Show("deliver", "learn.deliver", now);
         // Structure worlds: ports are free and the starter ship already has an iron ore port, so the tip is about any other ore piling up in the hold.
         if (!_shown.Contains("portOre") && net.StructureRules && OreWithoutPort(net, player) is var ore and >= 0)
             return Show("portOre", "learn.portOre", now, Loc.Name("item", _content.Items[ore].Id), HoldCountOf(net, player, ore));

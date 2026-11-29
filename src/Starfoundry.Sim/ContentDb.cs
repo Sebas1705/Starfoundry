@@ -311,6 +311,9 @@ public sealed class ContentDb
 
     public WorldGenRules? World { get; }
 
+    /// <summary>The real-physics block (ADR 0062): masses and thrust, or null for content without it (the old rules then apply).</summary>
+    public PhysicsContent? Physics { get; }
+
     /// <summary>Items a jump costs, paid from the hold in campaign mode.</summary>
     public ItemStack[] JumpCost { get; }
 
@@ -342,10 +345,11 @@ public sealed class ContentDb
     private ContentDb(List<ItemDef> items, List<MachineDef> machines, List<RecipeDef> recipes, BeltDef?[] belts, List<ResearchDef> research,
         GalaxyRules? galaxy, List<ArchetypeDef> archetypes, ItemStack[] jumpCost,
         ThreatRules? threat, List<EnemyDef> enemies, List<WaveSpec> waves, ModuleRules? modules, StructureContent? structures,
-        StructureTemplate? starterShip, SortedDictionary<string, StructureTemplate> templates, WorldGenRules? world = null, bool floorBuilding = true)
+        StructureTemplate? starterShip, SortedDictionary<string, StructureTemplate> templates, WorldGenRules? world = null, bool floorBuilding = true, PhysicsContent? physics = null)
     {
         FloorBuilding = floorBuilding;
         World = world;
+        Physics = physics;
         Modules = modules;
         Structures = structures;
         StarterShip = starterShip;
@@ -411,7 +415,7 @@ public sealed class ContentDb
         {
             var root = doc.RootElement;
             RequireObject(root, "content", "schema", "items", "machines", "recipes", "belts", "research", "galaxy", "archetypes", "jump_cost",
-                "threat", "enemies", "waves", "modules", "structures", "structure_templates", "world", "floor_building");
+                "threat", "enemies", "waves", "modules", "structures", "structure_templates", "world", "floor_building", "physics");
             if (!root.TryGetProperty("schema", out var schema) || schema.ValueKind != JsonValueKind.Number || schema.GetInt32() != 1)
                 throw new InvalidDataException("Unsupported or missing content schema (expected 1).");
 
@@ -879,7 +883,8 @@ public sealed class ContentDb
 
             WorldGenRules? world = null;
             if (root.TryGetProperty("world", out var wj)) world = WorldGenRules.Load(wj, itemIds, galaxy, archetypes);
-            return new ContentDb(items, machines, recipes, belts, research, galaxy, archetypes, jumpCost, threat, enemies, waves, modules, structures, starterShip, templates, world, floorBuilding);
+            PhysicsContent? physics = root.TryGetProperty("physics", out var phj) ? PhysicsContent.Load(phj, itemIds) : null;
+            return new ContentDb(items, machines, recipes, belts, research, galaxy, archetypes, jumpCost, threat, enemies, waves, modules, structures, starterShip, templates, world, floorBuilding, physics);
         }
     }
 
@@ -1427,6 +1432,7 @@ public sealed class ContentDb
         Mix(Waves.Count);
         foreach (var w in Waves) { Mix(w.Enemy); Mix(w.Base); Mix(w.PerWave); Mix(w.FromWave); }
         World?.MixInto(Mix, MixStr);
+        Physics?.MixInto(Mix); // content without the block hashes as before
         return h;
     }
 }

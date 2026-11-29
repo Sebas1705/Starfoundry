@@ -374,7 +374,7 @@ public class ClusterFieldTests
     [Fact]
     public void Logs_of_versions_21_to_25_read_with_the_flag_on_and_replay_byte_for_byte_with_the_uniform_field()
     {
-        var recorded = World(new WorldRules().WithLegacyRockClusters(true).WithLegacyDock(true).WithLegacyBlueprint(true).WithLegacyInterior(true));
+        var recorded = World(new WorldRules().WithLegacyRockClusters(true).WithLegacyDock(true).WithLegacyBlueprint(true).WithLegacyInterior(true).WithLegacyMassHold(true).WithLegacyMassFlight(true).WithLegacyKineticDamage(true));
         recorded.Submit(0, new SetBoost(true));
         recorded.Submit(0, new SetMovement(1, 0, 1));
         for (int i = 0; i < 8; i++) recorded.Step(300);
@@ -383,7 +383,7 @@ public class ClusterFieldTests
         using var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, recorded.Log, C.Hash, GameMode.Sandbox, Seed, threats: false, structures: true, rules: recorded.Network.Rules);
         var bytes = ms.ToArray();
-        Assert.Equal(35, bytes[4]);
+        Assert.Equal(36, bytes[4]);
         for (byte version = 21; version <= 25; version++)
         {
             var old = (byte[])bytes.Clone();

@@ -75,9 +75,11 @@ public partial class HoldStrip : HBoxContainer
         SetProcess(false);
     }
 
+    private bool _mass;
+
     private void ShowTotal()
     {
-        string text = _usedTween.Value + "/" + _capacity;
+        string text = _usedTween.Value + "/" + _capacity + (_mass ? " kg" : "");
         if (_total.Text != text) _total.Text = text;
     }
 
@@ -91,8 +93,9 @@ public partial class HoldStrip : HBoxContainer
     /// Shows the hold. <paramref name="note"/> is a short line after the total (the forecast and the income, empty when there is none); the numbers count up or
     /// down instead of jumping, and nothing is touched when nothing changed.
     /// </summary>
-    public void Set(int used, int capacity, bool full, bool nearlyFull, IReadOnlyList<(string Icon, int Count)> items, string note = "", string noteTip = "", double contentKg = 0.0)
+    public void Set(int used, int capacity, bool full, bool nearlyFull, IReadOnlyList<(string Icon, int Count)> items, string note = "", string noteTip = "", double contentKg = 0.0, bool mass = false)
     {
+        _mass = mass;
         var colour = full ? UiTheme.Bad : nearlyFull ? UiTheme.Warn : UiTheme.Good;
         _bar.Set(capacity <= 0 ? 0f : used / (float)capacity, colour);
         _capacity = capacity;
@@ -100,7 +103,7 @@ public partial class HoldStrip : HBoxContainer
         SetProcess(!UiFx.Instant && _usedTween.Value != used);
         ShowTotal();
         if (_full != full || !_colourInit) { _colourInit = true; _full = full; _total.AddThemeColorOverride("font_color", full ? UiTheme.Bad : UiTheme.Text); }
-        string tip = Loc.T("hud.hold", used, capacity, Metric.Mass(contentKg, Loc.Culture), Metric.Mass(Physical.NominalKg(capacity), Loc.Culture));
+        string tip = mass ? Loc.T("hud.holdMass", Metric.Mass(used, Loc.Culture), Metric.Mass(capacity, Loc.Culture)) : Loc.T("hud.hold", used, capacity, Metric.Mass(contentKg, Loc.Culture), Metric.Mass(Physical.NominalKg(capacity), Loc.Culture));
         if (TooltipText != tip) TooltipText = tip;
         _icon.Set("status:cargo", colour);
 

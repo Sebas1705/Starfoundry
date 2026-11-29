@@ -269,8 +269,7 @@ public partial class BenchPanel : PanelContainer
         int current = info.ShipCrafting ? info.ShipRecipe : queued > 0 ? info.BenchQueue[0] : -1;
         var cur = current >= 0 ? _content.Recipes[current] : null;
         bool hasInputs = cur is null || cur.Inputs.All(i => net.HoldCount(player, i.Item) >= i.Count);
-        int delta = cur is null ? 0 : cur.Outputs.Sum(o => o.Count) - cur.Inputs.Sum(i => i.Count);
-        bool room2 = cur is null || net.HoldTotal(player) + delta <= net.HoldCapacity(player);
+        bool room2 = cur is null || net.HoldFitsCraft(player, current);
         var state = BenchView.State(info.ShipCrafting, queued, hasInputs, room2);
         float progress = cur is null ? 0f : BenchView.Progress(info.ShipCrafting, info.ShipRemaining, BenchView.CraftTicks(cur, sf));
         SetText(_progressLabel, cur is null ? Loc.T("bench.panel.idle") : Loc.T("bench.panel.inProgress", Loc.T("bench." + cur.Id)));

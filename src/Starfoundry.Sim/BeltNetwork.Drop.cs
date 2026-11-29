@@ -91,7 +91,7 @@ public sealed partial class BeltNetwork
         if (toBag > 0) { Put(p, ContainerRef.Person, InventoryRules.AnySlot, k.Item, toBag); left -= toBag; taken += toBag; }
         if (left > 0)
         {
-            int toHold = Math.Min(left, Math.Max(0, HoldCapacityOf(p) - p.HoldTotal - p.ShipReserved));
+            int toHold = Math.Min(left, HoldRoomFor(p, k.Item));
             if (toHold > 0) { AddToHold(p, k.Item, toHold); left -= toHold; taken += toHold; }
         }
         if (taken == 0) return Reject.NoRoom;

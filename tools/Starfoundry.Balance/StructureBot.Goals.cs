@@ -178,8 +178,7 @@ public sealed partial class StructureBot
     /// raw iron ore, then hydrogen far above the reactors' need, then ingots far above any build cost (<see cref="DumpItems"/>).</summary>
     private void MakeRoom(int wanted)
     {
-        int limit = Net.HoldCapacity(0) * PlayerRules.MiningHoldLimitPercent / 100;
-        if (Net.HoldTotal(0) < limit) return;
+        if (!Net.HoldAtMiningLimit(0)) return;
         int ore = Item("core:iron_ore");
         if (wanted != ore && Net.HoldCount(0, ore) > 0)
         {
@@ -259,8 +258,7 @@ public sealed partial class StructureBot
     private void HoldHygiene()
     {
         if (_mineTarget < 0) return;
-        int limit = Net.HoldCapacity(0) * PlayerRules.MiningHoldLimitPercent / 100;
-        if (Net.HoldTotal(0) < limit - 1 || Net.DepositRemaining(_mineTarget) <= 0 || !Net.InMineRange(0, _mineTarget)) return;
+        if (Net.HoldFillPercent(0) < PlayerRules.MiningHoldLimitPercent - 1 || Net.DepositRemaining(_mineTarget) <= 0 || !Net.InMineRange(0, _mineTarget)) return;
         foreach (var (item, keep) in new[] { ("core:iron_ingot", 36), ("core:iron_plate", 30), ("core:hydrogen", 30), ("core:ammo", 0) })
         {
             int have = Have(item);
