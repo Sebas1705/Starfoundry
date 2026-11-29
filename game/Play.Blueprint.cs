@@ -585,6 +585,25 @@ public partial class Play
             ed.RunAction("bpUndo", 0);
             Check("station: undo puts the docked collar back", !s.Validation.Entries.Any(x => x.Code == "port"));
         }
+        if (s.Draft.UsesShapes)
+        {
+            // ADR 0061: the shape tool cycles a family over a hull module; the draft sends it, and undo takes it back
+            var hull = s.Draft.Modules.Where(kv => kv.Value == ModuleKind.Hull && s.Draft.CanShape(kv.Key)).Select(kv => ((int, int, int)?)kv.Key).FirstOrDefault();
+            Check("shape: the tool button exists", ed.FindChild("ToolShape", true, false) is Button);
+            Check("shape: the family row exists", ed.FindChild("ShapeFamily_bevel", true, false) is Button);
+            if (hull is { } hk)
+            {
+                int before = s.Draft.ShapeOf(hk);
+                ed.SetTool(BlueprintTool.Shape);
+                s.PickShapeFamily(HullShapes.Bevel);
+                ed.ClickCell(hk);
+                int shaped = s.Draft.ShapeOf(hk);
+                Check("shape: a click gives the first turn of the family", before == 0 && HullShapes.IsValid(shaped) && HullShapes.FamilyOf(shaped) == HullShapes.Bevel, $"shape={shaped}");
+                Check("shape: the draft sends the shape", s.Draft.ToCommand() is ApplyBlueprint ab2 && ab2.Modules.Any(m => (m.Mx, m.My, m.Mz) == hk && m.Shape == shaped));
+                ed.RunAction("bpUndo", 0);
+                Check("shape: undo takes the shape off", s.Draft.ShapeOf(hk) == before);
+            }
+        }
         ed.SetTool(BlueprintTool.Select);
         _bpTick = Net.Tick;
         ed.Apply();

@@ -82,10 +82,10 @@ void fragment() {
     private int ShipVariant => _s.StructureId >= 0 ? _s.StructureId : Math.Max(0, _world().Network.ShipStructure(_player));
 
     /// <summary>One module drawn as it would stand: a holder at the cell's centre (so a quarter turn pivots about it) around the real module model.</summary>
-    private Node3D Part(ModuleKind kind, (int Mx, int My, int Mz) cell, Func<int, int, int, ModuleKind?> kindAt, int rotation, Material? overlay, float scale = 1f, IEnumerable<DesignSpan>? spans = null)
+    private Node3D Part(ModuleKind kind, (int Mx, int My, int Mz) cell, Func<int, int, int, ModuleKind?> kindAt, int rotation, Material? overlay, float scale = 1f, IEnumerable<DesignSpan>? spans = null, int shape = 0)
     {
         var holder = new Node3D { Name = $"{kind}_{cell.Mx}_{cell.My}_{cell.Mz}", Position = V(BlueprintCamera.CellCentre(cell)), RotationDegrees = new Vector3(0f, rotation * 90f, 0f), Scale = Vector3.One * scale };
-        var model = ModuleModels.Build(kind, true, ShipVariant, ModuleModels.NeighbourMask(kindAt, cell.Mx, cell.My, cell.Mz), SeamsOf(cell, spans));
+        var model = ModuleModels.Build(kind, true, ShipVariant, ModuleModels.NeighbourMask(kindAt, cell.Mx, cell.My, cell.Mz), SeamsOf(cell, spans), HullShapes.Turn(shape, rotation)); // the holder turns the model, so the shape is turned back: it shows as it is stored
         model.Position = -new Vector3(StationGrid.ModuleX, StationGrid.ModuleY, StationGrid.ModuleZ) / 2f;
         if (overlay is not null) Overlay(model, overlay);
         holder.AddChild(model);
@@ -128,7 +128,10 @@ void fragment() {
         {
             int rot = d.Modules.TryGetValue(cell, out var dk) && dk == kind ? d.RotationOf(cell) : 0;
             Material? tint = removed.Contains(cell) ? _removedMat : movedFrom.Contains(cell) ? _movedFromMat : null;
-            var p = Part(kind, cell, OrigAt, rot, tint, 1f, d.OriginalSpans);
+            // a module that stays but takes another shape is drawn with the new one, tinted like an addition, so the cut shows before it is applied
+            bool reshaped = d.Modules.ContainsKey(cell) && dk == kind && d.ShapeOf(cell) != d.OriginalShapeOf(cell);
+            if (reshaped && tint is null) tint = _addedMat;
+            var p = Part(kind, cell, OrigAt, rot, tint, 1f, d.OriginalSpans, reshaped ? d.ShapeOf(cell) : d.OriginalShapeOf(cell));
             p.Name = "Real_" + p.Name;
             _real.AddChild(p);
         }
@@ -166,13 +169,13 @@ void fragment() {
         foreach (var (cell, kind) in diff.Added)
         {
             bool over = removed.Contains(cell);
-            var p = Part(kind, cell, DraftAt, d.RotationOf(cell), _addedMat, over ? 0.9f : 1f, d.Spans);
+            var p = Part(kind, cell, DraftAt, d.RotationOf(cell), _addedMat, over ? 0.9f : 1f, d.Spans, d.ShapeOf(cell));
             p.Name = "Added_" + p.Name;
             _ghosts.AddChild(p);
         }
         foreach (var m in diff.Moved)
         {
-            var p = Part(m.Kind, m.To, DraftAt, d.RotationOf(m.To), _movedMat, 1f, d.Spans);
+            var p = Part(m.Kind, m.To, DraftAt, d.RotationOf(m.To), _movedMat, 1f, d.Spans, d.ShapeOf(m.To));
             p.Name = "Moved_" + p.Name;
             _ghosts.AddChild(p);
         }

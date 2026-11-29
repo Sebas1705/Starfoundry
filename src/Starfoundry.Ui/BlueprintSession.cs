@@ -2,7 +2,7 @@ using Starfoundry.Sim;
 
 namespace Starfoundry.Ui;
 
-public enum BlueprintTool { Select, Place, Move, Rotate, Delete, Collar }
+public enum BlueprintTool { Select, Place, Move, Rotate, Delete, Collar, Shape }
 
 /// <summary>
 /// Everything the blueprint editor knows about one editing session, with no engine in it: the draft, the tool and the kind in hand, the selection, the
@@ -49,6 +49,17 @@ public sealed class BlueprintSession
     public StructureKind StructureKind => Draft.Kind;
     public BlueprintCamera Camera { get; } = new();
     public BlueprintTool Tool { get; private set; } = BlueprintTool.Select;
+
+    /// <summary>The family of hull shape (<see cref="HullShapes"/>) the Shape tool gives a module (ADR 0061); each click walks its four turns.</summary>
+    public int ShapeFamily { get; private set; } = HullShapes.Chamfer;
+
+    /// <summary>Picks the family the Shape tool gives (a family from <see cref="HullShapes.Chamfer"/> to <see cref="HullShapes.Ramp"/>) and switches to the tool.</summary>
+    public void PickShapeFamily(int family)
+    {
+        if (family is < HullShapes.Chamfer or >= HullShapes.FamilyCount) return;
+        ShapeFamily = family;
+        SetTool(BlueprintTool.Shape);
+    }
     public ModuleKind? Kind { get; private set; }
     public IReadOnlyCollection<(int Mx, int My, int Mz)> Selection => _selection;
 
@@ -226,6 +237,9 @@ public sealed class BlueprintSession
                 break;
             case BlueprintTool.Delete:
                 if (occupied) key = EditKey(Draft.Remove(cell));
+                break;
+            case BlueprintTool.Shape:
+                if (occupied) key = EditKey(Draft.CycleShape(cell, ShapeFamily)); // ADR 0061: each click gives the next turn of the family, then takes the shape off
                 break;
             case BlueprintTool.Collar:
                 if (occupied) key = EditKey(Draft.CycleCollar(cell)); // ADR 0047: each click turns the docking collar to the next face, then takes it off

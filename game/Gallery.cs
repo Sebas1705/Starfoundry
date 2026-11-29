@@ -12,7 +12,7 @@ namespace Starfoundry.Game;
 /// <summary>
 /// Review scene for the procedural models. Run with user args after "--":
 /// --shot=path.png (save a screenshot after --frames=N frames and quit), --export-models=dir (write .glb files and quit),
-/// --focus=ship-tower (three decks with stairwells) |/// --focus=station-skins (the four wall skins of a station) |machines|machines2|belts|units|all|framing|modules|ship-demo|station-demo|workbench (workbench = the ship workbench in a hull module, --bench=ingot|plate|ammo|off, --wall=right, --module=Hull|Cargo|Workshop|Cockpit; machines2 = the cracker, greenhouse, bench, physics lab, refinery and ports; belts = belt tiers and every item shape), --state=work|idle|off (machine lamps), --variant=N, --at=x,y,z (look-at point), --angle=deg, --pitch=deg, --dist=units, --fov=deg. Without --angle the camera orbits slowly.
+/// --focus=shapes (every hull shape, ADR 0061) |/// --focus=ship-tower (three decks with stairwells) |/// --focus=station-skins (the four wall skins of a station) |machines|machines2|belts|units|all|framing|modules|ship-demo|station-demo|workbench (workbench = the ship workbench in a hull module, --bench=ingot|plate|ammo|off, --wall=right, --module=Hull|Cargo|Workshop|Cockpit; machines2 = the cracker, greenhouse, bench, physics lab, refinery and ports; belts = belt tiers and every item shape), --state=work|idle|off (machine lamps), --variant=N, --at=x,y,z (look-at point), --angle=deg, --pitch=deg, --dist=units, --fov=deg. Without --angle the camera orbits slowly.
 /// </summary>
 public partial class Gallery : Node3D
 {
@@ -90,6 +90,7 @@ public partial class Gallery : Node3D
             case "ship-skins": _focusPoint = new Vector3(88f, 2f, 40f); defDist = 160f; break;
             case "ship-row": _focusPoint = new Vector3(4f, 2f, 40f); defDist = 90f; break;
             case "ship-big": _focusPoint = new Vector3(8f, 4f, 24f); defDist = 90f; break;
+            case "shapes": _focusPoint = new Vector3(64f, 1.5f, 48f); defDist = 200f; break;
             case "station-skins": _focusPoint = new Vector3(20f, 1.5f, 12f); defDist = 60f; break;
             case "span-demo": _focusPoint = new Vector3(20f, 2f, 12f); defDist = 60f; break;
             case "station-demo": _focusPoint = new Vector3(12f, 3f, 8f); defDist = 40f; break;
@@ -107,7 +108,7 @@ public partial class Gallery : Node3D
         if (Arg("--at") is { } at && at.Split(',') is { Length: 3 } p) _focusPoint = new Vector3(float.Parse(p[0], CultureInfo.InvariantCulture), float.Parse(p[1], CultureInfo.InvariantCulture), float.Parse(p[2], CultureInfo.InvariantCulture));
 
         BuildScene();
-        if (focus is "modules" or "ship-demo" or "station-demo" or "ship-starter" or "ship-row" or "ship-big" or "ship-nose" or "ship-tower" or "ship-skins" or "span-demo" or "station-skins") BuildModuleGallery(focus, (int)F("--variant", 0));
+        if (focus is "modules" or "ship-demo" or "station-demo" or "ship-starter" or "ship-row" or "ship-big" or "ship-nose" or "ship-tower" or "ship-skins" or "span-demo" or "station-skins" or "shapes") BuildModuleGallery(focus, (int)F("--variant", 0));
         else if (focus == "deposits") BuildDepositGallery();
         else if (focus == "rocks") BuildRockSizeGallery();
         else if (focus == "materials") BuildMaterialGallery();
@@ -121,6 +122,7 @@ public partial class Gallery : Node3D
     }
 
     private readonly List<(ModuleKind Kind, bool Ship, Vector3 At, int Mask, Node3D Node)> _auditModules = new();
+    private readonly Dictionary<Node3D, int> _auditShapes = new(); // the hull shape of an audited module (ADR 0061), when it has one
 
     /// <summary>
     /// --focus=materials: every material of the library on a sphere (back row) and a box (front row), with the tint the game gives it,
@@ -364,9 +366,10 @@ public partial class Gallery : Node3D
     /// <summary>--focus=modules: every module kind as a ship (front row) and as a station (back row); ship-demo and station-demo: small assembled structures.</summary>
     private void BuildModuleGallery(string focus, int variant)
     {
-        void Put(ModuleKind kind, bool ship, Vector3 at, string? label = null, int neighbours = 0, int seams = 0)
+        void Put(ModuleKind kind, bool ship, Vector3 at, string? label = null, int neighbours = 0, int seams = 0, int shape = 0)
         {
-            var m = ModuleModels.Build(kind, ship, variant, neighbours, seams);
+            var m = ModuleModels.Build(kind, ship, variant, neighbours, seams, shape);
+            if (shape != 0) _auditShapes[m] = shape;
             m.Position = at;
             AddChild(m);
             _auditModules.Add((kind, ship, at, neighbours, m));
@@ -442,6 +445,19 @@ public partial class Gallery : Node3D
             }
             ModuleKind? KindAt(int x, int y, int z) => parts.TryGetValue((x, y, z), out var kind) ? kind : null;
             foreach (var ((x, y, z), k) in parts) Put(k, true, new Vector3(x * 8f, y * 4f, z * 8f), null, ModuleModels.NeighbourMask(KindAt, x, y, z));
+        }
+        else if (focus == "shapes")
+        {
+            // ADR 0061: the box and every hull shape, on a ship hull (front rows) and on a station hull (back rows), nine to a row
+            var codes = new System.Collections.Generic.List<int> { 0 };
+            for (int code = 1; code <= HullShapes.MaxCode; code++) if (HullShapes.IsValid(code)) codes.Add(code);
+            for (int i = 0; i < codes.Count; i++)
+            {
+                int family = HullShapes.FamilyOf(codes[i]);
+                string name = family == 0 ? "box" : new[] { "", "chamfer", "bevel", "round", "barrel", "pillar", "eave", "ramp" }[family] + " " + HullShapes.TurnOf(codes[i]);
+                Put(ModuleKind.Hull, true, new Vector3(i % 9 * 16f, 0f, i / 9 * 16f), name, 0, 0, codes[i]);
+                Put(ModuleKind.Hull, false, new Vector3(i % 9 * 16f, 0f, 64f + i / 9 * 16f), name, 0, 0, codes[i]);
+            }
         }
         else if (focus == "station-skins")
         {

@@ -33,12 +33,23 @@ Every module is an 8 x 4 x 8 cell box, to the eye and to the hit volume. The own
 - Costs: one plane test per shaped module in a hit query; a clipped mesh per distinct (kind, shape).
 - Not decided here: shapes that cost or weigh something, a research gate, ring and bend pipe sections, slopes steeper than 1.2 cells, and a shape on a core or a dock.
 
+## Client (step B, second part)
+
+- **The model is cut, not rebuilt.** `ModuleModels.Build` makes the plain box model and `ApplyShape` clips every mesh triangle against the planes of the shape (`HullShapeGeometry.Region`, shared with the tests). A triangle that no plane touches keeps its original vertices; a cut one is clipped as a convex polygon and its UVs are recomputed. A rounded edge is a six-segment arc whose chords lie inside the tangent hit plane of the simulation, so what is drawn is always inside what a rock can hit.
+- **Caps.** Each cut face is closed by an outer plate and an inner liner, found by clipping a large panel on each plane against the other planes and the module's own outline (a ship's octagon, a station's box inset by its wall face).
+- **Limit.** Small attachments (a lamp, a door frame) are clipped by triangle like the hull, not kept or dropped whole, so a cut through one leaves it partly drawn. A large module (a span) does not take a shape.
+- **The walking body** is held 0.2 cells inside the drawn cut (`HullShapeGeometry.BodyClear`, used by `HullProfile.Clear`), so the head and the feet never poke through a chamfer, an eave or a ramp.
+- **The editor** has a Shape tool (only in a world that uses shapes) with one button per family; each click on a module gives the next turn of the family and then takes the shape off. Ghosts and moves carry the shape (a turn of the holder is a turn of the shape).
+- **Checks.** `Gallery.tscn --focus=shapes --audit=all` shows every shape on a ship and on a station and audits holes, floating pieces, glass and the walk; `--blueprint-check` covers the tool, the family row, the cycle and the undo.
+
 ## Verification
 
 - `HullShapeTests`: the codes and planes, the hit volume exactness (the arc is inside the hit volume), open faces, blocked floor cells, a free shape that survives a plain resend and clones, the hash with and without a shape, every refusal, the interior check, the draft (set, cycle, undo, turn, mirror, paste), tags 77 and 78 round trip, a version 34 log refuses them, the flag bit, a log before 35 replays, and 300 random shaped blueprints that keep the invariants.
 - The tests that assert the log version were moved from 34 to 35; every other old test passes unchanged.
 - Balance bot results (`--structures --delay=6`, seeds 20261121 / 20261120 / 777), identical to before because the bots never use shapes: Relaxed 46:19 / 46:43 / 45:48, Normal 48:15 / 49:17 / 48:45, Hard 51:41 / 55:35 / 51:50 (all inside the bands).
-- The full simulation test suite passes (2285 tests).
+- The full simulation test suite passes (2294 tests: the 2285 of the simulation part plus the nine of `HullShapeGeometryTests`).
+- Client, headless on a copy of the game: `Gallery.tscn --focus=shapes --audit=all` (52 modules, every shape on a ship and a station) reports no glass problems, no walk problem beyond the details that the plain modules show too, and about 2.5 floating small pieces per module (a plain station shows 2.3, a ship row 0.5); 30 of 22828 inside-looking rays escape at shallow angles near cut edges of ten ship modules (a plain module shows none), none of them seen from outside. `--blueprint-check` passes 217 of 217 checks, five of them for the shape tool. Hidden-window captures of the shape gallery show the cuts, the rounds and the plated edges without flicker.
+- Not verified: nobody has used the shape tool by hand, the shape row layout at the four window sizes (it is hidden until the tool is picked), the walking body inside every shape by hand, or a station seen from the flight camera.
 
 ## Alternatives considered
 

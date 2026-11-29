@@ -33,6 +33,8 @@ public partial class BlueprintEditor : Control
     private HSlider _deck = null!;
     private Button _apply = null!, _revert = null!, _save = null!, _load = null!, _close = null!, _undo = null!, _redo = null!, _paste = null!, _upgrade = null!, _frameAll = null!;
     private readonly Dictionary<BlueprintTool, Button> _toolButtons = new();
+    private readonly Dictionary<int, Button> _shapeButtons = new();
+    private HFlowContainer? _shapeRow;
     private readonly Dictionary<PlanView, Button> _viewButtons = new();
     private readonly List<(ModuleKind Kind, Button Button)> _palette = new();
     private IconRect _statusIcon = null!;
@@ -202,6 +204,12 @@ public partial class BlueprintEditor : Control
             _toolButtons[BlueprintTool.Collar] = collar;
             tools.AddChild(collar);
         }
+        // ADR 0061 (built before the first Open, shown only when the world uses shapes): a family palette follows the tool; each click on a module walks the four turns of the family, then takes the shape off
+        {
+            var shape = IconButton("tool:shape", Loc.T("bp.tool.shape") + " - " + Loc.T("bp.tool.shape.hint"), () => SetTool(BlueprintTool.Shape), "ToolShape", toggle: true);
+            _toolButtons[BlueprintTool.Shape] = shape;
+            tools.AddChild(shape);
+        }
         tools.AddChild(IconButton("tool:mirror", Loc.T("bp.tool.mirror") + " (" + Cap("bpMirror") + ")", () => Mirror(), "ToolMirror"));
         tools.AddChild(IconButton("tool:copy", Loc.T("bp.tool.copy") + " (" + Cap("bpCopy") + ")", () => Copy(), "ToolCopy"));
         _paste = IconButton("tool:paste", Loc.T("bp.tool.paste") + " (" + Cap("bpPaste") + ")", () => Paste(), "ToolPaste");
@@ -212,6 +220,22 @@ public partial class BlueprintEditor : Control
         _redo = IconButton("tool:redo", Loc.T("bp.tool.redo") + " (" + Cap("bpRedo") + ")", () => Redo(), "ToolRedo");
         tools.AddChild(_undo); tools.AddChild(_redo);
         col.AddChild(tools);
+        {
+            _shapeRow = new HFlowContainer { Name = "ShapeFamilies", MouseFilter = MouseFilterEnum.Pass, Visible = false };
+            _shapeRow.AddThemeConstantOverride("h_separation", 4);
+            _shapeRow.AddThemeConstantOverride("v_separation", 4);
+            string[] names = { "chamfer", "bevel", "round", "barrel", "pillar", "eave", "ramp" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                int family = HullShapes.Chamfer + i;
+                var fb = new Button { Name = "ShapeFamily_" + names[i], Text = Loc.T("bp.shape." + names[i]), ToggleMode = true, FocusMode = FocusModeEnum.All, CustomMinimumSize = new Vector2(0, 30) };
+                UiTheme.StyleButton(fb);
+                fb.Pressed += () => { _s.PickShapeFamily(family); _discardArmed = false; };
+                _shapeButtons[family] = fb;
+                _shapeRow.AddChild(fb);
+            }
+            col.AddChild(_shapeRow);
+        }
 
         var palTitle = Label("PaletteTitle", 1, UiTheme.Body, UiTheme.Small, Muted); palTitle.SetFit(Loc.T("bp.palette"));
         col.AddChild(palTitle);

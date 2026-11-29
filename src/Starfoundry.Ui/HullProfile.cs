@@ -11,7 +11,7 @@ public enum Fixture { None, Cockpit, Vessel, VesselMk2, Cargo, Engine, Hangar, D
 /// carries a tapered nose or tail, and its neighbour mask (the <see cref="HullProfile"/> bits). <c>Seams</c> are the lateral neighbour bits (Left, Right, Front, Rear)
 /// whose neighbour is a cell of the same large module (ADR 0051): no wall and no door frame stands there. Built by <see cref="HullProfile.ShellOf"/>.
 /// </summary>
-public readonly record struct HullShell(bool Ship, float RoofY, bool Nose, bool Tail, bool OpenRear, bool Kerb, int Mask, Fixture Fixture = Fixture.None, bool Pod = false, int Seams = 0);
+public readonly record struct HullShell(bool Ship, float RoofY, bool Nose, bool Tail, bool OpenRear, bool Kerb, int Mask, Fixture Fixture = Fixture.None, bool Pod = false, int Seams = 0, int Shape = 0);
 
 /// <summary>
 /// The single source of truth for the cross-section of a module shell. The model builder (<c>game/ModuleModels.cs</c>) draws its ship
@@ -400,7 +400,7 @@ public static class HullProfile
     };
 
     /// <summary>The shell of a module of <paramref name="kind"/> with the given neighbour mask.</summary>
-    public static HullShell ShellOf(ModuleKind kind, bool ship, int mask, int seams = 0) => new(
+    public static HullShell ShellOf(ModuleKind kind, bool ship, int mask, int seams = 0, int shape = 0) => new(
         ship, RoofOf(kind, ship),
         Nose: ship && kind == ModuleKind.Cockpit && (mask & Front) == 0 && Tapers(mask),
         Tail: ship && kind == ModuleKind.Engine && (mask & Rear) == 0 && Tapers(mask),
@@ -409,7 +409,8 @@ public static class HullProfile
         Mask: mask,
         Fixture: FixtureOf(kind, ship),
         Pod: ship && IsPod(kind),
-        Seams: seams & mask & (Left | Right | Front | Rear));
+        Seams: seams & mask & (Left | Right | Front | Rear),
+        Shape: shape);
 
     // ---- the ship section ------------------------------------------------------------------------------------------------
 
@@ -605,6 +606,7 @@ public static class HullProfile
     /// </summary>
     public static bool Clear(in HullShell s, float x, float z, float feet, float head)
     {
+        if (s.Shape != 0 && !HullShapeGeometry.BodyClear(s.Shape, x, z, feet, head)) return false; // a hull shape's cut (ADR 0061)
         if (x < Depth(s, Left, DockedLeft, false) && Blocked(Zone(s, Left, DockedLeft, false), z)) return false;
         if (x > W - Depth(s, Right, DockedRight, true) && Blocked(Zone(s, Right, DockedRight, true), z)) return false;
         if (z < Depth(s, Front, DockedFront, false) && Blocked(Zone(s, Front, DockedFront, false), x)) return false;

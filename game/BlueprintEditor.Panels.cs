@@ -81,6 +81,7 @@ public partial class BlueprintEditor
 
         // tools, palette and view
         foreach (var (t, b) in _toolButtons) b.SetPressedNoSignal(s.Tool == t);
+        if (_shapeRow is not null) { _shapeRow.Visible = s.Draft.UsesShapes && s.Tool == BlueprintTool.Shape; if (_toolButtons.TryGetValue(BlueprintTool.Shape, out var shapeTool)) shapeTool.Visible = s.Draft.UsesShapes; foreach (var (f, b) in _shapeButtons) b.SetPressedNoSignal(s.ShapeFamily == f); }
         foreach (var (k, b) in _palette) b.SetPressedNoSignal(s.Tool == BlueprintTool.Place && s.Kind == k && s.LargeSize == 1);
         foreach (var (k, n, b) in _largePalette) b.SetPressedNoSignal(s.Tool == BlueprintTool.Place && s.Kind == k && s.LargeSize == n);
         SyncViewButtons();

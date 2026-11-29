@@ -104,6 +104,7 @@ void fragment() {
         public readonly Dictionary<(int Mx, int My, int Mz), (ModuleKind Kind, Node3D Node)> Modules = new();
         public readonly Dictionary<(int Mx, int My, int Mz), int> Masks = new();
         public readonly Dictionary<(int Mx, int My, int Mz), int> Seams = new();
+        public readonly Dictionary<(int Mx, int My, int Mz), int> Shapes = new();
         public readonly Dictionary<(int Mx, int My, int Mz, int Face), Node3D> Collars = new(); // ADR 0047: the docking collars, drawn on top of their host modules
         public readonly Dictionary<(int Mx, int My, int Mz, int Size), Node3D> Spans = new(); // ADR 0051: the frames of the large modules
     }
@@ -181,24 +182,27 @@ void fragment() {
                 | dock.GetValueOrDefault((x, y, z));
             foreach (var key in sr.Modules.Keys.ToList())
                 if (!st.Modules.TryGetValue(key, out var k) || k != sr.Modules[key].Kind
-                    || sr.Masks[key] != Mask(key.Mx, key.My, key.Mz) || sr.Seams[key] != SeamBits(net, st.Id, key))
+                    || sr.Masks[key] != Mask(key.Mx, key.My, key.Mz) || sr.Seams[key] != SeamBits(net, st.Id, key) || sr.Shapes.GetValueOrDefault(key) != ShapeAt(net, st.Id, key))
                 {
                     sr.Modules[key].Node.QueueFree();
                     sr.Modules.Remove(key);
                     sr.Masks.Remove(key);
                     sr.Seams.Remove(key);
+                    sr.Shapes.Remove(key);
                 }
             foreach (var (key, kind) in st.Modules)
             {
                 if (sr.Modules.ContainsKey(key)) continue;
                 int mask = Mask(key.Mx, key.My, key.Mz);
                 int seams = SeamBits(net, st.Id, key);
-                var node = ModuleModels.Build(kind, ship, st.Id, mask, seams);
+                int shape = ShapeAt(net, st.Id, key);
+                var node = ModuleModels.Build(kind, ship, st.Id, mask, seams, shape);
                 node.Position = new Vector3(key.Mx * StationGrid.ModuleX, key.My * StationGrid.ModuleY, key.Mz * StationGrid.ModuleZ);
                 sr.Root.AddChild(node);
                 sr.Modules[key] = (kind, node);
                 sr.Masks[key] = mask;
                 sr.Seams[key] = seams;
+                if (shape != 0) sr.Shapes[key] = shape;
             }
             // ADR 0051: a large module is framed round its whole square, so it reads as one hall
             var wantSpans = net.SpanRules ? net.Spans(st.Id).Where(sp => st.Modules.ContainsKey((sp.Mx, sp.My, sp.Mz))).Select(sp => (sp.Mx, sp.My, sp.Mz, sp.Size)).ToHashSet() : new HashSet<(int, int, int, int)>();
@@ -265,6 +269,9 @@ void fragment() {
     /// The sides of a module cell that are seams inside a large module (ADR 0051): the neighbour on that lateral side is a cell of the same span, so the model draws no wall or
     /// door frame there and the body walks straight through. Zero for every cell when the world has no spans.
     /// </summary>
+    /// <summary>The hull shape of a module (ADR 0061); zero for a box and in a world with no shapes.</summary>
+    internal static int ShapeAt(BeltNetwork net, int structure, (int Mx, int My, int Mz) k) => net.ShapeRules ? net.ShapeOf(structure, k) : 0;
+
     internal static int SeamBits(BeltNetwork net, int structure, (int Mx, int My, int Mz) k)
     {
         if (!net.SpanRules || !net.TryGetSpanAt(structure, k, out var sp)) return 0;
