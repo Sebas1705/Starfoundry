@@ -262,7 +262,7 @@ public partial class Play
         var dock = StationView.DockBits(Net, st);
         ModuleKind? KindAt(int x, int y, int z) => st.Modules.TryGetValue((x, y, z), out var kind) ? kind : null;
         int Mask((int Mx, int My, int Mz) k) => ModuleModels.NeighbourMask(KindAt, k.Mx, k.My, k.Mz) | dock.GetValueOrDefault(k);
-        return BodyMotion.Volumes(st.Modules, Mask, st.Kind == StructureKind.Ship, k => StationView.SeamBits(Net, structure, k));
+        return BodyMotion.Volumes(st.Modules, Mask, st.Kind == StructureKind.Ship, k => StationView.SeamBits(Net, structure, k), k => StationView.ShapeAt(Net, structure, k));
     }
 
     private static bool PointInBoxes(BodyBox[] boxes, Vector3 p)

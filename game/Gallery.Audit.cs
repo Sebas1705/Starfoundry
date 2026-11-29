@@ -56,7 +56,7 @@ public partial class Gallery
             int inside = 0, outside = 0, points = 0;
             foreach (var m in _auditModules)
             {
-                var shell = HullProfile.ShellOf(m.Kind, m.Ship, m.Mask);
+                var shell = HullProfile.ShellOf(m.Kind, m.Ship, m.Mask, 0, _auditShapes.GetValueOrDefault(m.Node));
                 int leakIn = 0, leakOut = 0;
                 var examples = new List<string>();
                 foreach (float y in new[] { 0.3f, 1.0f, 1.7f, 2.6f, 3.4f })
@@ -126,12 +126,13 @@ public partial class Gallery
         var parts = new Dictionary<(int Mx, int My, int Mz), ModuleKind>();
         var masks = new Dictionary<(int Mx, int My, int Mz), int>();
         var ships = new Dictionary<(int Mx, int My, int Mz), bool>();
+        var shapes = new Dictionary<(int Mx, int My, int Mz), int>();
         foreach (var m in _auditModules)
         {
             var key = ((int)MathF.Round(m.At.X / 8f), (int)MathF.Round(m.At.Y / 4f), (int)MathF.Round(m.At.Z / 8f));
-            parts[key] = m.Kind; masks[key] = m.Mask; ships[key] = m.Ship;
+            parts[key] = m.Kind; masks[key] = m.Mask; ships[key] = m.Ship; shapes[key] = _auditShapes.GetValueOrDefault(m.Node);
         }
-        var vols = parts.Select(kv => { var (mx, my, mz) = kv.Key; return new BodyBox(mx * 8f, my * 4f, mz * 8f, mx * 8f + 8f, my * 4f + 4f, mz * 8f + 8f, HullProfile.ShellOf(kv.Value, ships[kv.Key], masks[kv.Key])); }).ToArray();
+        var vols = parts.Select(kv => { var (mx, my, mz) = kv.Key; return new BodyBox(mx * 8f, my * 4f, mz * 8f, mx * 8f + 8f, my * 4f + 4f, mz * 8f + 8f, HullProfile.ShellOf(kv.Value, ships[kv.Key], masks[kv.Key], 0, shapes[kv.Key])); }).ToArray();
         var shafts = Stairwell.Links(vols);
         var body = new Dictionary<string, (int Count, string Example)>();
         var camera = new Dictionary<string, (int Count, string Example)>();

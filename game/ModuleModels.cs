@@ -120,7 +120,7 @@ public static partial class ModuleModels
     /// <paramref name="neighbours"/> (see <see cref="NeighbourMask"/>) says which sides touch another module: those sides get a doorway
     /// instead of a wall, exposed ends of a ship get a bulkhead, and the exposed sides of a station get docking collars, solar arrays and masts.
     /// </summary>
-    public static Node3D Build(ModuleKind kind, bool ship, int variant = 0, int neighbours = 0, int seams = 0)
+    public static Node3D Build(ModuleKind kind, bool ship, int variant = 0, int neighbours = 0, int seams = 0, int shape = 0)
     {
         seams &= neighbours & (Left | Right | Front | Rear);
         variant = ((variant % 3) + 3) % 3;
@@ -153,6 +153,7 @@ public static partial class ModuleModels
         Exposed(c);
         Details(c);
         Exterior(c); // ModuleModels.Exterior.cs
+        if (shape != 0 && HullShapes.AllowedOn(kind) && (seams == 0)) ApplyShape(r, shape, ship, kind, neighbours, c.K); // a hull shape cuts the built box (ModuleModels.Shapes.cs)
         return r;
     }
 

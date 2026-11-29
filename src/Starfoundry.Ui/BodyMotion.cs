@@ -48,14 +48,14 @@ public static class BodyMotion
     /// The module boxes of a structure with their shells: <paramref name="maskOf"/> gives the neighbour (and docking) mask of a module, so the
     /// body is held inside what the model draws. <paramref name="ship"/> picks a ship hull or a station box; <paramref name="seamsOf"/> gives the sides of a module that are seams inside a large module (no wall there).
     /// </summary>
-    public static BodyBox[] Volumes(IEnumerable<KeyValuePair<(int Mx, int My, int Mz), ModuleKind>> modules, Func<(int Mx, int My, int Mz), int> maskOf, bool ship, Func<(int Mx, int My, int Mz), int>? seamsOf = null)
+    public static BodyBox[] Volumes(IEnumerable<KeyValuePair<(int Mx, int My, int Mz), ModuleKind>> modules, Func<(int Mx, int My, int Mz), int> maskOf, bool ship, Func<(int Mx, int My, int Mz), int>? seamsOf = null, Func<(int Mx, int My, int Mz), int>? shapeOf = null)
     {
         var list = new List<BodyBox>();
         foreach (var (key, kind) in modules)
         {
             var (mx, my, mz) = key;
             list.Add(new BodyBox(mx * StationGrid.ModuleX, my * StationGrid.ModuleY, mz * StationGrid.ModuleZ,
-                (mx + 1) * StationGrid.ModuleX, (my + 1) * StationGrid.ModuleY, (mz + 1) * StationGrid.ModuleZ, HullProfile.ShellOf(kind, ship, maskOf(key), seamsOf?.Invoke(key) ?? 0)));
+                (mx + 1) * StationGrid.ModuleX, (my + 1) * StationGrid.ModuleY, (mz + 1) * StationGrid.ModuleZ, HullProfile.ShellOf(kind, ship, maskOf(key), seamsOf?.Invoke(key) ?? 0, shapeOf?.Invoke(key) ?? 0)));
         }
         return list.ToArray();
     }
