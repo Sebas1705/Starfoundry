@@ -266,6 +266,7 @@ public sealed partial class BeltNetwork
         if (role == MachineRole.Depot) return TryFeedDepot(m, s, type);
         if (role == MachineRole.Turret) return TryFeedTurret(m, s, type);
         if (role == MachineRole.Repairer) return TryFeedRepairer(m, s, type);
+        if (role == MachineRole.Storage) return TryFeedStorage(m, s, type);
         if (m.Recipe < 0) return false;
         if (type >= m.In.Length) return false;
 
@@ -279,6 +280,16 @@ public sealed partial class BeltNetwork
             return true;
         }
         return false;
+    }
+
+    /// <summary>A storage machine keeps what a belt brings in its output buffer until it is full (ADR 0057).</summary>
+    private bool TryFeedStorage(Machine m, BeltSegment s, int type)
+    {
+        if (type >= m.Out.Length || m.HeldOutputs >= Content!.Machines[m.Type].Storage!.Capacity) return false;
+        m.Out[type]++;
+        s.PopFront();
+        s.Passed++;
+        return true;
     }
 
     // ---- state, checksum, validation ----------------------------------------------------------
@@ -360,6 +371,12 @@ public sealed partial class BeltNetwork
                         if (m.In[i] < 0 || m.In[i] > cap) Fail($"repairer {id} holds {m.In[i]} of item {i} (cap {cap})");
                     }
                     if (m.HeldOutputs > 0 || m.Crafting) Fail($"repairer {id} has outputs or is crafting");
+                }
+                else if (content.Machines[m.Type].Storage is { } storage)
+                {
+                    if (m.HeldInputs > 0 || m.Crafting) Fail($"storage {id} has inputs or is crafting");
+                    for (int i = 0; i < m.Out.Length; i++) if (m.Out[i] < 0) Fail($"storage {id} holds {m.Out[i]} of item {i}");
+                    if (m.HeldOutputs > storage.Capacity) Fail($"storage {id} holds {m.HeldOutputs} items (capacity {storage.Capacity})");
                 }
                 else if (m.HeldInputs + m.HeldOutputs > 0 || m.Crafting) Fail($"machine {id} has no recipe but holds items or is crafting");
             }

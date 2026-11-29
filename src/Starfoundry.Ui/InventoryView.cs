@@ -48,12 +48,12 @@ public static class InventoryView
 
     /// <summary>
     /// The move a shift click makes: from the person to the container beside it (the reactor's one slot, the hold, a stock, a machine's input) or, from any other
-    /// container, into the person's bag. Without a container beside the bag the hold is the target. The count is zero: as many as the target takes.
+    /// container, into the person's bag. A storage crate (ADR 0057) keeps its items on its output side and takes them there. Without a container beside the bag the hold is the target. The count is zero: as many as the target takes.
     /// </summary>
-    public static MoveItems QuickMove(ContainerRef from, int fromSlot, ContainerRef? other)
+    public static MoveItems QuickMove(ContainerRef from, int fromSlot, ContainerRef? other, bool otherIsStorage = false)
     {
         if (from.Kind != ContainerKind.Person) return new MoveItems(from, fromSlot, ContainerRef.Person, InventoryRules.AnySlot, 0);
-        var to = other is { Kind: not ContainerKind.Person and not ContainerKind.Void and not ContainerKind.MachineOut } o ? o : ContainerRef.Hold;
+        var to = other is { Kind: not ContainerKind.Person and not ContainerKind.Void } o && (o.Kind != ContainerKind.MachineOut || otherIsStorage) ? o : ContainerRef.Hold;
         return new MoveItems(from, fromSlot, to, TargetSlot(to, InventoryRules.AnySlot), 0);
     }
 
@@ -69,9 +69,9 @@ public static class InventoryView
     public static MoveItems Drop(ContainerRef from, int fromSlot, int stackCount, ContainerRef to, int hoveredSlot, bool half) =>
         new(from, fromSlot, to, TargetSlot(to, hoveredSlot), half && stackCount > 1 ? HalfOf(stackCount) : 0);
 
-    /// <summary>True when a drag from one container to another could ever work, so the panel can refuse early with a hint (nothing goes into an output buffer or out of the bin).</summary>
-    public static bool CanDrop(ContainerRef from, ContainerRef to) =>
-        from.Kind != ContainerKind.Void && to.Kind != ContainerKind.MachineOut && !(from == to && from.Kind != ContainerKind.Person);
+    /// <summary>True when a drag from one container to another could ever work, so the panel can refuse early with a hint (nothing goes into an output buffer, except a storage crate's, or out of the bin).</summary>
+    public static bool CanDrop(ContainerRef from, ContainerRef to, bool toIsStorage = false) =>
+        from.Kind != ContainerKind.Void && (to.Kind != ContainerKind.MachineOut || toIsStorage) && !(from == to && from.Kind != ContainerKind.Person);
 
     /// <summary>How many slots a container grid shows: its stacks padded with empty ones to whole rows, and at least <paramref name="minRows"/> rows.</summary>
     public static int PaddedSlots(int stacks, int columns, int minRows)

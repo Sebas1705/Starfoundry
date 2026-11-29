@@ -59,6 +59,7 @@ public static class IconCatalog
         Add("machine:core:micro_refinery", "furnace", 0); Add("machine:core:assembler", "arm", 0); Add("machine:core:research_lab", "flask", 0);
         Add("machine:core:depot", "depot", 0); Add("machine:core:turret", "turret", 0); Add("machine:core:wall", "wall", 0);
         Add("machine:core:repair_bay", "repairBay", 0); Add("machine:core:unloader", "port", Ammo); Add("machine:core:ore_unloader", "port", Iron);
+        Add("machine:core:storage_crate", "cargo", 0); // ADR 0057
         Add("machine:core:titanium_ore_unloader", "port", Titanium); Add("machine:core:nickel_ore_unloader", "port", Nickel);
         Add("machine:core:ice_unloader", "port", Ice); Add("machine:core:quartz_unloader", "port", Quartz); Add("machine:core:carbon_unloader", "port", Carbon);
         Add("machine:core:hydrogen_cracker", "molecule", Hydrogen); Add("machine:core:engineering_bench", "bench", Engineering);

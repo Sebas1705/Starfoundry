@@ -1866,6 +1866,8 @@ public partial class Play
                 return L("status.depotOk");
             case MachineRole.Wall:
                 return L("status.wall");
+            case MachineRole.Storage:
+                return L("status.storage", m.OutputItems, def.Storage!.Capacity);
             case MachineRole.Unloader:
             {
                 var un = def.Unloader!;
