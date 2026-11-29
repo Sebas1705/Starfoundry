@@ -468,7 +468,7 @@ internal sealed class CurrentGen : Gen
     {
         _tmp.Clear();
         SectorField.Generate(F, G.Systems, Seed, cx, cy, cz, 100, _tmp);
-        foreach (var r in _tmp) into.Add(new Rk(-1, r.Item, r.X, r.Y, r.Z, r.Mass, r.Density, r.Radius, r.Amount));
+        foreach (var r in _tmp) into.Add(new Rk(-1, r.Item, (int)r.X, (int)r.Y, (int)r.Z, r.Mass, r.Density, r.Radius, r.Amount));
     }
 }
 

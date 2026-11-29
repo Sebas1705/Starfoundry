@@ -90,7 +90,7 @@ public sealed partial class BeltNetwork
         {
             if (d.Revealed || d.Free) continue;
             long dx = d.X * (long)Units.CellUnits - p.X, dy = d.Y * (long)Units.CellUnits - p.Y, dz = d.Z * (long)Units.CellUnits - p.Z;
-            if (dx * dx + dy * dy + dz * dz > range * range) continue;
+            if (IntMath.Dist2(dx, dy, dz) > range * range) continue;
             d.Revealed = true;
             revealed.Add(d.Id);
         }

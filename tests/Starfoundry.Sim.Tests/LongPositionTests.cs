@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.IO;
 using Starfoundry.Sim;
 using Xunit;
 
@@ -31,11 +33,30 @@ public class LongPositionTests
     }
 
     [Fact]
-    public void The_log_still_stores_a_hand_position_in_32_bits_and_refuses_one_that_does_not_fit()
+    public void A_hand_position_that_fits_32_bits_keeps_its_old_tag_and_a_wider_one_uses_the_wide_tags()
     {
-        Assert.True(CommandCodec.IsWellFormed(new DropItems(ContainerRef.Person, 0, 1, int.MaxValue, int.MinValue, 5)));
-        Assert.False(CommandCodec.IsWellFormed(new DropItems(ContainerRef.Person, 0, 1, int.MaxValue + 1L, 0, 0)));
-        Assert.True(CommandCodec.IsWellFormed(new PickUp(1, false, 1, 2, 3)));
-        Assert.False(CommandCodec.IsWellFormed(new PickUp(1, false, 0, long.MinValue, 0)));
+        var narrow = new DropItems(ContainerRef.Person, 0, 1, int.MaxValue, int.MinValue, 5);
+        var wide = new DropItems(ContainerRef.Person, 0, 1, int.MaxValue + 1L, 0, -40_000_000_000L * 240);
+        var pickNarrow = new PickUp(1, false, 1, 2, 3);
+        var pickWide = new PickUp(1, false, 0, long.MinValue / 2, 0);
+        foreach (Command c in new Command[] { narrow, wide, pickNarrow, pickWide })
+        {
+            Assert.True(CommandCodec.IsWellFormed(c));
+            Assert.Equal(c, CommandCodec.FromBytes(CommandCodec.ToBytes(c)));
+        }
+        Assert.Equal(CommandCodec.ToBytes(narrow)[0] == CommandCodec.ToBytes(wide)[0], false);
+        Assert.Equal(CommandCodec.ToBytes(pickNarrow)[0] == CommandCodec.ToBytes(pickWide)[0], false);
+    }
+
+    [Fact]
+    public void A_log_older_than_version_32_cannot_hold_a_wide_position()
+    {
+        var log = new List<LoggedCommand> { new(0, 0, new DropItems(ContainerRef.Person, 0, 1, int.MaxValue + 1L, 0, 0)) };
+        using var ms = new MemoryStream();
+        CommandCodec.WriteLog(ms, log, TestContent.Core.Hash, GameMode.Sandbox, 1UL, threats: false, structures: true);
+        byte[] bytes = ms.ToArray();
+        Assert.Equal(CommandCodec.CurrentLogVersion, bytes[4]);
+        bytes[4] = 31;
+        Assert.Throws<InvalidDataException>(() => CommandCodec.ReadLog(new MemoryStream(bytes)));
     }
 }

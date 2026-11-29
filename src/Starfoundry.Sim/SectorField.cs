@@ -4,7 +4,7 @@ namespace Starfoundry.Sim;
 /// <param name="Index">The rock's place in its sector's draw; with the sector it is the rock's stable identity.</param>
 /// <param name="Mass">Thousandths of the reference rock; with the density it gives the amount.</param>
 /// <param name="Cluster">The id of the cluster parent the rock belongs to (ADR 0046), or -1 for a stray and for the uniform field.</param>
-public readonly record struct FieldRock(int Index, int Item, int X, int Y, int Z, int Mass, int Density, int Radius, int Amount, long Cluster = -1);
+public readonly record struct FieldRock(int Index, int Item, long X, long Y, long Z, int Mass, int Density, int Radius, int Amount, long Cluster = -1);
 
 /// <summary>
 /// The pure generator of the infinite rock field (ADR 0040): the rocks of one cubic sector are a function of the world seed, the content and the
@@ -72,12 +72,12 @@ public static class SectorField
                     var o = into[j];
                     long need = reachCells + (long)((long)o.Radius * 160 / 100 + Units.CellUnits - 1) / Units.CellUnits + FieldRules.GapCells;
                     long dx = x - o.X, dy = y - o.Y, dz = z - o.Z;
-                    if (dx * dx + dy * dy + dz * dz < need * need) { clear = false; break; }
+                    if (IntMath.Dist2(dx, dy, dz) < need * need) { clear = false; break; }
                 }
                 if (!clear) continue;
-                long fromHome = IntMath.ISqrt(x * x + y * y + z * z);
+                long fromHome = IntMath.Length(x, y, z);
                 int item = PickItem(f, itemRoll, fromHome);
-                into.Add(new FieldRock(k, item, (int)x, (int)y, (int)z, mass, density, radius, f.AmountOf(mass, density)));
+                into.Add(new FieldRock(k, item, x, y, z, mass, density, radius, f.AmountOf(mass, density)));
                 break;
             }
         }
@@ -91,7 +91,7 @@ public static class SectorField
         for (int i = 0; i < systems.Count; i++)
         {
             long dx = x - systems[i].X, dy = y - systems[i].Y, dz = z - systems[i].Z;
-            if (dx * dx + dy * dy + dz * dz <= r2) return false;
+            if (IntMath.Dist2(dx, dy, dz) <= r2) return false;
         }
         return true;
     }
@@ -101,7 +101,7 @@ public static class SectorField
         for (int i = 0; i < systems.Count; i++)
         {
             long dx = x - systems[i].X, dy = y - systems[i].Y, dz = z - systems[i].Z;
-            if (dx * dx + dy * dy + dz * dz < excl2) return true;
+            if (IntMath.Dist2(dx, dy, dz) < excl2) return true;
         }
         return false;
     }

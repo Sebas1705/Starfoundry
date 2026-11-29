@@ -70,7 +70,7 @@ public sealed partial class BeltNetwork
     {
         long reach = r + horizon, dx = x - cx, dy = y - cy, dz = z - cz;
         if (Math.Abs(dx) > reach || Math.Abs(dy) > reach || Math.Abs(dz) > reach) return long.MaxValue;
-        long d2 = dx * dx + dy * dy + dz * dz;
+        long d2 = IntMath.Dist2(dx, dy, dz);
         if (d2 <= r * r) return 0;
         long d = IntMath.ISqrt(d2) - r;
         return d > horizon ? long.MaxValue : d;

@@ -58,17 +58,17 @@ public partial class Play
             if (rocks.Count <= bestRocks) continue;
             bestRocks = rocks.Count;
             // the free spot nearest the centre: a grid around it, at least 30 cells from every rock (a giant is up to 16 cells wide)
-            (int X, int Y, int Z) spot = (p.X, p.Y, p.Z);
+            (long X, long Y, long Z) spot = (p.X, p.Y, p.Z);
             double bestD = double.MaxValue;
             for (int dx = -90; dx <= 90; dx += 15) for (int dy = -60; dy <= 60; dy += 15) for (int dz = -90; dz <= 90; dz += 15)
             {
-                int sx = p.X + dx, sy = p.Y + dy, sz = p.Z + dz;
+                long sx = p.X + dx, sy = p.Y + dy, sz = p.Z + dz;
                 double nearest = rocks.Min(k => Math.Sqrt((double)(k.X - sx) * (k.X - sx) + (double)(k.Y - sy) * (k.Y - sy) + (double)(k.Z - sz) * (k.Z - sz)));
                 if (nearest < 30) continue;
                 double d = dx * dx + dy * dy + dz * dz;
                 if (d < bestD) { bestD = d; spot = (sx, sy, sz); }
             }
-            best = (spot.X, spot.Y, spot.Z, rocks.Count, rocks.Sum(k => (long)k.Amount), p.Richness);
+            best = ((int)spot.X, (int)spot.Y, (int)spot.Z, rocks.Count, rocks.Sum(k => (long)k.Amount), p.Richness);
         }
         return best;
     }

@@ -47,7 +47,7 @@ public sealed partial class BeltNetwork
         long cu = Units.CellUnits;
         long dx = wx - (d.X * cu + cu / 2), dy = wy - (d.Y * cu + cu / 2), dz = wz - (d.Z * cu + cu / 2);
         long r = (long)kinds.DroneRangeCells(ModuleKind.DroneBay) * cu;
-        return dx * dx + dy * dy + dz * dz <= r * r;
+        return IntMath.Dist2(dx, dy, dz) <= r * r;
     }
 
     /// <summary>Sets the deposit the structure's drones mine (-1 clears it). Commands validate before calling this.</summary>

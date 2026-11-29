@@ -122,7 +122,7 @@ public sealed record ClusterRules(
 /// <param name="Shape">0 sphere, 1 disc (belt), 2 hollow shell.</param>
 /// <param name="Axis">For a disc, the axis that is four times thinner (0 y, 1 x).</param>
 /// <param name="CoreRocks">Rocks per sector at the core, in thousandths, for the world's resource density.</param>
-public readonly record struct ClusterParent(long Id, int X, int Y, int Z, int Radius, int Richness, int Item, int Shape, int Axis, long CoreRocks);
+public readonly record struct ClusterParent(long Id, long X, long Y, long Z, int Radius, int Richness, int Item, int Shape, int Axis, long CoreRocks);
 
 /// <summary>
 /// The generator of the clustered field (ADR 0046): the rocks of one sector are a pure function of the world seed, the content and the sector's coordinates.
@@ -156,7 +156,7 @@ public static class ClusterField
         int richTotal = c.RichnessWeights.Sum(), shapeTotal = c.ShapeWeights.Sum();
         for (int i = 0; i < count; i++)
         {
-            int x = (int)(sx * S + rng.Next(0, c.SuperCells - 1)), y = (int)(sy * S + rng.Next(0, c.SuperCells - 1)), z = (int)(sz * S + rng.Next(0, c.SuperCells - 1));
+            long x = sx * S + rng.Next(0, c.SuperCells - 1), y = sy * S + rng.Next(0, c.SuperCells - 1), z = sz * S + rng.Next(0, c.SuperCells - 1);
             int ru = rng.Next(0, 1000);
             int rr = rng.Next(0, richTotal - 1), rich = 1;
             for (int w = 0, acc = 0; w < 5; w++) { acc += c.RichnessWeights[w]; if (rr < acc) { rich = w + 1; break; } }
@@ -164,7 +164,7 @@ public static class ClusterField
             int sr = rng.Next(0, shapeTotal - 1), shape = 0;
             for (int w = 0, acc = 0; w < 3; w++) { acc += c.ShapeWeights[w]; if (sr < acc) { shape = w; break; } }
             int axis = rng.Next(0, 1);
-            long fromHome = IntMath.ISqrt((long)x * x + (long)y * y + (long)z * z);
+            long fromHome = IntMath.Length(x, y, z);
             int item = SectorField.PickItem(f, itemRoll, fromHome);
             int r = (int)((long)(c.RadiusBaseCells + c.RadiusPerRichnessCells * rich) * (800 + 400 * ru / 1000) / 1000);
             if (shape == 1) r = r * 3 / 2;
@@ -206,7 +206,7 @@ public static class ClusterField
     {
         long dx = x - p.X, dy = y - p.Y, dz = z - p.Z;
         if (p.Shape == 1) { if (p.Axis == 0) dy *= 4; else dx *= 4; }
-        long d2 = dx * dx + dy * dy + dz * dz, r2 = (long)p.Radius * p.Radius;
+        long d2 = IntMath.Dist2(dx, dy, dz), r2 = (long)p.Radius * p.Radius;
         if (d2 >= r2) return 0;
         if (p.Shape == 2)
         {
@@ -222,7 +222,7 @@ public static class ClusterField
     {
         long dx = Outside(p.X, cx * s, (cx + 1) * s), dy = Outside(p.Y, cy * s, (cy + 1) * s), dz = Outside(p.Z, cz * s, (cz + 1) * s);
         if (p.Shape == 1) { if (p.Axis == 0) dy *= 4; else dx *= 4; }
-        return dx * dx + dy * dy + dz * dz < (long)p.Radius * p.Radius;
+        return IntMath.Dist2(dx, dy, dz) < (long)p.Radius * p.Radius;
     }
 
     private static long Outside(long v, long lo, long hi) => v < lo ? lo - v : v > hi ? v - hi : 0;
@@ -234,7 +234,7 @@ public static class ClusterField
             var o = into[j];
             long need = reach + ClusterRules.ReachCellsOf(o.Radius) + FieldRules.GapCells;
             long dx = x - o.X, dy = y - o.Y, dz = z - o.Z;
-            if (dx * dx + dy * dy + dz * dz < need * need) return false;
+            if (IntMath.Dist2(dx, dy, dz) < need * need) return false;
         }
         return true;
     }
@@ -244,7 +244,7 @@ public static class ClusterField
         for (int i = 0; i < systems.Count; i++)
         {
             long dx = x - systems[i].X, dy = y - systems[i].Y, dz = z - systems[i].Z;
-            if (dx * dx + dy * dy + dz * dz < excl2) return true;
+            if (IntMath.Dist2(dx, dy, dz) < excl2) return true;
         }
         return false;
     }
@@ -299,7 +299,7 @@ public static class ClusterField
                 int dens = Math.Clamp(c.DensityBase + c.DensityPerRichness * best.Richness + densRoll % (2 * c.DensityJitter + 1) - c.DensityJitter, f.DensityMin, f.DensityMax);
                 int radius = c.RadiusOf(mass);
                 if (!Clear(into, first, x, y, z, ClusterRules.ReachCellsOf(radius))) continue;
-                into.Add(new FieldRock(k, best.Item, (int)x, (int)y, (int)z, mass, dens, radius, f.AmountOf(mass, dens), best.Id));
+                into.Add(new FieldRock(k, best.Item, x, y, z, mass, dens, radius, f.AmountOf(mass, dens), best.Id));
             }
         }
 
@@ -330,12 +330,12 @@ public static class ClusterField
                 : c.LargeMass.Min + (int)((long)(c.LargeMass.Max - c.LargeMass.Min) * u / 1_000_000 * u / 1_000_000);
             int radius = c.RadiusOf(mass);
             if (!Clear(into, first, x, y, z, ClusterRules.ReachCellsOf(radius))) continue;
-            long fromHome = IntMath.ISqrt(x * x + y * y + z * z);
+            long fromHome = IntMath.Length(x, y, z);
             int item = inCluster && mixRoll < c.DominantPercent ? best.Item : SectorField.PickItem(f, itemRoll, fromHome);
             int dens = inCluster
                 ? Math.Clamp(c.DensityBase + c.DensityPerRichness * rich + densRoll % (2 * c.DensityJitter + 1) - c.DensityJitter, f.DensityMin, f.DensityMax)
                 : f.DensityMin + densRoll % (c.StrayDensityMax - f.DensityMin + 1);
-            into.Add(new FieldRock(giantSlots + k, item, (int)x, (int)y, (int)z, mass, dens, radius, f.AmountOf(mass, dens), inCluster ? best.Id : -1));
+            into.Add(new FieldRock(giantSlots + k, item, x, y, z, mass, dens, radius, f.AmountOf(mass, dens), inCluster ? best.Id : -1));
         }
     }
 }

@@ -22,6 +22,43 @@ internal static class IntMath
         return result;
     }
 
+    /// <summary>
+    /// Integer square root (floor) of a non-negative 128-bit value (the squares of a system bubble, 1.3e23 units, do not fit a long). Pure integer; the result of a value that fits a long is the same as <see cref="ISqrt(long)"/>.
+    /// </summary>
+    public static long ISqrt(Int128 v)
+    {
+        if (v <= 0) return 0;
+        if (v <= long.MaxValue) return ISqrt((long)v);
+        Int128 result = 0, bit = Int128.One << 126;
+        while (bit > v) bit >>= 2;
+        while (bit != 0)
+        {
+            if (v >= result + bit)
+            {
+                v -= result + bit;
+                result = (result >> 1) + bit;
+            }
+            else result >>= 1;
+            bit >>= 2;
+        }
+        return (long)result;
+    }
+
+    /// <summary>Largest axis difference <see cref="Dist2"/> squares exactly: three squares of it still fit a long.</summary>
+    public const long SquareAxisLimit = 1_700_000_000;
+
+    /// <summary>
+    /// The squared length of a difference vector, or <see cref="long.MaxValue"/> when an axis is past <see cref="SquareAxisLimit"/> (the true value does not fit a long). Every range test compares the result with the square
+    /// of a short range, so a saturated value is simply "too far", where a wrapped one could read as near (positions are 64-bit since ADR 0055, a system bubble is 3.6e11 units across).
+    /// </summary>
+    public static long Dist2(long dx, long dy, long dz) =>
+        (ulong)(dx + SquareAxisLimit) > 2UL * SquareAxisLimit || (ulong)(dy + SquareAxisLimit) > 2UL * SquareAxisLimit || (ulong)(dz + SquareAxisLimit) > 2UL * SquareAxisLimit
+            ? long.MaxValue : dx * dx + dy * dy + dz * dz;
+
+    /// <summary>The length of a difference vector (floor), exact for any 64-bit axes.</summary>
+    public static long Length(long dx, long dy, long dz) =>
+        ISqrt((Int128)dx * dx + (Int128)dy * dy + (Int128)dz * dz);
+
     /// <summary>Floor division (rounds toward negative infinity) for a positive divisor.</summary>
     public static int FloorDiv(int a, int b) => a / b - (a % b < 0 ? 1 : 0);
 
@@ -239,7 +276,7 @@ public sealed partial class BeltNetwork
                     var a = MachineCentre(t); var b = MachineCentre(m);
                     dx = a.X - b.X; dy = a.Y - b.Y; dz = a.Z - b.Z;
                 }
-                if (dx * dx + dy * dy + dz * dz > range * range) continue;
+                if (IntMath.Dist2(dx, dy, dz) > range * range) continue;
                 // Lowest share of hit points first; the lowest id wins ties.
                 if (best is null || (long)t.Hp * MaxHp(best.Type) < (long)best.Hp * max) best = t;
             }
@@ -351,7 +388,7 @@ public sealed partial class BeltNetwork
                     {
                         if (p.RespawnRemaining > 0) continue;
                         long dx = p.X - e.X, dy = p.Y - e.Y, dz = p.Z - e.Z;
-                        long d = dx * dx + dy * dy + dz * dz;
+                        long d = IntMath.Dist2(dx, dy, dz);
                         if (d <= best) { best = d; ship = p; }
                     }
 
@@ -439,7 +476,7 @@ public sealed partial class BeltNetwork
         {
             if (e.Hp <= 0) continue;
             long dx = e.X - x, dy = e.Y - y, dz = e.Z - z;
-            long d = dx * dx + dy * dy + dz * dz;
+            long d = IntMath.Dist2(dx, dy, dz);
             if (d < bestD || (d == bestD && best is null)) { bestD = d; best = e; }
         }
         return best;
@@ -455,7 +492,7 @@ public sealed partial class BeltNetwork
             if (m is null || Content!.Machines[m.Type].Role != MachineRole.Wall || SystemOfMachine(m) != e.System) continue;
             var (cx, cy, cz) = MachineCentre(m);
             long dx = cx - e.X, dy = cy - e.Y, dz = cz - e.Z;
-            long d = dx * dx + dy * dy + dz * dz;
+            long d = IntMath.Dist2(dx, dy, dz);
             if (d < bestD) { bestD = d; best = m; }
         }
         return best;

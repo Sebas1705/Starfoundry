@@ -42,7 +42,7 @@ public class ClusterFieldTests
         return all.Where(p => p.Richness >= minRichness).OrderByDescending(p => p.Radius).First();
     }
 
-    private static int Fl(int cells) => (int)Math.Floor(cells / 200.0);
+    private static int Fl(long cells) => (int)Math.Floor(cells / 200.0);
 
     private static List<FieldRock> Cluster(ClusterParent p)
     {
@@ -61,7 +61,7 @@ public class ClusterFieldTests
     public void The_same_sector_gives_the_same_rocks_in_any_visit_order()
     {
         var p = RichCluster();
-        int bx = p.X / 200, by = p.Y / 200, bz = p.Z / 200;
+        int bx = (int)(p.X / 200), by = (int)(p.Y / 200), bz = (int)(p.Z / 200);
         var cells = new List<(int, int, int)>();
         for (int x = -4; x <= 4; x++) for (int y = -1; y <= 1; y++) for (int z = -4; z <= 4; z++) cells.Add((bx + x, by + y, bz + z));
         var forward = cells.ToDictionary(c => c, c => Sector(c.Item1, c.Item2, c.Item3));
@@ -96,7 +96,7 @@ public class ClusterFieldTests
     public void Every_rock_stays_inside_its_sector_and_inside_the_world_clear_of_systems_and_of_every_neighbour()
     {
         var p = RichCluster(4);
-        int bx = p.X / 200, by = p.Y / 200, bz = p.Z / 200;
+        int bx = (int)(p.X / 200), by = (int)(p.Y / 200), bz = (int)(p.Z / 200);
         var bySector = new Dictionary<(int, int, int), List<FieldRock>>();
         for (int x = -3; x <= 3; x++) for (int y = -1; y <= 1; y++) for (int z = -3; z <= 3; z++) bySector[(bx + x, by + y, bz + z)] = Sector(bx + x, by + y, bz + z, 140);
         int checkedRocks = 0;
@@ -383,7 +383,7 @@ public class ClusterFieldTests
         using var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, recorded.Log, C.Hash, GameMode.Sandbox, Seed, threats: false, structures: true, rules: recorded.Network.Rules);
         var bytes = ms.ToArray();
-        Assert.Equal(31, bytes[4]);
+        Assert.Equal(32, bytes[4]);
         for (byte version = 21; version <= 25; version++)
         {
             var old = (byte[])bytes.Clone();
@@ -469,7 +469,7 @@ public class ClusterFieldTests
         var p = RichCluster();
         var list = new List<FieldRock>();
         var sw = Stopwatch.StartNew();
-        for (int x = p.X / 200 - 10; x < p.X / 200 + 10; x++) for (int y = -3; y < 4; y++) for (int z = p.Z / 200 - 10; z < p.Z / 200 + 10; z++) { list.Clear(); ClusterField.Generate(F, K, G.Systems, Seed, x, y, z, 140, list); }
+        for (int x = (int)(p.X / 200) - 10; x < (int)(p.X / 200) + 10; x++) for (int y = -3; y < 4; y++) for (int z = (int)(p.Z / 200) - 10; z < (int)(p.Z / 200) + 10; z++) { list.Clear(); ClusterField.Generate(F, K, G.Systems, Seed, x, y, z, 140, list); }
         sw.Stop();
         Assert.True(sw.Elapsed.TotalMilliseconds / 2800 < 1.0, $"{sw.Elapsed.TotalMilliseconds / 2800:F3} ms per sector"); // about 0.02 ms in practice, a dense sector 0.3
 
