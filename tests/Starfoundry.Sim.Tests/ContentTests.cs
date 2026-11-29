@@ -38,8 +38,19 @@ internal static class TestContent
     }
 
     /// <summary>Every scenario file of <c>content/scenarios</c>, loaded against <see cref="CoreScen"/>.</summary>
-    public static readonly ScenarioCatalog Scenarios =
-        ScenarioCatalog.FromDirectory(CoreScen, Path.Combine(AppContext.BaseDirectory, "content", "scenarios"));
+    public static readonly ScenarioCatalog Scenarios = LegacyScenarios();
+
+    /// <summary>The legacy catalog leaves out the levels whose pre-built stations use machines or large modules the legacy fixture does not have; those load against <see cref="CoreFloor"/> only.</summary>
+    private static ScenarioCatalog LegacyScenarios()
+    {
+        string[] floorOnly = { "08_heavy_foundry.json" };
+        var texts = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "content", "scenarios"), "*.json")
+            .OrderBy(f => f, StringComparer.Ordinal)
+            .Where(f => !floorOnly.Contains(Path.GetFileName(f)))
+            .Select(f => (Path.GetFileName(f), File.ReadAllText(f)))
+            .ToList();
+        return ScenarioCatalog.FromJson(CoreScen, texts);
+    }
 
     /// <summary>The scenario files loaded against the shipped content (<see cref="CoreFloor"/>).</summary>
     public static readonly ScenarioCatalog ScenariosFloor =

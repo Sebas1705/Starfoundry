@@ -82,6 +82,7 @@ public class MultiCellTests
         var root = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "content", "core.json")))!.AsObject();
         var machine = root["machines"]!.AsArray().First(m => m!["id"]!.GetValue<string>() == "core:large_smelter")!.AsObject();
         machine["footprint"] = new JsonArray(rows.Select(r => (JsonNode?)JsonValue.Create(r)).ToArray());
+        root["structure_templates"]!.AsObject().Remove("foundry_station"); // its layout is drawn for the shipped footprints
         return ContentDb.FromJson(root.ToJsonString());
     }
 

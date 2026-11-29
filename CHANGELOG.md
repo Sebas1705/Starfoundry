@@ -10,6 +10,7 @@ First public build: no version has been released yet (`VERSION` is 0.1.0). The l
 
 ### Added
 
+- Level 8, Heavy Foundry: a pre-built station with a 3x3 workshop and a 2x2 cargo large module, a large smelter and a turned long assembler across the floor seam; templates can now carry large modules (`spans`) and turned machines ([ADR 0051](docs/adr/0051-large-modules-are-spans-of-ordinary-cells-with-a-joined-floor.md), [ADR 0050](docs/adr/0050-machines-cover-several-cells-in-irregular-footprints.md)). The balance bot plays it (won at 3:42), and its content hash only changes when a template uses them.
 - The seams inside a large module are open: no wall, door frame or end ring between two cells of a span, a continuous floor, and the walking body passes along the whole joint ([ADR 0051](docs/adr/0051-large-modules-are-spans-of-ordinary-cells-with-a-joined-floor.md), visual pass); `Gallery.tscn --focus=span-demo`.
 - World scale slice (ADR 0053): systems and rock clusters kilometres apart (100 km), ore farther out, a bounded rock field, a 150 km nav range with cluster contacts, and the cruise drive (`N`, 3 km/s, research `cruise_drive`) with a governor that brakes it before any system or cluster; behind `LegacyWorldScale` and log version 30.
 - Rock scale (ADR 0054): rocks of 33 m to 1.6 km by size class in sectors of 10 km and clusters of 4 to 10 km radius, a 40 km scanner, a 150 km camera far plane and a thinner fog; behind `LegacyRockScale` and log version 31. Ore, mass and rock counts are unchanged and the bot bands do not move.

@@ -45,8 +45,8 @@ public class ScenarioContentTests
     {
         Assert.Equal(Catalog.All.Count, Catalog.All.Select(s => s.Order).Distinct().Count());
         var levels = Catalog.All.Where(s => char.IsDigit(s.Id[0])).ToList();
-        Assert.Equal(7, levels.Count);
-        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7 }, levels.Select(s => s.Order));
+        Assert.Equal(8, levels.Count);
+        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8 }, levels.Select(s => s.Order));
         foreach (var s in Catalog.All)
         {
             if (char.IsDigit(s.Id[0])) Assert.StartsWith(s.Order.ToString("00"), s.Id); // levels are numbered like their order
@@ -408,6 +408,16 @@ public class ScenarioContentTests
         Assert.Equal(OutcomeKind.Won, r.Outcome);
         Assert.All(bot.GoalStates.Where(g => g.Primary), g => Assert.Equal(GoalStatus.Done, g.Status));
         Assert.True(r.WavesSurvived >= 3);
+    }
+
+    [Fact]
+    public void Bot_wins_level_08()
+    {
+        var bot = Bot("08_heavy_foundry");
+        var r = bot.Run(30 * 60);
+        Report("08", bot, r);
+        Assert.Equal(OutcomeKind.Won, r.Outcome);
+        Assert.All(bot.GoalStates.Where(g => g.Primary), g => Assert.Equal(GoalStatus.Done, g.Status));
     }
 
     [Fact]

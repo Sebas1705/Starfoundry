@@ -30,7 +30,8 @@ Every module is one 8 x 4 x 8 box. The owner wants bigger modules so that bigger
   | Normal (48-53) | 48:11 | 49:13 | 48:41 |
   | Hard (51-56) | 51:36 | 55:31 | 51:47 |
 
-- Not decided here: open seams in the models and the walk, a span of different kinds (a hall with a hull skin), spans in templates and scenarios, spans of cores, saved designs carrying spans (the design file keeps modules only, so a loaded design brings the cells and the editor asks for the span again).
+- Not decided here: open seams in the models and the walk, a span of different kinds (a hall with a hull skin), spans of cores, saved designs carrying spans (the design file keeps modules only, so a loaded design brings the cells and the editor asks for the span again).
+- Follow-ups: the seams between the cells of a span are open in the models and the walk (client only, no log change), and a structure template may list `spans` and give a machine a `turn` (content only; they enter the content hash only when present). Level `08_heavy_foundry` is the first to use both.
 
 ## Alternatives considered
 - **A. One big module kind with a bigger box.** Rejected: a new box size touches the grid, ports, the codec and every model.

@@ -11,11 +11,13 @@ public sealed partial class BeltNetwork
     {
         int id = CreateStructure(owner, kind, ox, oy, oz);
         foreach (var m in template.Modules) AddStructureModuleUnchecked(id, m.Mx, m.My, m.Mz, m.Kind);
+        if (template.Spans is { Length: > 0 } spans)
+            foreach (var sp in spans) AddSpanUnchecked(id, sp.Mx, sp.My, sp.Mz, sp.Size);
         var machines = new int[template.Machines.Length];
         for (int i = 0; i < machines.Length; i++)
         {
             var m = template.Machines[i];
-            machines[i] = AddMachine(m.X, m.Y, m.Z, m.Type, m.Recipe, owner, id);
+            machines[i] = AddMachine(m.X, m.Y, m.Z, m.Type, m.Recipe, owner, id, m.Turn);
         }
         foreach (var b in template.Belts)
         {

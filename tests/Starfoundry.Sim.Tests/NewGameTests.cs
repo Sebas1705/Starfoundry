@@ -51,8 +51,8 @@ public class NewGameTests
     [Fact]
     public void Story_levels_unlock_in_order()
     {
-        var ids = ScenarioKinds.Story(Catalog).Select(s => s.Id).ToList();
-        Assert.Equal(new[] { "01_first_light", "02_cold_fuel", "03_under_siege", "04_deep_vein", "05_long_watch", "06_salvage_run", "07_hull_breach" }, ids);
+        var ids = ScenarioKinds.Story(TestContent.ScenariosFloor).Select(s => s.Id).ToList();
+        Assert.Equal(new[] { "01_first_light", "02_cold_fuel", "03_under_siege", "04_deep_vein", "05_long_watch", "06_salvage_run", "07_hull_breach", "08_heavy_foundry" }, ids);
         var p = new ProgressRecord();
         Assert.True(p.IsUnlocked(ids, ids[0]));
         Assert.False(p.IsUnlocked(ids, ids[1]));
