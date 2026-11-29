@@ -1189,6 +1189,14 @@ public sealed class ContentDb
     }
 
     internal static int IntInternal(JsonElement e, string name, string owner, int min, int max) => Int(e, name, owner, min, max);
+
+    /// <summary>A 64-bit integer property in [<paramref name="min"/>, <paramref name="max"/>] (the lengths of a system bubble, in cells, do not fit 32 bits).</summary>
+    internal static long LongInternal(JsonElement e, string name, string owner, long min, long max)
+    {
+        if (!e.TryGetProperty(name, out var v) || v.ValueKind != JsonValueKind.Number || !v.TryGetInt64(out long n) || n < min || n > max)
+            throw new InvalidDataException($"'{name}' in {owner} must be an integer from {min} to {max}.");
+        return n;
+    }
     internal static (int Min, int Max) RangeInternal(JsonElement e, string name, string owner, int min, int max) => Range(e, name, owner, min, max);
     internal static JsonElement.ArrayEnumerator ArrayInternal(JsonElement p, string name) => Array(p, name);
     internal static void RequireObjectInternal(JsonElement e, string what, params string[] allowed) => RequireObject(e, what, allowed);

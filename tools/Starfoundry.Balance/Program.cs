@@ -75,6 +75,8 @@ if (args.Contains("--structures"))
     if (args.Contains("--legacy-world-scale")) rules = rules.WithLegacyWorldScale(true);
     // --legacy-rock-scale keeps the world scale but draws rocks, sectors and clusters at the old size (ADR 0054): the baseline for the rock scale.
     if (args.Contains("--legacy-rock-scale")) rules = rules.WithLegacyRockScale(true);
+    // --legacy-bubbles keeps the rock scale but plays the systems as flat working areas 100 km apart, as before ADR 0056: the baseline for the system bubbles.
+    if (args.Contains("--legacy-bubbles")) rules = rules.WithLegacySystemBubbles(true);
     // --telemetry prints a per-minute table and the time budget (simulated playtest study); --no-turrets and --afk=SECONDS[/EVERY] play a careless player.
     var telemetry = args.Contains("--telemetry") ? new BotTelemetry() : null;
     int afk = 0, afkEvery = 600;

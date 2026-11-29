@@ -33,6 +33,8 @@ public sealed partial class BeltNetwork
     private ClusterRules? _clusters;
     private WorldScaleRules? _scale;
     private RockScaleRules? _rocks;
+    private BubbleRules? _bubbles;
+    private long _regionUnits;
 
     /// <summary>The world scale of this world (ADR 0053, stage 2 slice): null for content without a scale block, a legacy world and a world that is not wide.</summary>
     public WorldScaleRules? Scale => _scale;
@@ -50,6 +52,12 @@ public sealed partial class BeltNetwork
         if (_scale is not null && _field is not null) _field = _scale.Apply(_field);
         _rocks = _scale?.Rocks is { } rs && _field?.Clusters is not null && !Rules.LegacyRockScale && !Rules.LegacyRockClusters ? rs : null;
         if (_rocks is not null) _field = _rocks.Apply(_field!);
+        _bubbles = _rocks is not null ? Galaxy?.Bubbles : null; // ADR 0056: only a galaxy that was generated with bubbles
+        if (_bubbles is { } bubbles)
+        {
+            _field = _field! with { WorldLimitCells = bubbles.WorldLimitCells };
+            _regionUnits = BubbleRules.FieldRegionCells(_scale!, _field, _scale!.FieldRadiusCells) * Units.CellUnits;
+        }
         _clusters = _field is not null && !Rules.LegacyRockClusters ? _field.Clusters : null;
     }
 
@@ -120,6 +128,7 @@ public sealed partial class BeltNetwork
 
         foreach (var p in _players.Values)
         {
+            if (_bubbles is not null && IsSystemRegime(p) && NearestAnchor(p.X, p.Y, p.Z).D2 > (Int128)(_regionUnits + load) * (_regionUnits + load)) continue; // the void between the rock fields has no sector to load
             int x0 = SectorOf(p.X - load, f), x1 = SectorOf(p.X + load, f);
             int y0 = SectorOf(p.Y - load, f), y1 = SectorOf(p.Y + load, f);
             int z0 = SectorOf(p.Z - load, f), z1 = SectorOf(p.Z + load, f);
@@ -130,7 +139,7 @@ public sealed partial class BeltNetwork
                     {
                         long dist2 = SectorDistance2(p, cx, cy, cz, sectorUnits);
                         if (dist2 > load * load) continue;
-                        long key = SectorField.Key(cx, cy, cz);
+                        long key = _bubbles is not null ? SectorField.WideKey(cx, cy, cz) : SectorField.Key(cx, cy, cz);
                         if (_fieldCells.ContainsKey(key)) continue;
                         if (wanted is not null) wanted.Add((dist2, cx, cy, cz));
                         else LoadSector(f, key, cx, cy, cz);
@@ -138,7 +147,7 @@ public sealed partial class BeltNetwork
             if (wanted is not null)
             {
                 wanted.Sort((a, b) => a.D != b.D ? a.D.CompareTo(b.D) : a.X != b.X ? a.X.CompareTo(b.X) : a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.Z.CompareTo(b.Z));
-                foreach (var (_, cx, cy, cz) in wanted) LoadSector(f, SectorField.Key(cx, cy, cz), cx, cy, cz);
+                foreach (var (_, cx, cy, cz) in wanted) LoadSector(f, _bubbles is not null ? SectorField.WideKey(cx, cy, cz) : SectorField.Key(cx, cy, cz), cx, cy, cz);
             }
         }
 

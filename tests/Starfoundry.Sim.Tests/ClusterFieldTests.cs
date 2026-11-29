@@ -454,6 +454,7 @@ public class ClusterFieldTests
         Assert.NotEqual(C.Hash, Variant(c => c["radius_percent"] = 200).Hash);
         var noClusters = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "content", "core.json")))!.AsObject();
         noClusters["world"]!["field"]!.AsObject().Remove("clusters");
+        noClusters["world"]!["scale"]!.AsObject().Remove("bubbles"); // the bubbles of ADR 0056 need the clusters
         var content = ContentDb.FromJson(noClusters.ToJsonString());
         Assert.Null(content.World!.Field!.Clusters);
         var w = SimWorld.CreateGalaxy(content, GameMode.Sandbox, Seed, threats: false, stationRules: false, structures: true);

@@ -2415,6 +2415,11 @@
         "sector_cells": 10000, "load_cells": 40000, "keep_cells": 60000, "exclusion_cells": 25000, "margin_cells": 700,
         "cluster_radius_base_cells": 4000, "cluster_radius_per_richness_cells": 2000, "giant_margin_cells": 3000,
         "class_radius_percent": [1500, 2500, 4000, 10000], "scan_range_percent": 13334, "zone_cells": 3000, "far_glow_cells": 400000
+      },
+      "bubbles": {
+        "spacing_cells": 8000000000, "radius_cells": 1500000000, "world_limit_cells": 40000000000,
+        "planets": { "count_weights": [25, 35, 25, 15], "distance_cells": [250000000, 1200000000], "radius_cells": [1500000, 40000000], "gap_cells": 20000000, "zone_cells": 100000 },
+        "cruise": { "speed_units_per_tick": 80000000, "spin_up_ticks": 480, "brake_ticks": 600, "spool_doubling_ticks": 30 }
       }
     },
     "field": {

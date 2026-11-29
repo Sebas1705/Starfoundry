@@ -232,6 +232,7 @@ public sealed partial class BeltNetwork
     }
 
     private static long ISqrt(long n) => IntMath.ISqrt(n);
+    private static long ISqrt(Int128 n) => IntMath.ISqrt(n);
 
     /// <summary>
     /// How fast the player's ship goes, in thousandths of a unit per tick (0 without a ship structure): the commanded speed, and with flight inertia
@@ -241,8 +242,8 @@ public sealed partial class BeltNetwork
     {
         int commanded = CommandedSpeedMilli(player);
         if (!FlightInertia || !_players.TryGetValue(player, out var p) || !p.HasVelocity) return commanded;
-        long real = ISqrt((long)p.VelX * p.VelX + (long)p.VelY * p.VelY + (long)p.VelZ * p.VelZ);
-        return (int)Math.Max(commanded, real);
+        long real = ISqrt((Int128)p.VelX * p.VelX + (Int128)p.VelY * p.VelY + (Int128)p.VelZ * p.VelZ); // 128 bits: the system cruise of ADR 0056 squares past 64
+        return (int)Math.Min(int.MaxValue, Math.Max(commanded, real));
     }
 
     private int CommandedSpeedMilli(int player)

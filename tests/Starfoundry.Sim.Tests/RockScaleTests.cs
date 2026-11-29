@@ -104,6 +104,7 @@ public class RockScaleTests
         // content without the block: the flag changes nothing at all
         var root = Root();
         root["world"]!["scale"]!.AsObject().Remove("rocks");
+        root["world"]!["scale"]!.AsObject().Remove("bubbles"); // the bubbles of ADR 0056 need the rock scale
         var without = ContentDb.FromJson(root.ToJsonString());
         Assert.NotEqual(C.Hash, without.Hash);
         Assert.Null(without.World!.Scale!.Rocks);

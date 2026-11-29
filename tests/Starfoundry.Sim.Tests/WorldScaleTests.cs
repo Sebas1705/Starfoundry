@@ -14,7 +14,7 @@ public class WorldScaleTests
     private static readonly ContentDb C = TestContent.CoreFloor;
 
     private static SimWorld World(WorldRules? rules = null, ulong seed = Seed, ContentDb? content = null, GameMode mode = GameMode.Sandbox) =>
-        SimWorld.CreateGalaxy(content ?? C, mode, seed, threats: false, stationRules: false, structures: true, rules: rules);
+        SimWorld.CreateGalaxy(content ?? C, mode, seed, threats: false, stationRules: false, structures: true, rules: (rules ?? new WorldRules()).WithLegacySystemBubbles(true)); // this slice is the world before the system bubbles (ADR 0056)
 
     private static JsonObject Root() => JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "content", "core.json")))!.AsObject();
 
