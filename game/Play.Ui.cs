@@ -92,7 +92,7 @@ public partial class Play
         int d = Net.DepositDensity(deposit);
         string vein = L(d < 60 ? "density.poor" : d <= 120 ? "density.normal" : "density.rich", d);
         if (!Net.DepositIsFieldRock(deposit)) return vein;
-        int size = Net.DepositRockScalePermille(deposit) * 100 / Net.RockRadiusPercent; // rocks of the infinite field vary in size (ADR 0040): the size word comes first; the clustered field draws them 2.5 times wider (ADR 0046), the words keep their classes
+        int size = Net.DepositNormalScalePermille(deposit) * 100 / Net.RockRadiusPercent; // rocks of the infinite field vary in size (ADR 0040): the size word comes first; the clustered field draws them 2.5 times wider (ADR 0046), the words keep their classes
         return L(size < 700 ? "size.small" : size < 1100 ? "size.medium" : size < 1600 ? "size.large" : "size.huge") + ", " + vein;
     }
 

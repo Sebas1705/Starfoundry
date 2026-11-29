@@ -22,7 +22,7 @@ public static class CommandCodec
     /// <summary>Version 2 added the content hash to the header, version 3 the game mode, version 4 the galaxy seed, version 5 the threat flag.</summary>
     /// Version 6 added the station-rules flag (bit 1); the structures flag (bit 2) uses a bit that version 6 left free,
     /// so logs written before it simply read as structures off and the version stays 6.
-    private const byte LogVersion = 30;
+    private const byte LogVersion = 31;
     /// <summary>The newest command log version this build writes and reads (the save screen compares a save's version with it).</summary>
     public static int CurrentLogVersion => LogVersion;
     /// Version 7 added the world rules block (flags bit 3, written only for non-default rules). Version 8 added the scenario id (flags bit 4).
@@ -34,6 +34,7 @@ public static class CommandCodec
     /// Version 17 added the SetAim command (tag 59) and ADR 0036: free fire with projectiles and recoil, hold overflow, regrowing deposits and the resource density rule. Logs of versions 5 to 16 read with <see cref="WorldRules.LegacyFeel"/> and <see cref="WorldRules.LegacyResources"/> on, so they replay as recorded; the reader refuses SetAim in them.
     /// Version 19 added dropping items and picking them up by hand (ADR 0038): the DropItems and PickUp commands (tags 60 and 61). The reader refuses them in logs of versions 5 to 18; the world rules do not change.
     /// Version 23 added the antenna variants (short and long range sensors, the comms antenna) and the heavy cannon (ADR 0042): scanner and navigation reach from fitted antennas, stacking with diminishing returns, and a slow heavy gun volley. It adds no command. Logs of versions 5 to 22 read with <see cref="WorldRules.LegacyArms"/> on, so they replay as recorded. (Version 22 belongs to the dock module.)
+    /// Version 31 added the rock scale (ADR 0054): rocks from tens of metres to 1.6 km, sectors of 10 km, clusters 6 to 14 km across, a scan of 40 km. It adds no command. Logs of versions 5 to 30 read with <see cref="WorldRules.LegacyRockScale"/> on, so they replay as recorded.
     /// Version 30 added the world scale slice (ADR 0053): systems and rock clusters far apart, the ore farther out, a bounded field, and the cruise drive: the SetCruise command (tag 73). Logs of versions 5 to 29 read with <see cref="WorldRules.LegacyWorldScale"/> on, so they replay as recorded; the reader refuses tag 73 in them.
     /// Version 29 added large modules (ADR 0051): a design or blueprint may carry spans, squares of 2 or 3 module cells of one kind with a joined floor, written with tags 71 (the blueprint: a flags byte for the interior, the collars and the machine turns, then the parts) and 72 (the ship design). Logs of versions 5 to 28 read with <see cref="WorldRules.LegacyLargeModules"/> on, so they replay as recorded; the reader refuses tags 71 and 72 in them.
     /// Version 28 added multi-cell machines (ADR 0050): a machine of a station floor plan has a footprint of several cells and a turn. A blueprint with a turned machine is written with the extended tag 70 (a flags byte, then the usual parts, and a turn byte per machine); every other blueprint keeps its tag. Logs of versions 5 to 27 read with <see cref="WorldRules.LegacyFootprints"/> on, so they replay as recorded; the reader refuses tag 70 in them.
@@ -752,6 +753,7 @@ public static class CommandCodec
         if (version < 24) rules = rules.WithLegacyBlueprint(true); // and before stations were edited in the blueprint editor (ADR 0043)
         if (version < 25) rules = rules.WithLegacyInterior(true); // and before the station floor plan (ADR 0044)
         if (version < 26) rules = rules.WithLegacyRockClusters(true); // and before the clustered rock field (ADR 0046)
+        if (version < 31) rules = rules.WithLegacyRockScale(true); // and before the rock scale (ADR 0054)
         if (version < 30) rules = rules.WithLegacyWorldScale(true); // and before the world scale and the cruise drive (ADR 0053)
         if (version < 29) rules = rules.WithLegacyLargeModules(true); // and before large modules (ADR 0051)
         if (version < 28) rules = rules.WithLegacyFootprints(true); // and before multi-cell machines (ADR 0050)

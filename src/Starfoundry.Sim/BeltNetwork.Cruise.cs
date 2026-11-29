@@ -53,7 +53,7 @@ public sealed partial class BeltNetwork
         }
         if (_clusters is not null && _field is not null && Galaxy is not null)
         {
-            long zone = (long)sc.Cruise.ZoneSectors * _field.SectorCells;
+            long zone = _rocks?.ZoneCells ?? (long)sc.Cruise.ZoneSectors * _field.SectorCells;
             long box = horizon / cu + 1 + _clusters.MaxReachCells + zone;
             long cx = x / cu, cy = y / cu, cz = z / cu;
             foreach (var p in ClusterField.ParentsInBox(_field, _clusters, Galaxy.Seed, cx - box, cx + box, cy - box, cy + box, cz - box, cz + box, Rules.LegacyResources ? 100 : Rules.ResourceDensityPercent))

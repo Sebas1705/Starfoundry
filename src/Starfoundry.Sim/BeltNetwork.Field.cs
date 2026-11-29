@@ -32,9 +32,13 @@ public sealed partial class BeltNetwork
 
     private ClusterRules? _clusters;
     private WorldScaleRules? _scale;
+    private RockScaleRules? _rocks;
 
     /// <summary>The world scale of this world (ADR 0053, stage 2 slice): null for content without a scale block, a legacy world and a world that is not wide.</summary>
     public WorldScaleRules? Scale => _scale;
+
+    /// <summary>The rock scale of this world (ADR 0054): null for content without the <c>rocks</c> block, a world with <see cref="WorldRules.LegacyRockScale"/> or <see cref="WorldRules.LegacyRockClusters"/>, and a world without the world scale.</summary>
+    public RockScaleRules? RockScale => _rocks;
 
     /// <summary>True when the rocks of this world come from the clustered generator (ADR 0046): a rock field, content with clusters and no <see cref="WorldRules.LegacyRockClusters"/>.</summary>
     public bool HasRockClusters => _clusters is not null;
@@ -44,6 +48,8 @@ public sealed partial class BeltNetwork
         _field = Galaxy is { Wide: true } && !Rules.LegacyField ? Content?.World?.Field : null;
         _scale = _field is not null && !Rules.LegacyWorldScale ? Content?.World?.Scale : null;
         if (_scale is not null && _field is not null) _field = _scale.Apply(_field);
+        _rocks = _scale?.Rocks is { } rs && _field?.Clusters is not null && !Rules.LegacyRockScale && !Rules.LegacyRockClusters ? rs : null;
+        if (_rocks is not null) _field = _rocks.Apply(_field!);
         _clusters = _field is not null && !Rules.LegacyRockClusters ? _field.Clusters : null;
     }
 
@@ -76,6 +82,12 @@ public sealed partial class BeltNetwork
 
     /// <summary>Side of a sector in cells (0 without a rock field).</summary>
     public int FieldSectorCells => _field?.SectorCells ?? 0;
+
+    /// <summary>Distance in cells within which sectors of the field are loaded around a ship (0 without a rock field).</summary>
+    public int FieldLoadCells => _field?.LoadCells ?? 0;
+
+    /// <summary>How far the client draws the far glow of a cluster, in cells: the rock scale says (ADR 0054), else 2,800.</summary>
+    public int ClusterGlowCells => _rocks?.FarGlowCells ?? 2800;
 
     /// <summary>The rock radius law in percent of the reference size: 250 in the clustered field, 100 in the uniform one (the size words and the model classes divide by it).</summary>
     public int RockRadiusPercent => _clusters?.RadiusPercent ?? 100;
@@ -238,6 +250,20 @@ public sealed partial class BeltNetwork
         return d.Radius > 0 ? (int)((long)d.Radius * 1000 / DepositRules.BaseRockRadiusUnits) : DepositRules.RockScalePermille(d.Initial);
     }
 
+    /// <summary>
+    /// The size of the deposit's rock in thousandths of the reference rock with the rock scale of ADR 0054 divided out: the size class the rock belongs to (small, medium, large, giant) decides what
+    /// word and what model it gets, whatever the world's scale. Equals <see cref="DepositRockScalePermille"/> without the rock scale.
+    /// </summary>
+    public int DepositNormalScalePermille(int id)
+    {
+        var d = GetDeposit(id);
+        int scale = DepositRockScalePermille(id);
+        if (_rocks is null || _clusters is null || !d.Streamed) return scale;
+        int r = d.Radius;
+        int cls = r <= _clusters.RadiusOf(_clusters.SmallMass.Max) ? 0 : r <= _clusters.RadiusOf(_clusters.MediumMass.Max) ? 1 : r <= _clusters.RadiusOf(_clusters.LargeMass.Max) ? 2 : 3;
+        return (int)((long)scale * 100 / _rocks.ClassRadiusPercent[cls]);
+    }
+
     /// <summary>Changes when the slot holds another rock than before (a field rock was forgotten and the slot reused); 0 for an ordinary deposit.</summary>
     public int DepositSerial(int id) => GetDeposit(id).Serial;
 
@@ -248,6 +274,7 @@ public sealed partial class BeltNetwork
         _field = other._field;
         _clusters = other._clusters;
         _scale = other._scale;
+        _rocks = other._rocks;
         _fieldSerial = other._fieldSerial;
         _fieldLoaded = other._fieldLoaded;
         _fieldCells.Clear();

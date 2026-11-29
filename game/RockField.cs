@@ -15,8 +15,9 @@ namespace Starfoundry.Game;
 public sealed partial class RockField : Node3D
 {
     /// <summary>Distance in cells from the camera to a sector box within which the sector draws its near tier.</summary>
-    public const float NearRange = 110f;
-    private const float Hysteresis = 25f;
+    public const float BaseNearRange = 110f;
+    private float NearRange = BaseNearRange;
+    private float Hysteresis = 25f;
 
     private sealed class Slot { public bool Known; public int Serial; public bool Shown; public int Level; public long Sector; }
 
@@ -49,6 +50,8 @@ public sealed partial class RockField : Node3D
     /// <summary>Brings the batches in step with the simulation and picks the tier of each sector for the camera at <paramref name="camera"/> (cells).</summary>
     public void Sync(BeltNetwork net, ContentDb content, Vector3 camera)
     {
+        float scale = net.RockScale is null ? 1f : 20f; // rocks of the rock scale (ADR 0054) are 15 to 100 times bigger: their detailed tier is worth drawing from 20 times as far
+        NearRange = BaseNearRange * scale; Hysteresis = 25f * scale;
         int count = net.DepositCount;
         while (_slots.Count < count) _slots.Add(new Slot());
         for (int d = 0; d < count; d++)
@@ -152,7 +155,7 @@ public sealed partial class RockField : Node3D
             if (!s.Shown) continue;
             var q = net.DepositPosition(d);
             int scalePermille = net.DepositRockScalePermille(d);
-            int cls = DepositView.SizeClass(scalePermille * 100 / radiusPercent);
+            int cls = DepositView.SizeClass(net.DepositNormalScalePermille(d) * 100 / radiusPercent);
             int bucket = DepositView.Bucket(net.DepositDensity(d));
             int h = Hash(q.X, q.Y, q.Z);
             var rng = new Models.Rng(h);

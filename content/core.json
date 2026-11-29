@@ -2375,7 +2375,12 @@
     "salvage": { "range_cells": 12, "ticks": 60 },
     "scale": {
       "spacing_cells": 100000, "super_cells": 100000, "background_permille": 0, "ore_distance_percent": 5000, "field_radius_cells": 600000, "nav_range_percent": 37500,
-      "cruise": { "speed_units_per_tick": 24000, "spin_up_ticks": 360, "brake_ticks": 180, "drop_units_per_tick": 960, "zone_sectors": 2 }
+      "cruise": { "speed_units_per_tick": 24000, "spin_up_ticks": 360, "brake_ticks": 180, "drop_units_per_tick": 960, "zone_sectors": 2 },
+      "rocks": {
+        "sector_cells": 10000, "load_cells": 40000, "keep_cells": 60000, "exclusion_cells": 25000, "margin_cells": 700,
+        "cluster_radius_base_cells": 4000, "cluster_radius_per_richness_cells": 2000, "giant_margin_cells": 3000,
+        "class_radius_percent": [1500, 2500, 4000, 10000], "scan_range_percent": 13334, "zone_cells": 3000, "far_glow_cells": 400000
+      }
     },
     "field": {
       "sector_cells": 200, "load_cells": 360, "keep_cells": 480, "exclusion_cells": 470, "margin_cells": 8,

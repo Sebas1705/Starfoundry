@@ -13,7 +13,8 @@ namespace Starfoundry.Game;
 /// </summary>
 public sealed partial class ClusterGlow : Node3D
 {
-    private const float Shell = 470f, MaxDistance = 2800f, RefreshSeconds = 1.0f;
+    private const float Shell = 470f, RefreshSeconds = 1.0f;
+    private float _maxDistance = 2800f, _fade = 260f; // the rock scale (ADR 0054) stretches both: the glow reaches 400 km and fades in over 13 km
     private const int Capacity = 192;
 
     private sealed class Layer { public MultiMeshInstance3D Node = null!; public MultiMesh Mm = null!; public List<(Vector3 C, float R, float Strength)> Live = new(); }
@@ -66,12 +67,13 @@ void fragment() {
     /// <summary>Call every frame with the camera position in cells; refreshes the cluster list about once a second.</summary>
     public void Update(BeltNetwork net, ContentDb content, Vector3 camera, double delta, int loadCells)
     {
+        _maxDistance = net.ClusterGlowCells; _fade = 260f * Math.Max(1, net.FieldSectorCells) / 200f;
         _clock += delta;
         if (_clock >= RefreshSeconds)
         {
             _clock = 0;
             var units = View.ToUnitsTrunc(camera); // the camera is in view space: back to simulation units
-            _parents = net.ClustersNear(units.X, units.Y, units.Z, (int)MaxDistance);
+            _parents = net.ClustersNear(units.X, units.Y, units.Z, (int)_maxDistance);
         }
         foreach (var l in _layers.Values) l.Live.Clear();
         foreach (var p in _parents)
@@ -80,8 +82,8 @@ void fragment() {
             float dist = (c - camera).Length();
             float r = p.Radius * (p.Shape == 1 ? 0.8f : 1f);
             float inner = r * 0.6f + loadCells * 0.7f; // inside this the real rocks are loaded around you
-            float fadeIn = Mathf.Clamp((dist - inner) / 260f, 0f, 1f);
-            float fadeFar = Mathf.Clamp(1f - dist / MaxDistance, 0f, 1f);
+            float fadeIn = Mathf.Clamp((dist - inner) / _fade, 0f, 1f);
+            float fadeFar = Mathf.Clamp(1f - dist / _maxDistance, 0f, 1f);
             float strength = fadeIn * fadeFar * (0.45f + 0.11f * p.Richness);
             if (strength <= 0.01f) continue;
             LayerOf(content.Items[p.Item].Id).Live.Add((c, r, strength));
