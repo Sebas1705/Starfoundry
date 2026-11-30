@@ -118,7 +118,7 @@ public partial class Play
             case 146: GD.Print($"UIKEYS V weapon={_weaponGroup}"); SendKey(Key.Key1); break;
             case 152: GD.Print($"UIKEYS 1 weapon={_weaponGroup}"); SendKey(Key.Z); break;
             case 158: GD.Print($"UIKEYS Z assist={FlightAssistOn}"); SendKey(Key.F); break;
-            case 164: GD.Print($"UIKEYS F standing={Standing}"); SendKey(Key.F2); SendKey(Key.F10); SendKey(Key.T); SendKey(Key.G); SendKey(Key.U); break;
+            case 164: GD.Print($"UIKEYS F standing={Standing}"); SendKey(Key.F2); SendKey(Key.F10); SendKey(Key.U); break;
             case 170: GD.Print($"UIKEYS old keys computer={_computerTab} designer={DesignerOpen} research={ResearchOpen} map={_mapOpen} pause={PauseOpen}"); GetTree().Quit(); break;
         }
     }

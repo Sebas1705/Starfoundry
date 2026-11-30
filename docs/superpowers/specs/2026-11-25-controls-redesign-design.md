@@ -56,7 +56,7 @@ The tabs reuse the existing panel code; the work is the frame, the tab switching
 | Z X (roll) | Q E |
 | E (sit) | F |
 | U (dock) | F (at a port) |
-| F10 (inventory), F2 (designer), T (research), G and J (map and jump), H (details) | the ship computer tabs; direct keys I, M, B; H becomes the HUD detail cycle |
+| F10 (inventory), F2 (designer), T (research), G and J (map and jump), H (details) | the ship computer tabs; direct keys I, M, B (later also T research, J info, G designer, P settings, X systems, so every tab has a key shown on its button); H becomes the HUD detail cycle |
 | F3 and Shift+F3 (HUD mode and detail) | Settings tab, H for the detail |
 | F4 (focus a cockpit screen) | F at the console, or look at it (auto-frame) |
 | F7 (assign drones) and `[` `]` | Systems tab, and F on a deposit |
@@ -78,7 +78,7 @@ The tabs reuse the existing panel code; the work is the frame, the tab switching
 - A scripted run drives the main flows with the new keys only: sit (F), fly, dock (F), open the computer (Tab) and each tab, inventory (I), build (B), map (M), scan (K), fire and cycle (V, wheel, 1-4).
 - `--ui-audit` clean at 720p and 1080p for the ship computer in es and en.
 - F1 help is generated and fits on one screen at 720p.
-- No old key (F3, F4, F7, F8, F10, U, G, J, T, O, P, L) does anything except where this spec lists it.
+- No old key (F3, F4, F7, F8, F10, U, O, L) does anything except where this spec lists it. G, J, T and P are reused as the direct keys of the Designer, Info, Research and Settings tabs (with X for Systems); they open the computer tab and nothing else.
 
 ## 8. Order of work
 1. The registry and its tests, with the current bindings ported 1:1 (no behaviour change), generating the key panel and help.

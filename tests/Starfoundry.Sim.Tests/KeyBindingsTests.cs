@@ -28,10 +28,10 @@ public class KeyBindingsTests
     public void AFreeKeyIsAssigned()
     {
         var ed = Fresh();
-        Assert.Equal(AssignKind.Ok, ed.Assign("scan", 0, "J").Kind);
-        Assert.Equal("J", ed.KeyAt("scan", 0));
+        Assert.Equal(AssignKind.Ok, ed.Assign("scan", 0, "L").Kind);
+        Assert.Equal("L", ed.KeyAt("scan", 0));
         Assert.True(ed.IsCustom("scan"));
-        Assert.Equal(AssignKind.NoChange, ed.Preview("scan", 0, "J").Kind);
+        Assert.Equal(AssignKind.NoChange, ed.Preview("scan", 0, "L").Kind);
     }
 
     [Fact]
@@ -102,12 +102,12 @@ public class KeyBindingsTests
         var ed = Fresh();
         foreach (var k in new[] { "Escape", "F1", "Tab" }) Assert.Equal(AssignKind.Reserved, ed.Preview("scan", 0, k).Kind);
         foreach (var id in new[] { "cancel", "help", "computer", "fire", "place", "weaponPick", "hotbar", "tabPick", "weaponWheel" })
-            Assert.Equal(AssignKind.Locked, ed.Preview(id, 0, "J").Kind);
+            Assert.Equal(AssignKind.Locked, ed.Preview(id, 0, "L").Kind);
         Assert.Equal(AssignKind.Invalid, ed.Preview("scan", 0, "Ctrl").Kind);
         Assert.Equal(AssignKind.Invalid, ed.Preview("scan", 0, "@click").Kind);
         Assert.Equal(AssignKind.Invalid, ed.Preview("scan", 0, "Nope").Kind);
-        Assert.Equal(AssignKind.Invalid, ed.Preview("nope", 0, "J").Kind);
-        Assert.Equal(AssignKind.Invalid, ed.Preview("scan", 3, "J").Kind);
+        Assert.Equal(AssignKind.Invalid, ed.Preview("nope", 0, "L").Kind);
+        Assert.Equal(AssignKind.Invalid, ed.Preview("scan", 3, "L").Kind);
         Assert.Empty(ed.Overrides);
     }
 
@@ -127,11 +127,11 @@ public class KeyBindingsTests
     public void ResetGoesBackToTheDefaults()
     {
         var ed = Fresh();
-        ed.Assign("scan", 0, "J");
-        ed.Assign("assist", 0, "X");
+        ed.Assign("scan", 0, "L");
+        ed.Assign("assist", 0, "U");
         ed.Reset("scan");
         Assert.Equal("K", ed.KeyAt("scan", 0));
-        Assert.Equal("X", ed.KeyAt("assist", 0));
+        Assert.Equal("U", ed.KeyAt("assist", 0));
         ed.ResetAll();
         Assert.Empty(ed.Overrides);
     }
@@ -140,7 +140,7 @@ public class KeyBindingsTests
     public void ResetNeverLeavesACollision()
     {
         var ed = Fresh();
-        ed.Assign("scan", 0, "J");
+        ed.Assign("scan", 0, "L");
         ed.Assign("assist", 0, "K"); // takes the default key of scan
         ed.Reset("scan");            // scan wants K back: assist gives it up
         Assert.Equal("K", ed.KeyAt("scan", 0));
@@ -153,8 +153,8 @@ public class KeyBindingsTests
         var ed = Fresh();
         int n = 0;
         ed.Changed += () => n++;
-        ed.Assign("scan", 0, "J");
-        ed.Swap("assist", 0, "J");
+        ed.Assign("scan", 0, "L");
+        ed.Swap("assist", 0, "L");
         ed.ResetAll();
         Assert.Equal(3, n);
     }
@@ -163,18 +163,18 @@ public class KeyBindingsTests
     public void OverridesRoundTripThroughSettingsPairs()
     {
         var ed = Fresh();
-        ed.Assign("scan", 0, "J");
+        ed.Assign("scan", 0, "L");
         ed.Swap("roll", 0, "E");
         ed.Clear("assist", 0);
         var pairs = ed.ToPairs();
-        Assert.Contains(new KeyValuePair<string, string>("bind.scan", "J"), pairs);
+        Assert.Contains(new KeyValuePair<string, string>("bind.scan", "L"), pairs);
         Assert.Contains(new KeyValuePair<string, string>("bind.roll", "E,Q"), pairs);
         Assert.Contains(new KeyValuePair<string, string>("bind.assist", "None"), pairs);
         var back = new KeyBindingEditor(KeyBindingEditor.ParsePairs(pairs));
         Assert.Equal(ed.ToPairs(), back.ToPairs());
         var settings = GameSettings.Parse(new GameSettings().Serialize() + string.Join('\n', pairs.Select(p => p.Key + "=" + p.Value)));
-        Assert.Equal("J", settings.Bindings["scan"][0]);
-        Assert.Contains("bind.scan=J", settings.Serialize());
+        Assert.Equal("L", settings.Bindings["scan"][0]);
+        Assert.Contains("bind.scan=L", settings.Serialize());
         Assert.Equal(settings.Serialize(), GameSettings.Parse(settings.Serialize()).Serialize());
     }
 
@@ -188,9 +188,9 @@ public class KeyBindingsTests
     [Fact]
     public void LoadingIgnoresWhatItDoesNotKnowWithoutCrashing()
     {
-        var text = "bind.nope=J\nbind.scan=Nonsense\nbind.assist=Tab\nbind.cancel=J\nbind.fire=J\nbind.computer=J\nbind.interact=\nbind.move=X\nbind.look=Ctrl\nbind.weaponPick=J\nbind.=x\nbind.hudDetail=U,V,W\nbind.recipe=none";
+        var text = "bind.nope=L\nbind.scan=Nonsense\nbind.assist=Tab\nbind.cancel=L\nbind.fire=L\nbind.computer=L\nbind.interact=\nbind.move=L\nbind.look=Ctrl\nbind.weaponPick=L\nbind.=x\nbind.hudDetail=U,V,W\nbind.recipe=none";
         var s = GameSettings.Parse(text);
-        Assert.Equal(new[] { "X", "A", "S", "D" }, s.Bindings["move"]);
+        Assert.Equal(new[] { "L", "A", "S", "D" }, s.Bindings["move"]);
         foreach (var id in new[] { "nope", "scan", "assist", "cancel", "fire", "computer", "interact", "look", "weaponPick", "recipe" }) Assert.False(s.Bindings.ContainsKey(id), id);
         Assert.Equal(new[] { "U" }, s.Bindings["hudDetail"]); // keys beyond the slots are dropped
     }
@@ -208,8 +208,8 @@ public class KeyBindingsTests
     [Fact]
     public void ActionIdsInTheFileAreCaseInsensitiveAndKeysTolerateSpacesAndQuotes()
     {
-        var s = GameSettings.Parse("bind.SCAN=\" J \"");
-        Assert.Equal("J", s.Bindings["scan"][0]);
+        var s = GameSettings.Parse("bind.SCAN=\" L \"");
+        Assert.Equal("L", s.Bindings["scan"][0]);
     }
 
     [Fact]

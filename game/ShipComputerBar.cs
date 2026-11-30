@@ -1,94 +1,131 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Starfoundry.Ui;
 
 namespace Starfoundry.Game;
 
 /// <summary>
-/// The tab strip of the ship computer: one icon button per tab (with the tab number and, when there is room, the name), the tab keys at the
-/// ends and a close button. It only reports clicks; <see cref="Play"/> decides what each tab shows.
+/// The tab strip of the ship computer: one small icon button per tab, each with the key that opens it drawn as a key cap on its corner, and a
+/// close button that carries the computer key. The name of a tab, its key and the reason a tab is off are the tooltip. It only reports clicks;
+/// <see cref="Play"/> decides what each tab shows. Every size of the strip is a constant in <see cref="Metrics"/>, so making it smaller later
+/// is one edit.
 /// </summary>
 public partial class ShipComputerBar : PanelContainer
 {
-    public const float Height = 58f;
+    /// <summary>The sizes of the strip, in one place. Change <see cref="Button"/> to shrink or grow the whole strip.</summary>
+    public static class Metrics
+    {
+        /// <summary>The side of a tab button (they are square).</summary>
+        public const float Button = 34f;
+        /// <summary>The icon inside a tab button.</summary>
+        public const int Icon = 20;
+        /// <summary>The font size of the key cap on a button's corner.</summary>
+        public const int CapFont = 10;
+        /// <summary>Space between the buttons.</summary>
+        public const float Gap = 4f;
+        /// <summary>Space between the buttons and the edge of the strip.</summary>
+        public const float Pad = 4f;
+        /// <summary>The space the border takes on each side.</summary>
+        public const float Border = 1f;
+    }
+
+    /// <summary>The height of the strip; the pages under it start below this.</summary>
+    public const float Height = Metrics.Button + 2f * (Metrics.Pad + Metrics.Border);
+
+    /// <summary>The width of the strip: every tab, the close button, the gaps and the margins.</summary>
+    public static float StripWidth => (ShipComputerTabs.All.Count + 1) * Metrics.Button + ShipComputerTabs.All.Count * Metrics.Gap + 2f * (Metrics.Pad + Metrics.Border);
 
     public event Action<ComputerTab>? TabChosen;
     public event Action? CloseRequested;
 
     private readonly Dictionary<ComputerTab, Button> _buttons = new();
-    private HBoxContainer _row = null!;
     private Button _close = null!;
-    private float _width;
     private string _signature = "";
 
     public override void _Ready()
     {
         Theme = UiTheme.Create();
-        AddThemeStyleboxOverride("panel", UiTheme.Box(UiTheme.Solid, UiTheme.EdgeStrong, 8, 5f));
+        AddThemeStyleboxOverride("panel", UiTheme.Box(UiTheme.Solid, UiTheme.EdgeStrong, 8, Metrics.Pad));
         MouseFilter = MouseFilterEnum.Stop;
-        _row = new HBoxContainer();
-        _row.AddThemeConstantOverride("separation", 4);
-        AddChild(_row);
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", (int)Metrics.Gap);
+        AddChild(row);
         foreach (var tab in ShipComputerTabs.All)
         {
             var t = tab;
-            var b = UiKit.Button("", () => TabChosen?.Invoke(t), 13);
+            var b = IconButton(() => TabChosen?.Invoke(t));
             b.ToggleMode = true;
-            b.ExpandIcon = false;
-            b.IconAlignment = HorizontalAlignment.Left;
-            b.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            b.FocusMode = FocusModeEnum.None; // Q and E (or a click) change tab; the pages keep the keyboard focus
             b.Name = "Tab" + t;
-            b.AddThemeConstantOverride("icon_max_width", 20);
-            b.AddThemeColorOverride("icon_normal_color", UiTheme.Muted);
-            b.AddThemeColorOverride("icon_pressed_color", Colors.White);
-            b.AddThemeColorOverride("icon_hover_color", Colors.White);
-            b.AddThemeColorOverride("icon_hover_pressed_color", Colors.White);
             _buttons[t] = b;
-            _row.AddChild(b);
+            row.AddChild(b);
         }
-        _close = UiKit.Button("", () => CloseRequested?.Invoke(), 13);
-        _close.Icon = Icons.Get("tool:close", 18);
-        _close.ExpandIcon = false;
-        _close.FocusMode = FocusModeEnum.None;
+        _close = IconButton(() => CloseRequested?.Invoke());
         _close.Name = "CloseComputer";
-        _close.CustomMinimumSize = new Vector2(44f, 0f);
-        _row.AddChild(_close);
+        _close.Icon = Icons.Get("tool:close", Metrics.Icon);
+        row.AddChild(_close);
+        CustomMinimumSize = new Vector2(StripWidth, Height);
     }
 
-    /// <summary>Puts the strip in a rectangle and refreshes the buttons (the active tab, the tabs that are off, the language).</summary>
-    public void Set(float x, float y, float width, ComputerTab? active, ComputerAvailability availability)
+    /// <summary>A square button with a centred icon; its key cap is added by <see cref="Cap"/>.</summary>
+    private static Button IconButton(Action pressed)
     {
-        if (_row is null) return;
-        string sig = $"{width}|{active}|{availability}|{Loc.Lang}";
-        Position = new Vector2(x, y);
+        var b = UiKit.Button("", pressed, 12);
+        b.ExpandIcon = false;
+        b.IconAlignment = HorizontalAlignment.Center;
+        b.VerticalIconAlignment = VerticalAlignment.Center;
+        b.FocusMode = FocusModeEnum.None; // a key (or a click) changes tab; the pages keep the keyboard focus
+        b.CustomMinimumSize = new Vector2(Metrics.Button, Metrics.Button);
+        b.AddThemeConstantOverride("icon_max_width", Metrics.Icon);
+        b.AddThemeColorOverride("icon_normal_color", UiTheme.Muted);
+        b.AddThemeColorOverride("icon_pressed_color", Colors.White);
+        b.AddThemeColorOverride("icon_hover_color", Colors.White);
+        b.AddThemeColorOverride("icon_hover_pressed_color", Colors.White);
+        b.AddThemeColorOverride("icon_disabled_color", new Color(0.4f, 0.43f, 0.5f));
+        return b;
+    }
+
+    /// <summary>Sets (or replaces) the key cap on the bottom right corner of a button.</summary>
+    private static void SetCap(Button b, string text, KeyCapLook look)
+    {
+        if (b.GetNodeOrNull("KeyCap") is { } old) { b.RemoveChild(old); old.QueueFree(); }
+        var cap = KeyCaps.Make(text, Metrics.CapFont, look, padX: 3f, padY: 0f, minWidth: Metrics.CapFont);
+        cap.Name = "KeyCap";
+        cap.SetAnchorsPreset(LayoutPreset.BottomRight);
+        cap.GrowHorizontal = GrowDirection.Begin;
+        cap.GrowVertical = GrowDirection.Begin;
+        cap.OffsetRight = -1f;
+        cap.OffsetBottom = -1f;
+        b.AddChild(cap);
+    }
+
+    /// <summary>Puts the strip with its right edge at <paramref name="right"/> and refreshes the buttons (the active tab, the tabs that are off, the keys, the language).</summary>
+    public void Set(float right, float y, ComputerTab? active, ComputerAvailability availability)
+    {
+        if (_close is null) return;
+        string keys = string.Join(",", ShipComputerTabs.All.Select(ShipComputerTabs.KeyCap));
+        string sig = $"{active}|{availability}|{Loc.Lang}|{keys}|{InputActions.PrimaryCap("computer")}";
+        Position = new Vector2(right - StripWidth, y);
         if (sig == _signature) return;
         _signature = sig;
-        _width = width;
-        float inner = width - 10f - 4f * ShipComputerTabs.All.Count - 56f; // margins, gaps and the close button
-        float per = inner / ShipComputerTabs.All.Count;
-        // The names show when each tab has room for its number, icon and a short name; otherwise the icon and the number stay and the name is the tooltip.
-        bool names = per >= 96f;
         foreach (var tab in ShipComputerTabs.All)
         {
             var b = _buttons[tab];
-            int number = (int)tab + 1;
             string name = Loc.T(ShipComputerTabs.NameKey(tab));
-            b.Icon = Icons.Get(ShipComputerTabs.Icon(tab), 20);
-            b.CustomMinimumSize = new Vector2(Math.Max(34f, per), 0);
-            b.Disabled = !availability.Has(tab);
+            string cap = ShipComputerTabs.KeyCap(tab);
+            bool on = availability.Has(tab);
+            b.Icon = Icons.Get(ShipComputerTabs.Icon(tab), Metrics.Icon);
+            b.Disabled = !on;
             b.SetPressedNoSignal(active == tab);
-            b.TooltipText = number + "  " + name + (ShipComputerTabs.WhyOff(tab, availability) is { } why ? "\n" + Loc.T(why) : "");
-            b.Text = names ? number + " " + name : number.ToString();
-            b.ClipText = true; // the width of a tab never depends on its text, so no tab moves when another one is chosen
-            if (names) UiFit.ShrinkButton(b, number + " " + name, per, 13, 9, iconWidth: 24f);
+            b.TooltipText = name + "   [" + cap + "]   " + Loc.T("computer.tab.number", (int)tab + 1) + (ShipComputerTabs.WhyOff(tab, availability) is { } why ? "\n" + Loc.T(why) : "");
+            SetCap(b, cap, !on ? KeyCapLook.Disabled : active == tab ? KeyCapLook.Active : KeyCapLook.Normal);
         }
-        _close.TooltipText = Loc.T("computer.close") + "  (Tab)";
-        // After the buttons: the strip may only shrink once their minimum widths have, or it would keep the old width.
-        _row.ResetSize();
-        CustomMinimumSize = new Vector2(width, Height);
+        string tabKey = InputActions.PrimaryCap("computer");
+        _close.TooltipText = Loc.T("computer.close") + "   [" + tabKey + "]";
+        SetCap(_close, tabKey, KeyCapLook.Info);
+        CustomMinimumSize = new Vector2(StripWidth, Height);
         ResetSize();
-        Size = new Vector2(width, Height);
+        Size = new Vector2(StripWidth, Height);
     }
 }

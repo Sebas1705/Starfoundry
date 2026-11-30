@@ -61,7 +61,7 @@ public static partial class Loc
         ["inv.reactor.title"] = ("Ranura de combustible", "Fuel slot"),
         ["inv.reactor.slot"] = ("Arrastra aquí hidrógeno o celdas de combustible", "Drag hydrogen or fuel cells here"),
         ["inv.reactor.burn"] = ("Combustible para {0}", "Fuel for {0}"),
-        ["inv.reactor.cold"] = ("Sin combustible: solo da su energía de emergencia", "No fuel: it only gives its emergency power"),
+        ["inv.reactor.cold"] = ("Sin hidrógeno: solo da un hilo de energía de emergencia. Añade hidrógeno.", "No hydrogen: it only gives a trickle of emergency power. Add hydrogen."),
         ["inv.reactor.first"] = ("El reactor quema primero lo que hay en su ranura.", "The reactor burns what is in its slot first."),
         ["inv.feed.title"] = ("Alimentación automática (cuando la ranura se vacía)", "Auto-feed (when the slot runs empty)"),
         ["inv.feed.none"] = ("Ninguna", "None"),

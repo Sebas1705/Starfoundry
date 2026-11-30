@@ -4,7 +4,7 @@ Phase 4 of the [controls redesign](../superpowers/specs/2026-11-25-controls-rede
 
 ## Where
 - Main menu and pause menu: *Controls*. Ship computer, Settings tab: *Keys and shortcuts*. Both open the same page (`game/KeyBindingsPage.cs`, hosted by `MenuScreen`).
-- The page lists the actions in five groups (flying and walking, build tool, ship computer, docked, system) with the icon, name, the contexts it works in, the key cap and *Rebind*, *Clear*, *Reset*. A search box filters by name or key; *Reset all* restores every default. The list scrolls with a fade at the edge that has more rows.
+- The page lists the actions in five groups (flying and walking, build tool, ship computer, docked, system) with the icon, name, the contexts it works in (muted, under the name) and the key cap, which is itself the rebind button (click it, then press the new key; a changed key is gold), with small icon buttons to clear (cross) and reset (undo). Rows are tinted bands that light up under the pointer; group titles are accent capitals. A search box filters by name or key; *Reset all* restores every default. The list scrolls with a fade at the edge that has more rows.
 
 ## Rules (engine-free, `src/Starfoundry.Ui/KeyBindings.cs`, tests in `KeyBindingsTests`)
 - **Slots.** An action with several keys (move, climb, roll, layer, tabs, map arrows) has one row per slot ("Move - forward"). Overrides are stored per action, one key per slot.

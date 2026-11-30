@@ -18,8 +18,8 @@ public class KeyHintsTests
     {
         var s = Flying();
         Assert.Equal(HintContext.Flying, KeyHints.ContextOf(s));
-        Assert.Equal(new[] { "interact", "computer", "weapons", "scan", "roll", "assist", "hudDetail", "help" }, Ids(s)); // the fire row gives way first when the panel is full
-        Assert.Equal(new[] { "F", "Tab", "V", "K", "Q", "Z", "H", "F1" }, Rows(s).Select(r => r.Caps[0]).ToArray());
+        Assert.Equal(new[] { "computer", "weapons", "mineFire", "scan", "roll", "assist", "help" }, Ids(s)); // no permanent F row: F is the general interact key and only shows what it can do here; with room to spare the laser row stays
+        Assert.Equal(new[] { "Tab", "V", "@hold", "K", "Q", "Z", "F1" }, Rows(s).Select(r => r.Caps[0]).ToArray());
         Assert.Equal("Q", Find(s, "roll").Caps[0]);
         Assert.Equal("E", Find(s, "roll").Caps[1]);
         Assert.Equal("key.ctx.flying", KeyHints.For(s).Last().TitleKey);
@@ -30,7 +30,7 @@ public class KeyHintsTests
     {
         var s = Flying() with { HasTurnInertia = false };
         Assert.DoesNotContain("assist", Ids(s));
-        Assert.Contains("hudDetail", Ids(s));
+        Assert.DoesNotContain("hudDetail", Ids(s)); // the HUD key is not announced while the level is the standard one
     }
 
     [Fact]
@@ -65,19 +65,19 @@ public class KeyHintsTests
     [Fact]
     public void TheInteractRowSaysWhatFDoes()
     {
-        Assert.Equal("key.interact", Find(Flying(), "interact").LabelKey);
-        Assert.Equal("F", Find(Flying(), "interact").ActionKey);
+        Assert.DoesNotContain("interact", Ids(Flying())); // nothing to act on: no generic "F Interact" row
+        Assert.DoesNotContain("interact", Ids(Flying() with { Interact = HintInteract.Stand })); // standing up from the seat is not announced either
+        Assert.Equal("F", Find(Flying() with { Interact = HintInteract.Undock }, "interact").ActionKey);
         Assert.Equal("key.undock", Find(Flying() with { Interact = HintInteract.Undock }, "interact").LabelKey);
         Assert.Equal("key.dockAssist", Find(Flying() with { Interact = HintInteract.DockAssist }, "interact").LabelKey);
         Assert.Equal(KeyRowState.Active, Find(Flying() with { Interact = HintInteract.DockCancel }, "interact").State);
-        Assert.Equal("key.stand", Find(Flying() with { Interact = HintInteract.Stand }, "interact").LabelKey);
     }
 
     [Fact]
     public void DockedHidesFlightRowsAndShowsTheTransferKeys()
     {
         var s = Flying() with { Dock = DockHint.Docked, Interact = HintInteract.Undock, StockUsed = 3, StockCapacity = 10 };
-        Assert.Equal(new[] { "interact", "unload", "load", "stock", "computer", "weapons", "mineFire", "hudDetail", "help" }.Where(i => i != "mineFire").ToArray(), Ids(s));
+        Assert.Equal(new[] { "interact", "unload", "load", "stock", "computer", "weapons", "mineFire", "help" }, Ids(s));
         Assert.Equal(",", Find(s, "unload").Caps[0]);
         Assert.Equal(".", Find(s, "load").Caps[0]);
         var near = Flying() with { Dock = DockHint.Near, DockDistanceCells = 20, DockSpeedPercent = 50 };
@@ -97,19 +97,19 @@ public class KeyHintsTests
     }
 
     [Fact]
-    public void WalkingKeepsTheWalkKeysAndTheSeatRow()
+    public void WalkingShowsTheSeatRowOnlyNearTheSeat()
     {
         var s = Flying() with { Standing = true };
         Assert.Equal(HintContext.Walking, KeyHints.ContextOf(s));
-        Assert.Equal(new[] { "walk", "run", "interact", "computer", "hudDetail", "help" }, Ids(s));
-        Assert.Equal("W", Find(s, "walk").Caps[0]);
-        Assert.Equal(KeyRowState.Info, Find(s, "walk").State);
+        Assert.Equal(new[] { "computer", "help" }, Ids(s)); // WASD and Shift are obvious: no walk or run rows, and no sit row away from the chair
         var far = Flying() with { Standing = true, Interact = HintInteract.SitFar };
-        Assert.Equal(KeyRowState.Disabled, Find(far, "interact").State);
-        Assert.Equal("key.why.farSeat", Find(far, "interact").ReasonKey);
+        Assert.Equal(new[] { "computer", "help" }, Ids(far));
         var near = Flying() with { Standing = true, Interact = HintInteract.Sit };
+        Assert.Equal(new[] { "interact", "computer", "help" }, Ids(near));
         Assert.True(Find(near, "interact").Clickable);
         Assert.Equal("key.sit", Find(near, "interact").LabelKey);
+        var ladder = Flying() with { Standing = true, Interact = HintInteract.Climb };
+        Assert.Equal("key.climb", Find(ladder, "interact").LabelKey);
     }
 
     [Fact]
@@ -331,9 +331,8 @@ public class KeyHintsTests
     public void HudRowNamesTheDetailInForceAndLightsWhenNotStandard()
     {
         var s = Flying() with { HasTurnInertia = false };
-        Assert.Equal("key.hudStandard", Find(s, "hudDetail").LabelKey);
-        Assert.Equal(KeyRowState.Normal, Find(s, "hudDetail").State);
-        Assert.Equal("H", Find(s, "hudDetail").ActionKey);
+        Assert.DoesNotContain("hudDetail", Ids(s)); // at the standard level the key is not announced
+        Assert.Equal("H", Find(s with { HudDetail = HudDetail.Detailed }, "hudDetail").ActionKey);
         var detailed = Find(s with { HudDetail = HudDetail.Detailed }, "hudDetail");
         Assert.Equal("key.hudDetailed", detailed.LabelKey);
         Assert.Equal(KeyRowState.Active, detailed.State);
