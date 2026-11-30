@@ -20,7 +20,7 @@ Sockets are typed (internal, external, hardpoint, engine, utility). Modules decl
 ## Module categories
 - **Propulsion:** main engines, thrusters, jump drive (tier 3+).
 - **Power:** reactors, batteries, capacitors.
-- **Cargo:** holds (solid, fluid, bulk), docking ports, drone bays.
+- **Cargo:** holds (solid, fluid, bulk), docking ports, drone bays. Each cargo cell adds hold capacity (800 lots per ship cell in a new world, 400 in a legacy one; ADR 0065), a 2x2 large cargo adds four cells, and the blueprint editor panel shows the total.
 - **Industry:** mining laser, drill arm, micro-refinery, fabricator.
 - **Defence:** armour plates, shield projector, point defence.
 - **Weapons:** kinetic railgun, beam laser, missile rack (names illustrative).

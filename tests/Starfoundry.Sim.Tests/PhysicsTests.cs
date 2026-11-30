@@ -160,11 +160,11 @@ public class PhysicsTests
         var real = HoldReading.Of(NewWorld().Network, 0);
         Assert.True(real.Mass);
         Assert.EndsWith(" kg", real.Text);
-        Assert.Equal(10_000, real.Capacity);                 // 400 items of the 25 kg lot
+        Assert.Equal(20_000, real.Capacity);                 // 800 items of the 25 kg lot (the roomy hold, ADR 0065)
         var old = HoldReading.Of(NewWorld(Legacy(hold: true)).Network, 0);
         Assert.False(old.Mass);
         Assert.DoesNotContain("kg", old.Text);
-        Assert.Equal(400, old.Capacity);
+        Assert.Equal(800, old.Capacity);
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public class PhysicsTests
         using var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, w.Log, C.Hash, GameMode.Sandbox, Seed, threats: false, structures: true, rules: w.Network.Rules);
         var bytes = ms.ToArray();
-        Assert.Equal(37, bytes[4]);
+        Assert.Equal(38, bytes[4]);
         var log = CommandCodec.ReadLog(new MemoryStream(bytes), out _, out _, out _, out _, out _, out _, out var current);
         Assert.False(current.LegacyMassHold || current.LegacyMassFlight || current.LegacyKineticDamage);
         var old = (byte[])bytes.Clone();

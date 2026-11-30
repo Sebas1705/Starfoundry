@@ -28,13 +28,16 @@ public sealed partial class BeltNetwork
         return true;
     }
 
+    /// <summary>True when a cargo module of a ship holds its roomy size (ADR 0065): the world is not <see cref="WorldRules.LegacyHoldSize"/>. Stations and the classic bag are unaffected.</summary>
+    public bool RoomyHold => !Rules.LegacyHoldSize;
+
     /// <summary>The summed hold capacity of a module set, with the research bonus (what the ship's hold would hold after a redesign).</summary>
-    internal int HoldCapacityOfKinds(IEnumerable<ModuleKind> kinds)
+    public int HoldCapacityOfKinds(IEnumerable<ModuleKind> kinds)
     {
         var sc = Content?.Structures;
         if (sc is null) return PlayerRules.HoldCapacity;
         int total = 0;
-        foreach (var k in kinds) total += sc.HoldCapacity(k);
+        foreach (var k in kinds) total += sc.HoldCapacity(k, RoomyHold);
         return total * (100 + _bonus[(int)BonusKind.HoldCapacity]) / 100;
     }
 

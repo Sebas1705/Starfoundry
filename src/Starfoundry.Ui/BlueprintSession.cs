@@ -117,7 +117,7 @@ public sealed class BlueprintSession
     private StatBonuses Bonuses()
     {
         var n = _world().Network;
-        return new StatBonuses(n.BonusPercent(BonusKind.EngineSpeed), n.BonusPercent(BonusKind.EngineAccel), n.BonusPercent(BonusKind.HoldCapacity), ShipInertia.Full);
+        return new StatBonuses(n.BonusPercent(BonusKind.EngineSpeed), n.BonusPercent(BonusKind.EngineAccel), n.BonusPercent(BonusKind.HoldCapacity), ShipInertia.Full, n.RoomyHold && StructureKind == StructureKind.Ship); // a station stock keeps the old size (ADR 0065)
     }
 
     /// <summary>The cell and face-front cell of the ship's docked port, when it is docked.</summary>

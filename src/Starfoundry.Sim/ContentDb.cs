@@ -906,7 +906,7 @@ public sealed class ContentDb
             string owner = "structures." + names[i];
             RequireObject(k, owner, "cost", "hp", "allows", "hold_capacity", "thrust_speed_percent", "power_output", "burn_interval_ticks",
                 "drone_range_cells", "drone_interval_ticks", "power_use", "defence_bonus_percent", "emergency_power", "regen_hp",
-                "shield_percent", "shield_stack_percent", "shield_max_percent", "sensor_range_cells", "buildable", "hardpoint_percent", "hardpoint_range_cells", "recoil", "nav_range_cells", "cooldown_percent");
+                "shield_percent", "shield_stack_percent", "shield_max_percent", "sensor_range_cells", "buildable", "hardpoint_percent", "hardpoint_range_cells", "recoil", "nav_range_cells", "cooldown_percent", "roomy_hold_capacity");
             var kindValue = (ModuleKind)i;
             bool isReactor = ModuleKindIds.IsReactor(kindValue);
             bool isBay = kindValue == ModuleKind.DroneBay;
@@ -940,6 +940,13 @@ public sealed class ContentDb
             int recoil = ModuleKindIds.IsGun(kindValue) && k.TryGetProperty("recoil", out _) ? Int(k, "recoil", owner, 0, 100_000) : 0;
             int navRange = isSensor && k.TryGetProperty("nav_range_cells", out _) ? Int(k, "nav_range_cells", owner, 0, 100_000) : 0;
             int cooldown = ModuleKindIds.IsGun(kindValue) && k.TryGetProperty("cooldown_percent", out _) ? Int(k, "cooldown_percent", owner, 100, 2000) : 0;
+            int baseHold = Int(k, "hold_capacity", owner, 0, 100_000);
+            int roomyHold = 0; // 0 reads as the same as hold_capacity (ADR 0065)
+            if (k.TryGetProperty("roomy_hold_capacity", out _))
+            {
+                if (baseHold == 0) throw new InvalidDataException($"'roomy_hold_capacity' only belongs to a module that holds cargo, not {owner}.");
+                roomyHold = Int(k, "roomy_hold_capacity", owner, baseHold, 100_000);
+            }
             int shieldPercent = isShield ? (k.TryGetProperty("shield_percent", out _) ? Int(k, "shield_percent", owner, 0, 100) : 30) : 0;
             int shieldStack = isShield ? (k.TryGetProperty("shield_stack_percent", out _) ? Int(k, "shield_stack_percent", owner, 0, 100) : 10) : 0;
             int shieldMax = isShield ? (k.TryGetProperty("shield_max_percent", out _) ? Int(k, "shield_max_percent", owner, 0, 100) : 60) : 0;
@@ -994,7 +1001,7 @@ public sealed class ContentDb
                 Int(k, "hp", owner, 1, 100_000), roles.ToArray(), belts,
                 Int(k, "hold_capacity", owner, 0, 100_000), Int(k, "thrust_speed_percent", owner, 0, 10_000), powerOutput, burnInterval, droneRange, droneInterval, bayPower, defenceBonus, emergency,
                 k.TryGetProperty("regen_hp", out _) ? Int(k, "regen_hp", owner, 1, 1000) : 1,
-                shieldPercent, shieldStack, shieldMax, sensorRange, buildable, hardpointPercent, hardpointRange, recoil, navRange, cooldown);
+                shieldPercent, shieldStack, shieldMax, sensorRange, buildable, hardpointPercent, hardpointRange, recoil, navRange, cooldown, roomyHold);
         }
         return new StructureContent(kinds);
     }
@@ -1390,6 +1397,7 @@ public sealed class ContentDb
                 if (k.Recoil != 0) { Mix(-61); Mix(k.Recoil); } // content without recoil hashes as before
                 if (k.NavRangeCells != 0) { Mix(-62); Mix(k.NavRangeCells); } // content without them hashes as before
                 if (k.CooldownPercent != 0) { Mix(-63); Mix(k.CooldownPercent); }
+                if (k.RoomyHoldCapacity != 0) { Mix(-64); Mix(k.RoomyHoldCapacity); } // content without a roomy size hashes as before
                 if (k.RegenHp != 1) Mix(k.RegenHp); // 1 is the default
                 if (k.BuildableFloor != (k.AllowedRoles.Length > 0 || k.AllowsBelts)) Mix(k.BuildableFloor ? 7 : 8); // the default is: it allows something
             }
