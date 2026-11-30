@@ -9,12 +9,13 @@ namespace Starfoundry.Game;
 /// <summary>
 /// <c>--hold-shot=path</c> (ADR 0065): the hold is filled with a handful of items and the camera stands inside the first cargo module of the ship. <c>path</c> is the
 /// first view, <c>path.more.png</c> the same view after more ore came aboard (the piles grew and the chips changed), <c>path.empty.png</c> the empty hold before anything is loaded,
-/// <c>path.wide.png</c> a wider view from the door, <c>path.cells.png</c> after a second cargo cell was added beside the first (the piles spread over both). A line starting with <c>HOLDSHOT</c> prints what the display drew (cells, pieces, chips).
+/// <c>path.wide.png</c> a wider view from the door, <c>path.cells.png</c> after a second cargo cell was added beside the first (the piles spread over both), <c>path.card.png</c> and <c>path.card2.png</c> the crosshair on a pile with its hover card. A line starting with <c>HOLDSHOT</c> prints what the display drew (cells, pieces, chips).
 /// </summary>
 public partial class Play
 {
     private string? _holdShotPath;
     private int _holdPhase, _holdWait;
+    private bool _holdAim; // the crosshair is on (the item card shows) during the last two views
 
     private void HoldShotSetup(string[] args) =>
         _holdShotPath = args.FirstOrDefault(a => a.StartsWith("--hold-shot="))?["--hold-shot=".Length..];
@@ -89,8 +90,25 @@ public partial class Play
                 if (_holdWait < 8) break;
                 Report("two cells"); Save(_holdShotPath + ".cells.png");
                 GD.Print($"HOLDSHOT capacity {Net.HoldCapacity(Player)} lots");
-                GetTree().Quit();
+                _holdAim = true; _holdPhase = 9; _holdWait = 0;
                 break;
+            case 9: // the crosshair on the biggest pile (iron ore): the hover card, half of the hold's ore on this pile
+            case 10: // and on a smaller one (circuits)
+                {
+                    int slot = _holdPhase - 9;
+                    if (OS.GetCmdlineUserArgs().Contains("--ui-lang=en")) Loc.Lang = Language.En; // the settings apply their language after the setup
+                    int item = _content.ItemIndex(slot == 0 ? "core:iron_ore" : "core:circuit");
+                    if (_holdDisplay.PileCentre(item) is not { } target) break;
+                    var local = root.ToLocal(target) - origin;
+                    Cam(local + new Vector3(0.6f, 1.7f, 4.6f), local);
+                    if (_holdWait < 8) break;
+                    var card = _hover.Card;
+                    GD.Print($"HOLDSHOT card slot={slot} kind={_hover.Kind} title={card?.Title} rows={card?.Rows.Count} " + string.Join(" | ", card?.Rows.Select(r => $"{r.Label}={r.Value}{(r.Detail is null ? "" : " (" + r.Detail + ")")}") ?? Array.Empty<string>()));
+                    Save(_holdShotPath + (slot == 0 ? ".card.png" : ".card2.png"));
+                    _holdPhase++; _holdWait = 0;
+                    if (slot == 1) GetTree().Quit();
+                    break;
+                }
         }
     }
 }

@@ -16,9 +16,9 @@ public partial class Play
 {
     private enum ToolMode { Pointer, Build }
 
-    private enum HoverKind { None, Ground, Machine, Segment, Deposit, Enemy, Stack }
+    private enum HoverKind { None, Ground, Machine, Segment, Deposit, Enemy, Stack, HoldPile }
 
-    private readonly record struct Hover(HoverKind Kind, int Id, string Text);
+    private readonly record struct Hover(HoverKind Kind, int Id, string Text, ItemCard? Card = null);
 
     // ---- state -------------------------------------------------------------------------------------
 
@@ -81,6 +81,7 @@ public partial class Play
     private Button _btnRepair = null!;
     private Label _seatPrompt = null!;
     private PanelContainer _tooltipPanel = null!;
+    private ItemCardView _itemCard = null!;
     private Button _btnJump = null!, _btnLang = null!, _btnHelp = null!, _btnObjectives = null!;
     private Button _inspPrev = null!, _inspNext = null!, _inspRemove = null!, _inspRepair = null!;
 
@@ -334,6 +335,8 @@ public partial class Play
         _tooltipLabel = MakeText(13);
         _tooltipPanel = MakePanel(_tooltipLabel);
         _tooltipPanel.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _itemCard = new ItemCardView(); // the hover card of an item lying on the ground or in the hold (ADR 0065)
+        _uiRoot.AddChild(_itemCard);
 
         // "E: sit" / "E: stand", centred just above the crosshair.
         _seatPrompt = MakeText(15, new Color(1f, 0.9f, 0.5f));
@@ -1427,6 +1430,18 @@ public partial class Play
         var tipSize = _tooltipPanel.GetCombinedMinimumSize();
         _tooltipPanel.Position = AvoidBottomText(AvoidKeyPanel(new Vector2(Math.Clamp(centre.X + 24, 8, Math.Max(8, size.X - tipSize.X - 8)), Math.Clamp(centre.Y + 24, 8, Math.Max(8, size.Y - tipSize.Y - 8))), tipSize), tipSize);
 
+        // The item card beside the crosshair: it never takes the mouse, flips at the edges and keeps clear of the key panel.
+        bool showCard = _hover.Card is not null && !_demo && AimActive && !_helpOpen && _tool != ToolMode.Build;
+        _itemCard.Visible = showCard;
+        if (showCard)
+        {
+            _itemCard.Set(_hover.Card!);
+            _itemCard.PlaceBeside(centre, size);
+            var cs = _itemCard.GetCombinedMinimumSize();
+            var cp = AvoidKeyPanel(_itemCard.Position, cs);
+            _itemCard.Position = new Vector2(Math.Clamp(cp.X, 8f, Math.Max(8f, size.X - cs.X - 8f)), Math.Clamp(cp.Y, 8f, Math.Max(8f, size.Y - cs.Y - 8f)));
+        }
+
         _seatPrompt.Text = SeatPromptText();
         _seatPrompt.Visible = _seatPrompt.Text.Length > 0 && AimActive && !_helpOpen;
         _seatPrompt.ResetSize();
@@ -1762,6 +1777,9 @@ public partial class Play
 
     private Cell? _aimCell;
 
+    /// <summary>How far away, in metres, a pile of the hold can be aimed at (the chips fade out at 16).</summary>
+    private const float HoldCardRange = 14f;
+
     private void UpdateHover()
     {
         _tooltipLabel.Text = "";
@@ -1817,8 +1835,16 @@ public partial class Play
             if (RayHitsSphere(origin, dir, View.Cells(k.X, k.Y, k.Z), 0.7f, out float t) && t < best)
             {
                 best = t;
-                _hover = new Hover(HoverKind.Stack, k.Id, L("tip.stack", k.Count, ItemName(k.Item), Physical.StackMass(_content.Items[k.Item].Id, k.Count, Loc.Culture)));
+                _hover = new Hover(HoverKind.Stack, k.Id, L("tip.stack", k.Count, ItemName(k.Item), Physical.StackMass(_content.Items[k.Item].Id, k.Count, Loc.Culture)),
+                    ItemCards.Build(_content.Items[k.Item].Id, k.Count, -1, Net.StackSizeOf(k.Item), Net.HoldCapacity(Player), Net.MassHold, wouldTake: true, hint: L("card.pickUp")));
             }
+        }
+        // The piles of the hold on the floors of the cargo modules (ADR 0065): the card of the item, its whole quantity and the part on this pile.
+        if (_holdDisplay.PileAlong(origin, dir, Math.Min(best, HoldCardRange)) is { } pile)
+        {
+            best = pile.T;
+            _hover = new Hover(HoverKind.HoldPile, pile.Item, "",
+                ItemCards.Build(_content.Items[pile.Item].Id, Net.HoldCount(Player, pile.Item), pile.Count, Net.StackSizeOf(pile.Item), Net.HoldCapacity(Player), Net.MassHold));
         }
         for (int d = 0; d < Net.DepositCount; d++)
         {
@@ -1850,7 +1876,7 @@ public partial class Play
         }
 
         if (_tool == ToolMode.Build) return; // the ghost explains placement instead
-        _tooltipLabel.Text = _hover.Kind == HoverKind.Machine ? "" : _hover.Text; // a machine gets the target panel instead
+        _tooltipLabel.Text = _hover.Kind == HoverKind.Machine || _hover.Card is not null ? "" : _hover.Text; // a machine gets the target panel instead, an item its card
     }
 
     private string MachineStatus(MachineInfo m)
