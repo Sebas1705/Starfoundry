@@ -2427,6 +2427,21 @@
         "cluster_radius_base_cells": 4000, "cluster_radius_per_richness_cells": 2000, "giant_margin_cells": 3000,
         "class_radius_percent": [1500, 2500, 4000, 10000], "scan_range_percent": 13334, "zone_cells": 3000, "far_glow_cells": 400000
       },
+      "clouds": {
+        "lattice_cells": [400000, 150000, 60000], "octave_weights": [6, 3, 1], "contrast_percent": 220,
+        "curve": [
+          { "n": 0, "rate": 40, "medium_permille": 0, "large_permille": 0 },
+          { "n": 256, "rate": 120, "medium_permille": 80, "large_permille": 10 },
+          { "n": 512, "rate": 300, "medium_permille": 200, "large_permille": 30 },
+          { "n": 768, "rate": 550, "medium_permille": 300, "large_permille": 60 },
+          { "n": 1023, "rate": 1000, "medium_permille": 350, "large_permille": 80 }
+        ],
+        "thin_below": 420, "rich_from": 870, "region_cells": 600000, "regional_ore_percent": 55,
+        "parents": { "none_percent": [60, 30, 10], "one_percent": [30, 45, 40] },
+        "richness_weights": [[60, 30, 10, 0, 0], [35, 30, 20, 10, 5], [10, 20, 30, 25, 15]],
+        "starter": { "distance_cells": [18000, 24000], "richness": 3, "exclusion_cells": 6000 },
+        "ore_distance_percent": 2400
+      },
       "bubbles": {
         "spacing_cells": 8000000000, "radius_cells": 1500000000, "world_limit_cells": 40000000000,
         "planets": { "count_weights": [25, 35, 25, 15], "distance_cells": [250000000, 1200000000], "radius_cells": [1500000, 40000000], "gap_cells": 20000000, "zone_cells": 100000 },

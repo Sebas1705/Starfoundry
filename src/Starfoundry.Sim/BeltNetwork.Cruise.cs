@@ -59,7 +59,7 @@ public sealed partial class BeltNetwork
             long zone = _rocks?.ZoneCells ?? (long)sc.Cruise.ZoneSectors * _field.SectorCells;
             long box = horizon / cu + 1 + _clusters.MaxReachCells + zone;
             long cx = x / cu, cy = y / cu, cz = z / cu;
-            foreach (var p in ClusterField.ParentsInBox(_field, _clusters, Galaxy.Seed, cx - box, cx + box, cy - box, cy + box, cz - box, cz + box, Rules.LegacyResources ? 100 : Rules.ResourceDensityPercent))
+            foreach (var p in ClusterField.ParentsInBox(_field, _clusters, Galaxy.Seed, cx - box, cx + box, cy - box, cy + box, cz - box, cz + box, Rules.LegacyResources ? 100 : Rules.ResourceDensityPercent, Galaxy.Systems))
             {
                 if (ParentBeyondField(p)) continue;
                 best = Math.Min(best, SphereEdge(x, y, z, p.X * cu + cu / 2, p.Y * cu + cu / 2, p.Z * cu + cu / 2, (p.Radius + zone) * cu, horizon));

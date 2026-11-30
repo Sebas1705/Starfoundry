@@ -18,6 +18,9 @@ public sealed partial class BeltNetwork
     /// <summary>True when this world streams the infinite rock field.</summary>
     public bool HasRockField => _field is not null;
 
+    /// <summary>The field rules in effect for this world (the world scale, the rock scale and the bubbles applied), or null without a rock field: for tools and tests that measure the field.</summary>
+    public FieldRules? EffectiveField => _field;
+
     /// <summary>The limit of the world in units on each axis: the finite cube, or the content's wide limit for a world with a rock field.</summary>
     internal long WorldLimit => _field?.WorldLimitUnits ?? PlayerRules.WorldLimitUnits;
 
@@ -33,6 +36,7 @@ public sealed partial class BeltNetwork
     private ClusterRules? _clusters;
     private WorldScaleRules? _scale;
     private RockScaleRules? _rocks;
+    private OreCloudRules? _clouds;
     private BubbleRules? _bubbles;
     private long _regionUnits;
 
@@ -41,6 +45,18 @@ public sealed partial class BeltNetwork
 
     /// <summary>The rock scale of this world (ADR 0054): null for content without the <c>rocks</c> block, a world with <see cref="WorldRules.LegacyRockScale"/> or <see cref="WorldRules.LegacyRockClusters"/>, and a world without the world scale.</summary>
     public RockScaleRules? RockScale => _rocks;
+
+    /// <summary>True when this world has the ore clouds of ADR 0063: zones of thin, medium and rich loose ore and a starter cluster at every anchor.</summary>
+    public bool HasOreClouds => _clouds is not null;
+
+    /// <summary>The ore zone of a point (ADR 0063): thin, medium or rich, the loose-rock rate there and the ore the region favours; null without ore clouds. A pure function of the seed.</summary>
+    public OreZone? OreZoneAt(long xUnits, long yUnits, long zUnits)
+    {
+        if (_clouds is not { } cl || _field is null || Galaxy is null) return null;
+        long cu = Units.CellUnits, x = xUnits / cu, y = yUnits / cu, z = zUnits / cu;
+        int n = cl.NoiseAt(Galaxy.Seed, x, y, z);
+        return cl.ZoneAt(_field, Galaxy.Seed, x, y, z, n);
+    }
 
     /// <summary>True when the rocks of this world come from the clustered generator (ADR 0046): a rock field, content with clusters and no <see cref="WorldRules.LegacyRockClusters"/>.</summary>
     public bool HasRockClusters => _clusters is not null;
@@ -52,6 +68,8 @@ public sealed partial class BeltNetwork
         if (_scale is not null && _field is not null) _field = _scale.Apply(_field);
         _rocks = _scale?.Rocks is { } rs && _field?.Clusters is not null && !Rules.LegacyRockScale && !Rules.LegacyRockClusters ? rs : null;
         if (_rocks is not null) _field = _rocks.Apply(_field!);
+        _clouds = _rocks is not null && _scale?.Clouds is { } oc && !Rules.LegacyOreClouds ? oc : null; // ADR 0063
+        if (_clouds is not null) _field = _clouds.Apply(_field!, Content!.World!.Field!);
         _bubbles = _rocks is not null ? Galaxy?.Bubbles : null; // ADR 0056: only a galaxy that was generated with bubbles
         if (_bubbles is { } bubbles)
         {
@@ -79,7 +97,7 @@ public sealed partial class BeltNetwork
     {
         var d = GetDeposit(id);
         if (_clusters is null || _field is null || !d.Streamed || d.Cluster < 0 || Galaxy is null) return null;
-        return ClusterField.ParentById(_field, _clusters, Galaxy.Seed, d.Cluster, Rules.LegacyResources ? 100 : Rules.ResourceDensityPercent);
+        return ClusterField.ParentById(_field, _clusters, Galaxy.Seed, d.Cluster, Rules.LegacyResources ? 100 : Rules.ResourceDensityPercent, Galaxy.Systems);
     }
 
     /// <summary>The id of the cluster a field rock belongs to, -1 for none.</summary>
@@ -106,7 +124,7 @@ public sealed partial class BeltNetwork
         if (_clusters is null || _field is null || Galaxy is null) return Array.Empty<ClusterParent>();
         long cx = xUnits / Units.CellUnits, cy = yUnits / Units.CellUnits, cz = zUnits / Units.CellUnits;
         var all = ClusterField.ParentsInBox(_field, _clusters, Galaxy.Seed, cx - radiusCells, cx + radiusCells, cy - radiusCells, cy + radiusCells, cz - radiusCells, cz + radiusCells,
-            Rules.LegacyResources ? 100 : Rules.ResourceDensityPercent);
+            Rules.LegacyResources ? 100 : Rules.ResourceDensityPercent, Galaxy.Systems);
         if (_field.AnchorRadiusCells <= 0) return all;
         var kept = new List<ClusterParent>(all.Count); // a bounded field (ADR 0053) has no clusters in the far void
         foreach (var p in all) if (!ParentBeyondField(p)) kept.Add(p);
@@ -284,6 +302,9 @@ public sealed partial class BeltNetwork
         _clusters = other._clusters;
         _scale = other._scale;
         _rocks = other._rocks;
+        _clouds = other._clouds;
+        _bubbles = other._bubbles;
+        _regionUnits = other._regionUnits;
         _fieldSerial = other._fieldSerial;
         _fieldLoaded = other._fieldLoaded;
         _fieldCells.Clear();

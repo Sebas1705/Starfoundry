@@ -45,9 +45,12 @@ public sealed record WorldScaleRules(int SpacingCells, int SuperCells, int Backg
     /// <summary>The system bubbles of ADR 0056 (the optional <c>bubbles</c> object), or null: systems as flat working areas 100 km apart. Applies to worlds that are not <see cref="WorldRules.LegacySystemBubbles"/>.</summary>
     public BubbleRules? Bubbles { get; init; }
 
+    /// <summary>The ore clouds of ADR 0063 (the optional <c>clouds</c> object), or null: loose rocks only in the clusters, no starter cluster. Applies to worlds that are not <see cref="WorldRules.LegacyOreClouds"/>.</summary>
+    public OreCloudRules? Clouds { get; init; }
+
     internal static WorldScaleRules Load(JsonElement s, int systemRadiusCells, FieldRules? field)
     {
-        ContentDb.RequireObjectInternal(s, "scale", "spacing_cells", "super_cells", "background_permille", "ore_distance_percent", "field_radius_cells", "nav_range_percent", "cruise", "rocks", "bubbles");
+        ContentDb.RequireObjectInternal(s, "scale", "spacing_cells", "super_cells", "background_permille", "ore_distance_percent", "field_radius_cells", "nav_range_percent", "cruise", "rocks", "bubbles", "clouds");
         int spacing = ContentDb.IntInternal(s, "spacing_cells", "scale", 2 * systemRadiusCells, 400_000);
         int super = ContentDb.IntInternal(s, "super_cells", "scale", 400, 400_000);
         if (field?.Clusters is not null && super < field.SectorCells * 2) throw new InvalidDataException("'super_cells' in scale must be at least two field sectors.");
@@ -62,7 +65,14 @@ public sealed record WorldScaleRules(int SpacingCells, int SuperCells, int Backg
         {
             Rocks = s.TryGetProperty("rocks", out var rocks) && field?.Clusters is not null ? RockScaleRules.Load(rocks, field, fieldRadius, super) : null,
         };
-        return scale.WithBubbles(s, systemRadiusCells, field, fieldRadius);
+        return scale.WithBubbles(s, systemRadiusCells, field, fieldRadius).WithClouds(s, field);
+    }
+
+    private WorldScaleRules WithClouds(JsonElement s, FieldRules? field)
+    {
+        if (!s.TryGetProperty("clouds", out var c)) return this;
+        if (Rocks is null || field?.Clusters is null) throw new InvalidDataException("'clouds' in scale needs the 'rocks' block and a field with clusters.");
+        return this with { Clouds = OreCloudRules.Load(c, Rocks.Apply(Apply(field)), Rocks) };
     }
 
     private WorldScaleRules WithBubbles(JsonElement s, int systemRadiusCells, FieldRules? field, int fieldRadiusCells)
@@ -90,6 +100,7 @@ public sealed record WorldScaleRules(int SpacingCells, int SuperCells, int Backg
         Cruise.MixInto(mix);
         Rocks?.MixInto(mix); // only when the content has the rock scale (ADR 0054): the content of the first slice keeps its hash
         Bubbles?.MixInto(mix); // only when the content has the system bubbles (ADR 0056)
+        Clouds?.MixInto(mix); // only when the content has the ore clouds (ADR 0063)
     }
 }
 

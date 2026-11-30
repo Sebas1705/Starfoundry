@@ -51,3 +51,7 @@ Visited systems are stored as seed plus a delta list (player-built entities, dep
 
 ## Open questions
 Galaxy size, lane graph shape, finite vs regenerating asteroid belts. See [12-open-questions](12-open-questions.md).
+
+### Ore zones (ADR 0063)
+
+Rocks are not spread evenly. The field is a set of large **clouds** of different density: a rich zone is crowded with big rocks, a medium zone has a steady scatter, and a thin zone has only a few small rocks far apart. No zone is empty: the scanner always finds something, and the ore of a region is mostly one kind, so a long flight changes what you mine. A thin zone is not a weak cluster: it has no centre and no edge, it is simply sparse, and the dense **clusters** you see on the nav screen (their glow shows from afar) are fewer and poorer there and richer in a rich zone. Every system has a rich cluster a short cruise from its anchor, so the first ore is a few kilometres away.
