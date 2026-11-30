@@ -16,7 +16,7 @@ The owner found the starting ship's hold too small (400 lots, 10 t once the hold
 - **The editor.** The stat panel (`BlueprintStats`) takes the roomy size into account for a ship draft of a world without the flag, so the capacity and the cost panel agree with the simulation.
 - **Cargo modules.** The existing cargo module and the 2x2 large cargo already scale capacity linearly per cell (ADR 0051); a second cargo cell now adds 800 lots. No new module is needed.
 - **Balance tool.** `tools/Starfoundry.Balance` takes `--legacy-hold-size` to measure the old hold.
-- **A hold you can see (client).** See the section at the end of this record, added with the visualisation.
+- **A hold you can see (client).** The items of the hold lie as piles with count chips on the cargo floors; see the last section.
 
 ## Consequences
 
@@ -34,3 +34,12 @@ The owner found the starting ship's hold too small (400 lots, 10 t once the hold
 
 - **Raise `hold_capacity` for everybody.** Rejected: it would change every old replay and the stations.
 - **A new "large hold" module.** Rejected: the cargo module and its 2x2 span already scale capacity; doubling the base is what the owner asked for.
+
+## The hold you can see
+
+- **Piles on the cargo floor.** The client (`game/HoldDisplay.cs`) draws the items of the player's hold on the floors of the ship's cargo modules: one pile per item kind and cargo cell, made of the item's own model (the same models as the ground stacks), with 1 piece for one item up to 8 for four hundred or more, and a small billboard chip that names the item and counts it (`iron ore 480`, `1.2k` and `12k` above a thousand). It updates live (the display only rebuilds when the hold or the ship's cargo cells change).
+- **Every cargo cell.** Each item kind is split evenly over all the ship's cargo cells (the first cells take the remainder), so a second cargo cell, or the four cells of a 2x2 large cargo, shows its share of the hold.
+- **Caps.** Pieces of one cell that share a mesh are one `MultiMesh` instance; a cell shows at most 24 piles (3 x 8 floor slots, the biggest first; a kind that does not fit is not drawn but still counts in the gauge), the whole hold at most 1,200 pieces and 48 chips (the biggest piles get one first), and chips fade out beyond 16 units.
+- **No more decorative crates.** The cargo model of a ship keeps its empty shelves and drops the fixed crates, which said nothing about the cargo; stations keep them.
+- **Engine-free plan.** The layout (`Starfoundry.Ui.HoldLayout`) has no Godot types and is tested by `HoldLayoutTests` (the split, the slots, the caps, the chip text, determinism).
+- **Capture.** `--hold-shot=path` fills the hold, stands inside the first cargo module and saves `path` (loaded), `path.empty.png`, `path.more.png` (after more ore came aboard), `path.wide.png` and `path.cells.png` (a second cargo cell added; capacity 1,600 lots), and prints `HOLDSHOT` lines with the cells, pieces and chips drawn. Client only: no log or save change.
