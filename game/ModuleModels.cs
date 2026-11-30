@@ -1725,6 +1725,7 @@ public static partial class ModuleModels
         {
             mb.At(default);
             // a three-level rack along the left wall
+            if (c.Ship) return; // a ship shows no shelf of its own: HoldDisplay stands shelf tiles up as the hold fills (ADR 0065), none while it is empty
             mb.C(Steel);
             for (int i = 0; i < 5; i++) foreach (float s in new[] { 0.35f, 1.55f }) mb.Beam(new(s, 0.1f, 0.5f + i * 1.75f), new(s, 3.1f, 0.5f + i * 1.75f), 0.1f);
             foreach (float y in new[] { 0.9f, 1.9f, 2.9f })
