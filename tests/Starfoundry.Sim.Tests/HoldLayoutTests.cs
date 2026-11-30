@@ -71,7 +71,7 @@ public class HoldLayoutTests
         foreach (var p in plan.Piles)
         {
             var (x, z) = HoldLayout.SlotPosition(p.Slot);
-            Assert.InRange(x, 2.0f, 7.5f);
+            Assert.InRange(x, 0.5f, 7.5f);
             Assert.InRange(z, 0.5f, 7.5f);
         }
     }
@@ -108,4 +108,85 @@ public class HoldLayoutTests
         Assert.Single(plan.Piles);
         Assert.Equal(1, plan.Piles[0].Pieces);
     }
-}
+
+    [Fact]
+    public void An_empty_hold_shows_no_shelf_at_all()
+    {
+        var plan = HoldLayout.Plan(Array.Empty<(int, int)>(), 2);
+        Assert.Equal(0, HoldLayout.TilesUsed(plan, 0));
+        Assert.Equal(0, HoldLayout.TilesUsed(plan, 1));
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(4, 1)]   // a tile is full at four kinds
+    [InlineData(5, 2)]   // the fifth kind opens a new tile and its shelf
+    [InlineData(8, 2)]
+    [InlineData(9, 3)]
+    [InlineData(24, 6)]
+    public void Tiles_appear_one_by_one_as_the_kinds_fill_the_slots(int kinds, int tiles)
+    {
+        var plan = HoldLayout.Plan(Enumerable.Range(0, kinds).Select(i => (i, 100 - i)), 1);
+        Assert.Equal(tiles, HoldLayout.TilesUsed(plan, 0));
+        // the slots are filled in order: no gap, so every tile but the last is full
+        Assert.Equal(Enumerable.Range(0, kinds), plan.Piles.Select(p => p.Slot).OrderBy(s => s));
+    }
+
+    [Fact]
+    public void Overflowing_every_tile_hides_the_rest_and_never_opens_a_seventh_tile()
+    {
+        var plan = HoldLayout.Plan(Enumerable.Range(0, 40).Select(i => (i, 50)), 1);
+        Assert.Equal(HoldLayout.TilesPerCell, HoldLayout.TilesUsed(plan, 0));
+        Assert.All(plan.Piles, p => Assert.True(HoldLayout.TileOf(p.Slot) < HoldLayout.TilesPerCell));
+    }
+
+    [Fact]
+    public void Each_cell_gets_its_own_shelves_for_its_own_share()
+    {
+        // 6 kinds over two cells: both cells carry every kind, so each needs two tiles; with 2 kinds one tile each
+        var six = HoldLayout.Plan(Enumerable.Range(0, 6).Select(i => (i, 10)), 2);
+        Assert.Equal(2, HoldLayout.TilesUsed(six, 0));
+        Assert.Equal(2, HoldLayout.TilesUsed(six, 1));
+        var two = HoldLayout.Plan(new[] { (0, 10), (1, 10) }, 2);
+        Assert.Equal(1, HoldLayout.TilesUsed(two, 0));
+        // a lone item goes to the first cell only: the second cell stays bare
+        var one = HoldLayout.Plan(new[] { (0, 1) }, 2);
+        Assert.Equal(1, HoldLayout.TilesUsed(one, 0));
+        Assert.Equal(0, HoldLayout.TilesUsed(one, 1));
+    }
+
+    [Fact]
+    public void Tiles_stay_on_the_floor_apart_and_leave_an_aisle()
+    {
+        for (int a = 0; a < HoldLayout.TilesPerCell; a++)
+        {
+            var (ax, az) = HoldLayout.TileCentre(a);
+            Assert.InRange(ax - HoldLayout.TileW / 2, 0.3f, 8f);
+            Assert.InRange(ax + HoldLayout.TileW / 2, 0f, 7.7f);
+            Assert.InRange(az - HoldLayout.TileD / 2, 0.3f, 8f);
+            Assert.InRange(az + HoldLayout.TileD / 2, 0f, 7.7f);
+            for (int b = a + 1; b < HoldLayout.TilesPerCell; b++)
+            {
+                var (bx, bz) = HoldLayout.TileCentre(b);
+                Assert.True(Math.Abs(ax - bx) >= HoldLayout.TileW || Math.Abs(az - bz) >= HoldLayout.TileD, $"tiles {a} and {b} overlap");
+            }
+        }
+        // the aisle between the two rows is at least two units wide
+        float gap = HoldLayout.TileCentre(HoldLayout.GridCols).Z - HoldLayout.TileCentre(0).Z - HoldLayout.TileD;
+        Assert.True(gap >= 2f, $"aisle {gap}");
+    }
+
+    [Fact]
+    public void Slots_of_a_tile_are_inside_it_and_apart()
+    {
+        for (int slot = 0; slot < HoldLayout.Slots; slot++)
+        {
+            var (cx, cz) = HoldLayout.TileCentre(HoldLayout.TileOf(slot));
+            var (x, z) = HoldLayout.SlotPosition(slot);
+            Assert.InRange(Math.Abs(x - cx), 0f, HoldLayout.TileW / 2 - 0.4f);
+            Assert.InRange(Math.Abs(z - cz), 0f, HoldLayout.TileD / 2 - 0.4f);
+        }
+        Assert.Equal(HoldLayout.Slots, Enumerable.Range(0, HoldLayout.Slots).Select(HoldLayout.SlotPosition).Distinct().Count());
+        Assert.Equal(-1, HoldLayout.TileBack(0));
+        Assert.Equal(1, HoldLayout.TileBack(HoldLayout.GridCols));
+    }}

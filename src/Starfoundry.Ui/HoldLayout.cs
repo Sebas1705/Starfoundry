@@ -18,8 +18,13 @@ public sealed record HoldPlan(IReadOnlyList<HoldPile> Piles, int HiddenKinds)
 /// </summary>
 public static class HoldLayout
 {
-    public const int Cols = 3, Rows = 8;
-    public const int Slots = Cols * Rows;
+    /// <summary>A shelf tile ("baldosa") holds a 2 x 2 block of slots; a cargo cell has a 3 x 2 grid of tiles with a walking aisle between the two rows.</summary>
+    public const int TileCols = 2, TileRows = 2, TileSlots = TileCols * TileRows;
+    public const int GridCols = 3, GridRows = 2, TilesPerCell = GridCols * GridRows;
+    public const int Slots = TilesPerCell * TileSlots;
+
+    /// <summary>The footprint of a tile on the floor in module units (x, z), and the spacing of its slots.</summary>
+    public const float TileW = 2.2f, TileD = 2.2f, SlotGap = 1.0f;
 
     /// <summary>The most pieces drawn for the whole hold.</summary>
     public const int MaxPieces = 1200;
@@ -27,12 +32,33 @@ public static class HoldLayout
     /// <summary>The most pieces of one pile.</summary>
     public const int MaxPiecesPerPile = 8;
 
-    // The free floor of a cargo cell in module units (8 x 8): the rack stands against the left wall, so the slots start at x = 3 (three columns, eight rows).
-    private const float X0 = 3.0f, DX = 2.0f, Z0 = 0.9f, DZ = 0.9f;
+    // The cell is 8 x 8 module units. Tile centres: three columns (x) and two rows (z) hugging the front and back walls, so a 2.6-unit aisle stays free.
+    private const float GX0 = 1.7f, GDX = 2.3f, GZ0 = 1.7f, GDZ = 4.6f;
 
-    /// <summary>The floor position (x, z in module units, cell-local) of a slot.</summary>
-    public static (float X, float Z) SlotPosition(int slot) => (X0 + slot % Cols * DX, Z0 + slot / Cols * DZ);
+    /// <summary>The tile a slot belongs to (tiles fill one after the other, row by row).</summary>
+    public static int TileOf(int slot) => slot / TileSlots;
 
+    /// <summary>The floor centre (x, z in module units, cell-local) of a tile.</summary>
+    public static (float X, float Z) TileCentre(int tile) => (GX0 + tile % GridCols * GDX, GZ0 + tile / GridCols % GridRows * GDZ);
+
+    /// <summary>The wall a tile's shelf stands against: -1 for the wall at low z, +1 for the one at high z.</summary>
+    public static int TileBack(int tile) => tile / GridCols % GridRows == 0 ? -1 : 1;
+
+    /// <summary>The floor position (x, z in module units, cell-local) of a slot: its tile centre plus a 2 x 2 offset.</summary>
+    public static (float X, float Z) SlotPosition(int slot)
+    {
+        var (cx, cz) = TileCentre(TileOf(slot));
+        int s = slot % TileSlots;
+        return (cx + (s % TileCols - 0.5f) * SlotGap, cz + (s / TileCols - 0.5f) * SlotGap);
+    }
+
+    /// <summary>How many tiles of cell <paramref name="cell"/> carry at least one pile: 0 for an empty cell (no shelf at all), one more each time the last one is full.</summary>
+    public static int TilesUsed(HoldPlan plan, int cell)
+    {
+        int top = -1;
+        foreach (var p in plan.Piles) if (p.Cell == cell && p.Slot > top) top = p.Slot;
+        return top < 0 ? 0 : TileOf(top) + 1;
+    }
     /// <summary>Pieces drawn for a pile of <paramref name="count"/> items: 1 for one, up to <see cref="MaxPiecesPerPile"/> for four hundred or more.</summary>
     public static int PiecesFor(int count) =>
         count <= 0 ? 0 : count <= 1 ? 1 : count <= 3 ? 2 : count <= 9 ? 3 : count <= 24 ? 4 : count <= 59 ? 5 : count <= 149 ? 6 : count <= 399 ? 7 : MaxPiecesPerPile;
