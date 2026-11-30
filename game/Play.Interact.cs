@@ -98,9 +98,9 @@ public partial class Play
         switch (id)
         {
             case "computer": ToggleComputer(); break;
-            case "openBuild": ToggleComputerTab(ComputerTab.Build); break;
-            case "openInventory": ToggleComputerTab(ComputerTab.Inventory); break;
-            case "openMap": ToggleComputerTab(ComputerTab.Map); break;
+            case "openBuild" or "openInventory" or "openMap" or "openResearch" or "openInfo" or "openDesigner" or "openSettings" or "openSystems":
+                if (ShipComputerTabs.FromAction(id) is { } direct) ToggleComputerTab(direct);
+                break;
             case "hudDetail": CycleHudDetail(); break;
             case "help": _helpOpen = !_helpOpen; break;
             case "quickSave": QuickSave(); break;

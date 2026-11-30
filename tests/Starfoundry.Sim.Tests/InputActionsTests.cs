@@ -89,7 +89,7 @@ public class InputActionsTests
     public void TheOldKeysAreGone()
     {
         foreach (var set in InputActions.ActiveSets().Where(s => s != InputContext.Blueprint)) // the editor has its own keys (V, N, G, R, X, M, U, T, Backspace)
-            foreach (var key in new[] { "F2", "F3", "F4", "F6", "F7", "F8", "F10", "U", "G", "J", "T", "P", "L", "Equal", "Minus", "Bracketleft", "Bracketright", "Backspace", "X" })
+            foreach (var key in new[] { "F2", "F3", "F4", "F6", "F7", "F8", "F10", "U", "Equal", "Minus", "Bracketleft", "Bracketright", "Backspace" })
                 Assert.Null(InputActions.Find(key, set));
     }
 
@@ -98,9 +98,9 @@ public class InputActionsTests
     {
         try
         {
-            InputActions.SetOverrides(new Dictionary<string, string[]> { ["scan"] = new[] { "J" }, ["nope"] = new[] { "X" } });
-            Assert.Equal("J", InputActions.Primary("scan"));
-            Assert.Equal("scan", InputActions.Find("J", InputActions.Active(false, false, false, false))!.Id);
+            InputActions.SetOverrides(new Dictionary<string, string[]> { ["scan"] = new[] { "L" }, ["nope"] = new[] { "U" } });
+            Assert.Equal("L", InputActions.Primary("scan"));
+            Assert.Equal("scan", InputActions.Find("L", InputActions.Active(false, false, false, false))!.Id);
             Assert.Null(InputActions.Find("K", InputActions.Active(false, false, false, false)));
         }
         finally { InputActions.SetOverrides(null); }
@@ -115,11 +115,11 @@ public class InputActionsTests
         var ed = new KeyBindingEditor(live: true);
         try
         {
-            ed.Assign("scan", 0, "J");
-            Assert.Equal("scan", InputActions.Find("J", fly)!.Id);
+            ed.Assign("scan", 0, "L");
+            Assert.Equal("scan", InputActions.Find("L", fly)!.Id);
             Assert.Null(InputActions.Find("K", fly));
-            Assert.Equal("J", InputActions.PrimaryCap("scan"));
-            Assert.Contains("J  " + Loc.T("act.scan.name"), InputActions.HelpText());
+            Assert.Equal("L", InputActions.PrimaryCap("scan"));
+            Assert.Contains("L  " + Loc.T("act.scan.name"), InputActions.HelpText());
             ed.Clear("assist", 0);
             Assert.Equal("–", InputActions.PrimaryCap("assist"));
             Assert.Null(InputActions.Find("None", fly));

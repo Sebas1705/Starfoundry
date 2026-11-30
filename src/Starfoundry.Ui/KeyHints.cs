@@ -330,7 +330,17 @@ public static class KeyHints
         else if (hasLaser) yield return Mouse("mineFire", "@hold", "mineFire", s.LaserFiring ? KeyRowState.Active : KeyRowState.Info);
     }
 
-    /// <summary>What F does right now, as one row: sit, stand, dock, undock, open what the crosshair is on.</summary>
+    /// <summary>
+    /// What F does right now, as one row: sit (only within reach of the seat), climb, dock, undock, open what the crosshair is on. F is the
+    /// general interact key, so nothing is shown while it has nothing to act on: standing up from the seat, or being too far from it, is
+    /// not announced (<see cref="HintInteract.Stand"/>, <see cref="HintInteract.SitFar"/> and <see cref="HintInteract.None"/> give no row).
+    /// </summary>
+    private static IEnumerable<KeyRow> InteractRows(KeyState s)
+    {
+        if (s.Interact is HintInteract.None or HintInteract.Stand or HintInteract.SitFar) yield break;
+        yield return InteractRow(s);
+    }
+
     private static KeyRow InteractRow(KeyState s) => s.Interact switch
     {
         HintInteract.Sit => Act("interact", "interact", "sit"),
@@ -355,7 +365,7 @@ public static class KeyHints
 
     private static IEnumerable<KeyRow> FlyingRows(KeyState s)
     {
-        yield return InteractRow(s);
+        foreach (var row in InteractRows(s)) yield return row;
         foreach (var row in DockRows(s)) yield return row;
         yield return ComputerRow(s);
         if (s.AutomationBlocked) yield return StationFirstRow();
@@ -367,7 +377,7 @@ public static class KeyHints
             if (s.HasTurnInertia) yield return Act("assist", "assist", s.FlightAssist ? "assistOn" : "assistOff", Lit(!s.FlightAssist)); // flight assist: damp the rotation, or let it run free
             if (s.HasCruise) yield return Act("cruise", "cruise", "cruise", Lit(s.Cruising)); // the cruise drive: X engages or releases it
         }
-        yield return HudRow(s);
+        if (s.HudDetail != HudDetail.Standard) yield return HudRow(s); // only a level the player chose: how to step back to the next one
         yield return Act("help", "help", "help");
     }
 
@@ -401,13 +411,12 @@ public static class KeyHints
     /// <summary>(b) Standing and walking inside the ship.</summary>
     private static IEnumerable<KeyRow> WalkingRows(KeyState s)
     {
-        yield return Tell("walk", "move", "walk");
-        yield return Tell("run", "run", "run");
-        yield return InteractRow(s);
+        // Walking (WASD) and running (Shift) are obvious and get no permanent hint: only what is available here and now.
+        foreach (var row in InteractRows(s)) yield return row;
         foreach (var row in DockRows(s)) yield return row;
         yield return ComputerRow(s);
         if (s.AutomationBlocked) yield return StationFirstRow();
-        yield return HudRow(s);
+        if (s.HudDetail != HudDetail.Standard) yield return HudRow(s);
         yield return Act("help", "help", "help");
     }
 
@@ -460,7 +469,7 @@ public static class KeyHints
     /// <summary>(d) Aiming at a machine.</summary>
     private static IEnumerable<KeyRow> AimMachineRows(KeyState s)
     {
-        yield return InteractRow(s);
+        foreach (var row in InteractRows(s)) yield return row;
         yield return Mouse("inspect", "@click", "inspect");
         yield return Mouse("demolish", "@rclick", "demolish");
         yield return ComputerRow(s);

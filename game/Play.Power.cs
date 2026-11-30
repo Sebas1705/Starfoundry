@@ -71,7 +71,7 @@ public partial class Play
                 ToastProduction(L("toast.powerLow", PowerFormat.Clock(PowerFormat.TimeLeftTicks(st, BurnInterval))), 10.0);
                 break;
             case PowerWarning.Out:
-                ToastProduction(L("toast.powerOut"), 12.0);
+                ToastProduction(L("toast.powerOut", PowerFormat.Percent(st.SatisfactionPermille)), 12.0);
                 break;
         }
     }

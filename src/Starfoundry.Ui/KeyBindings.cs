@@ -61,6 +61,7 @@ public static class KeyRules
     public static readonly IReadOnlySet<string> OptionalActions = new HashSet<string>
     {
         "look", "assist", "cruise", "scan", "unload", "load", "weaponNext", "rotate", "recipe", "kind", "openBuild", "openInventory", "openMap",
+        "openResearch", "openInfo", "openDesigner", "openSettings", "openSystems",
         "mapReset", "hudDetail", "rockMarks", "quickSave", "quickLoad", "fullscreen",
     };
 

@@ -44,6 +44,29 @@ public static class ShipComputerTabs
         _ => "tool:systems",
     };
 
+    /// <summary>The id of the <see cref="InputActions"/> action that opens a tab straight from the game (B, I, M, T, J, G, P, X by default; the player may rebind them).</summary>
+    public static string ActionId(ComputerTab tab) => tab switch
+    {
+        ComputerTab.Map => "openMap",
+        ComputerTab.Research => "openResearch",
+        ComputerTab.Inventory => "openInventory",
+        ComputerTab.Build => "openBuild",
+        ComputerTab.Info => "openInfo",
+        ComputerTab.Designer => "openDesigner",
+        ComputerTab.Settings => "openSettings",
+        _ => "openSystems",
+    };
+
+    /// <summary>The tab a direct-key action opens, or null when the action is not one of them.</summary>
+    public static ComputerTab? FromAction(string actionId) => All.Cast<ComputerTab?>().FirstOrDefault(t => ActionId(t!.Value) == actionId);
+
+    /// <summary>The key cap shown on the tab's button: its direct key, or the tab number when the player has left that key unbound.</summary>
+    public static string KeyCap(ComputerTab tab)
+    {
+        string key = InputActions.Primary(ActionId(tab));
+        return key == KeyRules.Unbound ? ((int)tab + 1).ToString() : InputActions.Cap(key);
+    }
+
     /// <summary>The Loc key of the hint shown on a tab that cannot be opened now, or null when it can.</summary>
     public static string? WhyOff(ComputerTab tab, ComputerAvailability a) => a.Has(tab) ? null : tab == ComputerTab.Map ? "computer.tab.mapOff" : "computer.tab.designerOff";
 

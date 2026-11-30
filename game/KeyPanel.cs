@@ -162,27 +162,12 @@ public partial class KeyPanel : PanelContainer
     };
 
     /// <summary>A key cap: a small rounded box around the key's name.</summary>
-    private static Control Cap(string text, KeyRowState state, int size)
+    private static Control Cap(string text, KeyRowState state, int size) => KeyCaps.Make(text, size, state switch
     {
-        var (bg, edge, fg) = state switch
-        {
-            KeyRowState.Active => (new Color(0.5f, 0.38f, 0.1f, 0.95f), new Color(1f, 0.85f, 0.4f), Gold),
-            KeyRowState.Alert => (new Color(0.45f, 0.12f, 0.1f, 0.95f), new Color(1f, 0.45f, 0.4f), new Color(1f, 0.85f, 0.8f)),
-            KeyRowState.Disabled => (new Color(0.1f, 0.12f, 0.17f, 0.9f), new Color(0.3f, 0.34f, 0.44f), Dim),
-            KeyRowState.Info => (new Color(0.1f, 0.13f, 0.2f, 0.9f), new Color(0.32f, 0.4f, 0.55f), new Color(0.8f, 0.86f, 0.96f)),
-            _ => (new Color(0.16f, 0.22f, 0.34f, 0.97f), new Color(0.55f, 0.68f, 0.92f), Colors.White),
-        };
-        var box = UiKit.Box(bg, edge, 4, 0f);
-        box.ContentMarginLeft = box.ContentMarginRight = 6f;
-        box.ContentMarginTop = box.ContentMarginBottom = 1f;
-        box.BorderWidthBottom = 2; // a thicker lower edge reads as the side of a key
-        var cap = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
-        cap.AddThemeStyleboxOverride("panel", box);
-        var label = UiKit.Text(size, fg);
-        label.Text = text;
-        label.HorizontalAlignment = HorizontalAlignment.Center;
-        label.CustomMinimumSize = new Vector2(text.Length <= 1 ? 12f : 0f, 0f);
-        cap.AddChild(label);
-        return cap;
-    }
+        KeyRowState.Active => KeyCapLook.Active,
+        KeyRowState.Alert => KeyCapLook.Alert,
+        KeyRowState.Disabled => KeyCapLook.Disabled,
+        KeyRowState.Info => KeyCapLook.Info,
+        _ => KeyCapLook.Normal,
+    });
 }

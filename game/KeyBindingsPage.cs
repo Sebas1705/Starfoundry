@@ -18,9 +18,6 @@ public partial class KeyBindingsPage : VBoxContainer
     private static readonly Color Gold = new(1f, 0.9f, 0.5f);
     private static readonly Color PanelBg = new(0.05f, 0.07f, 0.11f, 0.97f);
     private static readonly Color PanelEdge = new(0.35f, 0.45f, 0.65f, 0.9f);
-    private static readonly Color CapBg = new(0.1f, 0.13f, 0.2f);
-    private static readonly Color CapEdge = new(0.45f, 0.58f, 0.82f, 0.6f);
-    private static readonly StyleBoxFlat CapBoxNormal = UiKit.Box(CapBg, CapEdge, 5, 4f), CapBoxCustom = UiKit.Box(CapBg, Gold, 5, 4f); // shared by every cap
 
     /// <summary>True while a dialog of this page is open: the game ignores its own keys (Tab, Esc and the actions) so a key press is only a candidate for the binding.</summary>
     public static bool Capturing { get; private set; }
@@ -173,6 +170,7 @@ public partial class KeyBindingsPage : VBoxContainer
         _rows.Clear();
         _headers.Clear();
         _pending.Clear();
+        _rowIndex = 0;
         for (int g = 0; g < GroupOrder.Length; g++)
         {
             int section = g;
@@ -180,9 +178,9 @@ public partial class KeyBindingsPage : VBoxContainer
             if (actions.Count == 0) continue;
             _pending.Enqueue(() =>
             {
-                var header = UiKit.Text(15, new Color(0.55f, 0.8f, 1f));
-                header.Text = Loc.T("controls.group." + GroupOrder[section]);
-                header.CustomMinimumSize = new Vector2(0, 28);
+                var header = UiKit.Text(13, new Color(0.55f, 0.8f, 1f));
+                header.Text = Loc.T("controls.group." + GroupOrder[section]).ToUpperInvariant();
+                header.CustomMinimumSize = new Vector2(0, 34);
                 header.VerticalAlignment = VerticalAlignment.Bottom;
                 _list.AddChild(header);
                 _headers.Add((header, section));
@@ -204,22 +202,51 @@ public partial class KeyBindingsPage : VBoxContainer
         ApplyFilter();
     }
 
-    private HBoxContainer NewRow(InputAction a, string name, string context, int section, string caps)
+    private static readonly Color RowEven = new(0.09f, 0.12f, 0.18f, 0.55f), RowOdd = new(0.07f, 0.09f, 0.14f, 0.35f), RowCustom = new(0.2f, 0.17f, 0.08f, 0.5f), RowHover = new(0.14f, 0.2f, 0.32f, 0.75f);
+    private const float RowHeight = 40f, CapWidth = 80f, IconButton = 30f;
+    private int _rowIndex;
+    private static float _slotWidth;
+
+    /// <summary>The real width of an icon button (the theme's padding can make it wider than <see cref="IconButton"/>), so the empty slots keep the key caps in one column.</summary>
+    private static float SlotWidth
     {
-        var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 34), SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        row.AddThemeConstantOverride("separation", 8);
-        var icon = new TextureRect { Texture = Icons.Get(a.Icon, 24), CustomMinimumSize = new Vector2(24, 24), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        get
+        {
+            if (_slotWidth <= 0f) { var probe = IconBtn("tool:close", "", () => { }, "probe"); _slotWidth = Math.Max(IconButton, probe.GetCombinedMinimumSize().X); probe.Free(); }
+            return _slotWidth;
+        }
+    }
+
+    private static StyleBoxFlat Band(Color bg)
+    {
+        var box = UiKit.Box(bg, null, 6, 0f);
+        box.ContentMarginLeft = 10f; box.ContentMarginRight = 8f; box.ContentMarginTop = box.ContentMarginBottom = 3f;
+        return box;
+    }
+
+    /// <summary>One row of the list: a tinted band with the action's icon, its name and where it applies. The key cap and the buttons are added by the caller.</summary>
+    private HBoxContainer NewRow(InputAction a, string name, string context, int section, string caps, bool custom)
+    {
+        var band = new PanelContainer { CustomMinimumSize = new Vector2(0, RowHeight), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var normal = Band(custom ? RowCustom : _rowIndex++ % 2 == 0 ? RowEven : RowOdd);
+        var hover = Band(RowHover);
+        band.AddThemeStyleboxOverride("panel", normal);
+        band.MouseEntered += () => band.AddThemeStyleboxOverride("panel", hover);
+        band.MouseExited += () => band.AddThemeStyleboxOverride("panel", normal);
+        var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        row.AddThemeConstantOverride("separation", 10);
+        band.AddChild(row);
+        var icon = new TextureRect { Texture = Icons.Get(a.Icon, 22), CustomMinimumSize = new Vector2(22, 22), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter, SelfModulate = custom ? Gold : Muted };
         row.AddChild(icon);
-        var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(60, 0), MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(60, 0), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
         text.AddThemeConstantOverride("separation", 0);
-        var title = UiKit.Text(14);
+        var title = UiKit.Text(14, custom ? Gold : Colors.White);
         title.Text = name;
         title.ClipText = true;
         title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        title.TooltipText = name + "\n" + Loc.T(a.HintKey);
-        title.MouseFilter = MouseFilterEnum.Pass;
+        band.TooltipText = name + "\n" + Loc.T(a.HintKey);
         text.AddChild(title);
-        if (_compact) title.TooltipText += "\n" + context; // a narrow page has no room for the contexts under the name
+        if (_compact) band.TooltipText += "\n" + context; // a narrow page has no room for the contexts under the name
         else
         {
             var ctx = UiKit.Text(10, Muted);
@@ -229,32 +256,40 @@ public partial class KeyBindingsPage : VBoxContainer
             text.AddChild(ctx);
         }
         row.AddChild(text);
-        _list.AddChild(row);
-        _rows.Add(new Row(row, (name + " " + context + " " + caps + " " + Loc.T(a.HintKey)).ToLowerInvariant(), section));
+        _list.AddChild(band);
+        _rows.Add(new Row(band, (name + " " + context + " " + caps + " " + Loc.T(a.HintKey)).ToLowerInvariant(), section));
         return row;
     }
 
-    private static Control Cap(string text, bool custom, bool muted = false)
+    /// <summary>A key that cannot be changed: a muted cap, no buttons.</summary>
+    private static Control FixedCap(string text)
     {
-        var box = new PanelContainer { CustomMinimumSize = new Vector2(64, 28), SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        box.AddThemeStyleboxOverride("panel", custom ? CapBoxCustom : CapBoxNormal);
-        var l = UiKit.Text(14, custom ? Gold : muted ? Muted : Colors.White);
-        l.Text = text;
-        l.HorizontalAlignment = HorizontalAlignment.Center;
-        l.ClipText = true;
-        l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        box.AddChild(l);
-        return box;
+        var cap = KeyCaps.Make(text, 14, KeyCapLook.Info, padX: 10f, padY: 3f, minWidth: CapWidth - 20f);
+        cap.CustomMinimumSize = new Vector2(CapWidth, 30);
+        cap.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        cap.MouseFilter = MouseFilterEnum.Stop;
+        cap.TooltipText = Loc.T("controls.tip.fixed");
+        return cap;
     }
 
-    private static Button Small(string text, string tip, Action pressed, int width, string name)
+    /// <summary>A small square button with an icon only; its tooltip says what it does.</summary>
+    private static Button IconBtn(string icon, string tip, Action pressed, string name)
     {
-        var b = UiKit.Button(text, pressed, 12);
+        var b = UiKit.Button("", pressed, 12);
         b.Name = name;
-        b.CustomMinimumSize = new Vector2(width, 28);
+        b.Icon = Icons.Get(icon, 16);
+        b.ExpandIcon = true;
+        b.AddThemeConstantOverride("icon_max_width", 16); // the texture may be larger than 16: this keeps the button the size of its slot
+        b.IconAlignment = HorizontalAlignment.Center;
+        b.CustomMinimumSize = new Vector2(IconButton, IconButton);
         b.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         b.TooltipText = tip;
-        UiFit.ShrinkButton(b, text, width, 12, 8);
+        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
+            if (b.GetThemeStylebox(state).Duplicate() is StyleBox sb) { sb.ContentMarginLeft = sb.ContentMarginRight = 2f; sb.ContentMarginTop = sb.ContentMarginBottom = 2f; b.AddThemeStyleboxOverride(state, sb); } // the theme's roomy padding would stretch the square past its size
+        b.AddThemeColorOverride("icon_normal_color", Muted);
+        b.AddThemeColorOverride("icon_hover_color", Colors.White);
+        b.AddThemeColorOverride("icon_pressed_color", Colors.White);
+        b.AddThemeColorOverride("icon_disabled_color", new Color(0.32f, 0.35f, 0.42f));
         return b;
     }
 
@@ -263,44 +298,35 @@ public partial class KeyBindingsPage : VBoxContainer
         string key = Editor.KeyAt(a.Id, slot);
         bool custom = key != a.Keys[slot];
         string name = SlotName(a, slot);
-        var row = NewRow(a, name, ContextText(a), section, CapText(key) + " " + key);
-        row.AddChild(Cap(CapText(key), custom, key == KeyRules.Unbound));
+        var row = NewRow(a, name, ContextText(a), section, CapText(key) + " " + key, custom);
         string id = a.Id;
-        row.AddChild(Small(Loc.T("controls.rebind"), Loc.T("controls.tip.rebind", name), () => BeginCapture(new KeySlot(id, slot)), _compact ? 78 : 92, $"rb_{id}_{slot}"));
-        int small = _compact ? 30 : 72;
+        // The cap is the rebind button: click it, then press the new key.
+        var cap = UiKit.Button(CapText(key), () => BeginCapture(new KeySlot(id, slot)), 14);
+        cap.Name = $"rb_{id}_{slot}";
+        KeyCaps.StyleButton(cap, key == KeyRules.Unbound ? KeyCapLook.Disabled : custom ? KeyCapLook.Custom : KeyCapLook.Normal, 14);
+        cap.CustomMinimumSize = new Vector2(CapWidth, 30);
+        cap.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        cap.ClipText = true;
+        cap.TooltipText = Loc.T("controls.tip.rebind", name);
+        row.AddChild(cap);
         if (KeyRules.IsOptional(id))
         {
-            var clear = Small(_compact ? "×" : Loc.T("controls.clear"), Loc.T("controls.clear") + ": " + Loc.T("controls.tip.clear"), () => { Editor.Clear(id, slot); SetStatus(Loc.T("controls.cleared", name)); }, small, $"clr_{id}_{slot}");
+            var clear = IconBtn("tool:close", Loc.T("controls.clear") + ": " + Loc.T("controls.tip.clear"), () => { Editor.Clear(id, slot); SetStatus(Loc.T("controls.cleared", name)); }, $"clr_{id}_{slot}");
             clear.Disabled = key == KeyRules.Unbound;
             row.AddChild(clear);
         }
-        else
-        {
-            var spacer = new Control { CustomMinimumSize = new Vector2(small, 0), TooltipText = Loc.T("controls.tip.required") };
-            row.AddChild(spacer);
-        }
-        int resetWidth = _compact ? 30 : 84;
+        else row.AddChild(new Control { CustomMinimumSize = new Vector2(SlotWidth, 0), TooltipText = Loc.T("controls.tip.required") });
         if (Editor.IsCustom(id))
-            row.AddChild(Small(_compact ? "↺" : Loc.T("controls.reset"), Loc.T("controls.reset") + ": " + Loc.T("controls.tip.reset"), () => { Editor.Reset(id); SetStatus(Loc.T("controls.reset") + ": " + Loc.T(a.NameKey)); }, resetWidth, $"rst_{id}_{slot}"));
-        else row.AddChild(new Control { CustomMinimumSize = new Vector2(resetWidth, 0) }); // a default key has nothing to reset: no button, same column
+            row.AddChild(IconBtn("tool:undo", Loc.T("controls.reset") + ": " + Loc.T("controls.tip.reset"), () => { Editor.Reset(id); SetStatus(Loc.T("controls.reset") + ": " + Loc.T(a.NameKey)); }, $"rst_{id}_{slot}"));
+        else row.AddChild(new Control { CustomMinimumSize = new Vector2(SlotWidth, 0) }); // a default key has nothing to reset: no button, same column
     }
 
     private void AddFixedRow(InputAction a, int section)
     {
         string caps = string.Join(" ", InputActions.Caps(a.Id).Select(c => c.StartsWith('@') ? Loc.T("key.cap." + c[1..]) : c));
-        var row = NewRow(a, Loc.T(a.NameKey), ContextText(a), section, caps);
-        var cap = Cap(caps, custom: false, muted: true);
-        cap.CustomMinimumSize = new Vector2(64, 28);
-        cap.TooltipText = Loc.T("controls.tip.fixed");
-        row.AddChild(cap);
-        var fixedLabel = UiKit.Text(12, Muted);
-        fixedLabel.Text = Loc.T("controls.fixed");
-        fixedLabel.CustomMinimumSize = _compact ? new Vector2(78 + 30 + 30 + 16, 0) : new Vector2(92 + 72 + 84 + 16, 0);
-        fixedLabel.HorizontalAlignment = HorizontalAlignment.Center;
-        fixedLabel.VerticalAlignment = VerticalAlignment.Center;
-        fixedLabel.MouseFilter = MouseFilterEnum.Stop;
-        fixedLabel.TooltipText = Loc.T("controls.tip.fixed");
-        row.AddChild(fixedLabel);
+        var row = NewRow(a, Loc.T(a.NameKey), ContextText(a), section, caps, custom: false);
+        row.AddChild(FixedCap(caps));
+        row.AddChild(new Control { CustomMinimumSize = new Vector2(SlotWidth * 2 + 10, 0), TooltipText = Loc.T("controls.tip.fixed") }); // the columns of the buttons stay in line
     }
 
     private void ApplyFilter()

@@ -208,9 +208,9 @@ public class HudDetailTests
     {
         var states = new[]
         {
-            new KeyState { StructuresOn = true, CanWalk = true },
-            new KeyState { StructuresOn = true, CanWalk = true, Standing = true },
-            new KeyState { ThreatActive = true, ThreatNow = true },
+            new KeyState { StructuresOn = true, CanWalk = true, HudDetail = HudDetail.Minimal },
+            new KeyState { StructuresOn = true, CanWalk = true, Standing = true, HudDetail = HudDetail.Minimal },
+            new KeyState { ThreatActive = true, ThreatNow = true, HudDetail = HudDetail.Minimal },
         };
         foreach (var s in states)
         {
