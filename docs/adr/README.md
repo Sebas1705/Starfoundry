@@ -67,6 +67,7 @@ One decision per file, `NNNN-slug.md`. An accepted ADR is never rewritten; add a
 | [0061](0061-hull-shapes-cut-the-module-box.md) | Hull shapes cut the module box; log version 35 | accepted | 2026-11-29 |
 | [0062](0062-real-physics-mass-limited-hold-thrust-over-mass-kinetic-damage.md) | Real physics: a mass-limited hold, thrust over mass and kinetic damage; log version 36 | accepted | 2026-11-29 |
 | [0063](0063-ore-clouds-zones-of-thin-medium-and-rich-loose-ore.md) | Ore clouds: zones of thin, medium and rich loose ore and a starter cluster at every anchor; log version 37 | accepted | 2026-11-30 |
+| [0064](0064-rock-marks-are-opt-in-and-one-rock-distance.md) | Rock marks are opt-in and every rock distance is the gap to its surface | accepted | 2026-11-29 |
 
 ## Template
 ```markdown

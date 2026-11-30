@@ -133,13 +133,7 @@ public partial class Play
             if (!dep.Revealed || dep.Remaining <= 0) continue;
             long cuL = Units.CellUnits; // whole-unit differences first: a float of an absolute cell value loses its fraction far from home
             if (MathF.Abs((dep.X * cuL - at.X) / (float)cuL) > near || MathF.Abs((dep.Y * cuL - at.Y) / (float)cuL) > near || MathF.Abs((dep.Z * cuL - at.Z) / (float)cuL) > near) continue;
-            float d = float.MaxValue;
-            foreach (var c in centres)
-            {
-                float dx = (c.X - dep.X * cuL) / (float)cuL, dy = (c.Y - dep.Y * cuL) / (float)cuL, dz = (c.Z - dep.Z * cuL) / (float)cuL;
-                d = MathF.Min(d, MathF.Sqrt(dx * dx + dy * dy + dz * dz) - 4f);
-            }
-            d -= rockR / (float)Units.CellUnits;
+            float d = RockGapFrom(centres, dep.X * cuL, dep.Y * cuL, dep.Z * cuL, rockR); // the same gap as the target card and the markers
             if (d < HazardWarnCells && d < bestScore) { bestScore = d; best = L("hazard.near", L("obstacle.depositRock", ItemName(dep.Item)), Physical.Dist(MathF.Max(0f, MathF.Round(d)))); }
         }
         // Rocks only matter when you are heading for them fast enough to hurt: below the safe speed a bump is harmless.

@@ -43,6 +43,7 @@ First public build: no version has been released yet (`VERSION` is 0.1.0). The l
 
 ### Changed
 
+- Simpler guidance ([ADR 0064](docs/adr/0064-rock-marks-are-opt-in-and-one-rock-distance.md)): the marks on rocks and deposits are off until you ask (tap `O` or press the new `MARKS` button under the speed readout; hold `O` to peek; the choice is saved as `rock_marks`), and the markers that remain are smaller, fainter and fewer. Threats, the docking port, the gate and the guided steps still point the way.
 - Real physics ([ADR 0062](docs/adr/0062-real-physics-mass-limited-hold-thrust-over-mass-kinetic-damage.md)): the hold is limited by the mass of what it carries (kilograms, a lot is 25 kg), a ship accelerates with engine thrust over its loaded mass (a full hold of ore slows it) and a collision deals damage by kinetic energy relative to the 172.5 t reference ship; the cockpit and the HUD show the hold in kilograms, the ship mass, thrust-to-weight and a heavy-impact warning. New worlds only, behind `LegacyMassHold`, `LegacyMassFlight` and `LegacyKineticDamage` and log version 36.
 - Rebalanced pacing (Normal takes about 49 minutes; Hard needs 13 waves at 120 percent enemy scaling).
 - Construction happens on the floor of fabrication bays; the starter ship has a workbench instead of a factory ([ADR 0031](docs/adr/0031-construction-rules-fabrication-bays-and-floor-building.md)).
@@ -50,6 +51,7 @@ First public build: no version has been released yet (`VERSION` is 0.1.0). The l
 
 ### Fixed
 
+- Rock distances disagreed (a mark said 19 m where the hazard line said 1 m): the marks, the target card, the selected-deposit line, the Nav list and the hazard warning now all read the gap from the hull to the rock's surface, through one function, and say so ("to surface").
 - Release pipeline: the temporary solution for the Godot export is now always a `.sln` (`dotnet new sln --format sln`), because the .NET 10 SDK on GitHub runners wrote a `.slnx` and the export stopped with "Could not find solution".
 - The walking body now respects the drawn hull shell (floor and ceiling chamfers, nose, tail, door frames, station walls).
 - Workbench interaction priority, the dock assist cancel, the sandbox cost label and a launch-flag bug found by the headless playability run.

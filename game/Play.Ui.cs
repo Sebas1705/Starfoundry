@@ -198,6 +198,7 @@ public partial class Play
         flight.AddChild(_flightSpeed);
         BuildFlightFeelUi();
         flight.AddChild(_speedGauge);
+        BuildRockMarksButton(flight);
         _flightPanel = MakePanel(flight);
         _flightPanel.MouseFilter = Control.MouseFilterEnum.Ignore;
 
@@ -373,6 +374,7 @@ public partial class Play
         _hudShotPath = userArgs.FirstOrDefault(a => a.StartsWith("--hud-shot="))?["--hud-shot=".Length..];
         _detailsOpen = userArgs.Contains("--hud-details");
         if (userArgs.Any(a => a.StartsWith("--hud-sweep="))) HudSweepSetup(userArgs);
+        if (userArgs.FirstOrDefault(a => a.StartsWith("--rock-marks="))?["--rock-marks=".Length..] is { } rm) _rockMarksShot = rm == "on"; // --hud-shot with the rock marks shown or hidden
         if (userArgs.FirstOrDefault(a => a.StartsWith("--hud-level="))?["--hud-level=".Length..] is { } lvl && HudDetails.TryParse(lvl, out var shotLevel)) _hudDetailShot = shotLevel; // --hud-shot at a chosen detail level
 
         // Directional markers go last so they are never hidden under a panel.
@@ -514,6 +516,7 @@ public partial class Play
         UpdateToasts();
         UpdateModeHint();
         LayoutUi(size);
+        UpdateRockMarksButtonText();
         UpdateMarkers(size);
         HudShotTick();
     }
@@ -554,6 +557,7 @@ public partial class Play
     {
         // The labels would draw over any open panel (workbench, machine, inventory, computer, build, research, pause, saves, plan editors, briefings, star map): they step aside while one is open.
         bool centredPanel = PanelOpen();
+        UpdateRockPeek();
         _markers.Visible = !_demo && !Overview && Net.HasPlayer(Player) && MarkersWanted && !centredPanel;
         if (!_markers.Visible) return;
 
@@ -592,13 +596,15 @@ public partial class Play
             if (p.Visible && (color == EnemyMarkerColor || ShipHudContext)) items.Add(new MarkerLayer.Item($"{label}  {dist}{turn}", color, p, color == EnemyMarkerColor ? 3 : priority, icon ?? MarkerIcon(label), $"{dist}{turn}"));
         }
 
-        if (Net.IsDeposit(_selectedDeposit) && Net.IsDepositRevealed(_selectedDeposit) && Net.DepositRemaining(_selectedDeposit) > 0)
+        // Rocks and deposits are marked only when the player asks (J, or X held): the target card, the scanner and the computer already say where the ore is.
+        if (RockMarksNow && Net.IsDeposit(_selectedDeposit) && Net.IsDepositRevealed(_selectedDeposit) && Net.DepositRemaining(_selectedDeposit) > 0)
         {
             var dp = Net.DepositPosition(_selectedDeposit);
-            Add($"{ItemName(Net.DepositItem(_selectedDeposit))} - {DensityText(_selectedDeposit)}{(DepositHasDrones(_selectedDeposit) ? " - " + L("mark.drones") : "")}", new Color(1f, 0.8f, 0.35f), View.FromCells(dp.X, dp.Y, dp.Z), 6f, null, 2, Icons.ItemId(_content.Items[Net.DepositItem(_selectedDeposit)].Id));
+            Add($"{ItemName(Net.DepositItem(_selectedDeposit))} - {DensityText(_selectedDeposit)}{(DepositHasDrones(_selectedDeposit) ? " - " + L("mark.drones") : "")}", new Color(1f, 0.8f, 0.35f), View.FromCells(dp.X, dp.Y, dp.Z), 6f, RockGapText(_selectedDeposit), 2, Icons.ItemId(_content.Items[Net.DepositItem(_selectedDeposit)].Id));
         }
 
-        // Other deposits you know of nearby: a quiet mark each, the two nearest only (the chosen one above keeps its full label).
+        // Other deposits you know of nearby: a quiet mark for the nearest only (the chosen one above keeps its full label).
+        if (RockMarksNow)
         {
             var others = new List<(int Id, float D2, Vector3 At)>();
             foreach (int d in RevealedDeposits())
@@ -609,7 +615,7 @@ public partial class Play
                 others.Add((d, (at - eye).LengthSquared(), at));
             }
             others.Sort((a, b) => a.D2.CompareTo(b.D2));
-            foreach (var (d, _, at) in others.Take(2)) Add(ItemName(Net.DepositItem(d)), new Color(0.78f, 0.66f, 0.4f), at, 8f, null, 1, Icons.ItemId(_content.Items[Net.DepositItem(d)].Id));
+            foreach (var (d, _, at) in others.Take(1)) Add(ItemName(Net.DepositItem(d)), new Color(0.78f, 0.66f, 0.4f), at, 8f, RockGapText(d), 1, Icons.ItemId(_content.Items[Net.DepositItem(d)].Id));
         }
 
         // The gate: the direction of the destination chosen on the star map, as a mark at the edge of the system (its distance is in map units).
@@ -634,7 +640,7 @@ public partial class Play
         foreach (var (_, e) in threats.Take(HudDetails.ThreatArrows(CurrentHudDetail)))
             Add(Loc.Name("enemy", _content.Enemies[e.Type].Id), EnemyMarkerColor, View.Cells(e.X, e.Y, e.Z), 3f, null, 3, IconCatalog.ForEnemy(_content.Enemies[e.Type].Id));
 
-        if (_structuresOn) { StructureMarkers((l, c, t, h) => Add(l, c, t, h, null, l == L("mark.station") ? 2 : 1)); _markers.Set(items); return; }
+        if (_structuresOn) { StructureMarkers((l, c, t, h, dep) => Add(l, c, t, h, dep >= 0 ? RockGapText(dep) : null, l == L("mark.station") ? 2 : 1)); _markers.Set(items); return; }
 
         _baseTmp.Clear();
         foreach (int id in _machineIds)
@@ -736,9 +742,7 @@ public partial class Play
         }
         else if (Net.IsDeposit(dep) && Net.IsDepositRevealed(dep))
         {
-            var pos = Net.DepositPosition(dep);
-            float dist = (View.FromCells(pos.X, pos.Y, pos.Z) - ShipPosition(0f)).Length();
-            depLine = L("hud.depositSelected", ItemName(Net.DepositItem(dep)), DepositAmount(dep), Physical.Dist(dist), DensityText(dep));
+            depLine = L("hud.depositSelected", ItemName(Net.DepositItem(dep)), DepositAmount(dep), Physical.Dist(RockGap(dep)), DensityText(dep));
         }
         else depLine = L("hud.noDeposit");
         sb.Append(depLine).Append('\n');

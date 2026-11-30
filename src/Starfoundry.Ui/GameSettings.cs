@@ -46,6 +46,9 @@ public sealed record GameSettings
     /// <summary>How rich the HUD is on top of the mode: minimal, standard (default) or detailed (the cockpit button and the settings page change it; see <see cref="Starfoundry.Ui.HudDetail"/>).</summary>
     public HudDetail HudDetail { get; init; } = HudDetails.Default;
 
+    /// <summary>Marks for the rocks and deposits in view (J toggles, X peeks while held). Off by default: the view stays clear and the target card, the scanner and the computer already say where the ore is.</summary>
+    public bool RockMarks { get; init; }
+
     /// <summary>Sound set (ADR 0037): true plays the recorded one-shots where a file exists (default), false the synthesised ones. Loops are always synthesised.</summary>
     public bool RecordedSounds { get; init; } = true;
 
@@ -129,6 +132,7 @@ public sealed record GameSettings
             new KeyValuePair<string, string>("aim_assist", s.AimAssist ? "true" : "false"),
             new KeyValuePair<string, string>("hud_mode", HudModes.Id(s.HudMode)),
             new KeyValuePair<string, string>("hud_detail", HudDetails.Id(s.HudDetail)),
+            new KeyValuePair<string, string>("rock_marks", s.RockMarks ? "true" : "false"),
             new KeyValuePair<string, string>("recorded_sounds", s.RecordedSounds ? "true" : "false"),
             new KeyValuePair<string, string>("ui_click_sound", s.UiClickSound ? "true" : "false"),
             new KeyValuePair<string, string>("ui_hover_sound", s.UiHoverSound ? "true" : "false"),
@@ -178,6 +182,7 @@ public sealed record GameSettings
                 case "ship_inertia" when ShipInertias.TryParse(value, out var si): s = s with { ShipInertia = si }; sawInertia = true; break;
                 case "flight_assist" when bool.TryParse(value, out bool fa): s = s with { FlightAssist = fa }; break;
                 case "hud_detail" when HudDetails.TryParse(value, out var hd): s = s with { HudDetail = hd }; break;
+                case "rock_marks" when bool.TryParse(value, out bool rm): s = s with { RockMarks = rm }; break;
                 case "recorded_sounds" when bool.TryParse(value, out bool rs): s = s with { RecordedSounds = rs }; break;
                 case "ui_click_sound" when bool.TryParse(value, out bool uc): s = s with { UiClickSound = uc }; break;
                 case "ui_hover_sound" when bool.TryParse(value, out bool uh): s = s with { UiHoverSound = uh }; break;

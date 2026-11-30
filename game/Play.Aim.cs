@@ -501,8 +501,11 @@ public partial class Play
     private string ModuleSummary(Structure st) =>
         string.Join(", ", st.Modules.Values.GroupBy(k => k).OrderBy(g => (int)g.Key).Select(g => $"{KindName(g.Key)} {g.Count()}"));
 
+    /// <summary>Adds a marker to the layer: label, colour, world position, nearest distance it shows at, and the deposit it stands on (-1 for none; the distance then reads to the rock's surface).</summary>
+    private delegate void MarkAdd(string label, Color color, Vector3 target, float hideBelow, int deposit = -1);
+
     /// <summary>The nearest station and the machine the current guided step points at on the ship.</summary>
-    private void StructureMarkers(Action<string, Color, Vector3, float> add)
+    private void StructureMarkers(MarkAdd add)
     {
         var eye = _camera.GlobalPosition;
         bool found = false;
