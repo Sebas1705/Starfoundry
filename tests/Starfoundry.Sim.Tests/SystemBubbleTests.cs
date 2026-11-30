@@ -274,7 +274,7 @@ public class SystemBubbleTests
         var fresh = new MemoryStream();
         CommandCodec.WriteLog(fresh, new List<LoggedCommand>(), C.Hash, GameMode.Sandbox, Seed, structures: true);
         var bytes = fresh.ToArray();
-        Assert.Equal(36, bytes[4]);
+        Assert.Equal(37, bytes[4]);
         CommandCodec.ReadLog(new MemoryStream(bytes), out _, out _, out _, out _, out _, out _, out var current);
         Assert.False(current.LegacySystemBubbles);
         for (byte version = 8; version <= 31; version++)
@@ -290,7 +290,7 @@ public class SystemBubbleTests
     [Fact]
     public void A_log_of_version_31_replays_byte_for_byte_in_the_legacy_world()
     {
-        var recorded = World(new WorldRules().WithLegacySystemBubbles(true).WithLegacyMassHold(true).WithLegacyMassFlight(true).WithLegacyKineticDamage(true));
+        var recorded = World(new WorldRules().WithLegacySystemBubbles(true).WithLegacyMassHold(true).WithLegacyMassFlight(true).WithLegacyKineticDamage(true).WithLegacyOreClouds(true));
         recorded.Submit(0, new SetBoost(true));
         recorded.Submit(0, new SetCruise(true));
         recorded.Submit(0, new SetThrust(0, 0, PlayerRules.ThrustScale));

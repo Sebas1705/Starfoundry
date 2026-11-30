@@ -203,3 +203,14 @@ dotnet run -c Release --project tools/Starfoundry.FieldStudy -- content/core.jso
 dotnet run -c Release --project tools/Starfoundry.FieldStudy -- content/core.json region     # or: galaxy, determinism, vantage, loaded, clusters, sim
 ```
 Seed 20261126 (the same as `FieldTests`), integer generators, deterministic output apart from the timings. The three cluster generators live in the same file as `ClusterGen` with a `ClusterParams` record, so the tables above can be regenerated with other numbers.
+
+## 11. Ore clouds (ADR 0063)
+
+After the world and rock scales the owner found a fresh free-exploration game too empty: too few ores and long dead flights. `FieldStudy start` (30 seeds, the rules a fresh game runs with) measured it: the nearest rock is 54 km away at the median (92 km worst), the 40 km scanner shows no rock in 22 of 30 starts, none within 50 km in 18 of 30, and 66 percent of the scanner spheres at random points are empty.
+
+The fix is a layered density field, not a bigger cluster: a smooth three-octave value noise decides how many loose rocks (and how big) there are per sector, a curve of five points maps the noise to a rate from 0.04 to 1.0 rocks per sector, and three zones (thin below 420, rich from 870 of 1023) emerge. Clusters keep their cores, shapes and dominant ore but their number and richness follow the zone. Every system anchor gets a richness 3 starter cluster 18 to 24 km away. **A thin zone is not a weak cluster**: it has no centre, edge or core, only a lower density of small rocks, and it is never empty (at least 11 rocks inside a scanner sphere in the 240 sampled points). Numbers before and after, the content and the balance bands: [ADR 0063](../../adr/0063-ore-clouds-zones-of-thin-medium-and-rich-loose-ore.md). Reproduce:
+
+```
+dotnet run -c Release --project tools/Starfoundry.FieldStudy -- content/core.json start 30 150000 [legacy]
+dotnet run -c Release --project tools/Starfoundry.FieldStudy -- content/core.json clouds 6 40 [legacy]
+```

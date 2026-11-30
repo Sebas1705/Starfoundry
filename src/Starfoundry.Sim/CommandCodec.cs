@@ -22,7 +22,7 @@ public static class CommandCodec
     /// <summary>Version 2 added the content hash to the header, version 3 the game mode, version 4 the galaxy seed, version 5 the threat flag.</summary>
     /// Version 6 added the station-rules flag (bit 1); the structures flag (bit 2) uses a bit that version 6 left free,
     /// so logs written before it simply read as structures off and the version stays 6.
-    private const byte LogVersion = 36;
+    private const byte LogVersion = 37;
     /// <summary>The newest command log version this build writes and reads (the save screen compares a save's version with it).</summary>
     public static int CurrentLogVersion => LogVersion;
     /// Version 7 added the world rules block (flags bit 3, written only for non-default rules). Version 8 added the scenario id (flags bit 4).
@@ -34,6 +34,7 @@ public static class CommandCodec
     /// Version 17 added the SetAim command (tag 59) and ADR 0036: free fire with projectiles and recoil, hold overflow, regrowing deposits and the resource density rule. Logs of versions 5 to 16 read with <see cref="WorldRules.LegacyFeel"/> and <see cref="WorldRules.LegacyResources"/> on, so they replay as recorded; the reader refuses SetAim in them.
     /// Version 19 added dropping items and picking them up by hand (ADR 0038): the DropItems and PickUp commands (tags 60 and 61). The reader refuses them in logs of versions 5 to 18; the world rules do not change.
     /// Version 23 added the antenna variants (short and long range sensors, the comms antenna) and the heavy cannon (ADR 0042): scanner and navigation reach from fitted antennas, stacking with diminishing returns, and a slow heavy gun volley. It adds no command. Logs of versions 5 to 22 read with <see cref="WorldRules.LegacyArms"/> on, so they replay as recorded. (Version 22 belongs to the dock module.)
+    /// Version 37 added the ore clouds (ADR 0063): the rock field has zones of thin, medium and rich loose ore under the clusters, a starter cluster at every system anchor and nearer ore distances. It adds no command. Logs of versions 5 to 36 read with <see cref="WorldRules.LegacyOreClouds"/> on, so they replay as recorded.
     /// Version 36 added real physics (ADR 0062): the hold is limited by mass, a ship accelerates by thrust over mass and a collision deals kinetic energy. It adds no command. Logs of versions 5 to 35 read with <see cref="WorldRules.LegacyMassHold"/>, <see cref="WorldRules.LegacyMassFlight"/> and <see cref="WorldRules.LegacyKineticDamage"/> on, so they replay as recorded.
     /// Version 35 added the hull shapes (ADR 0061): a module of a design or blueprint may take a shape (a chamfered or rounded vertical edge, an eave, a ramp) that cuts part of its box away. A design or blueprint with a shaped module is written with tag 77 (the ship design) or 78 (the blueprint), which carry a shape byte per module; every other one keeps its tag. Logs of versions 5 to 34 read with <see cref="WorldRules.LegacyHullShapes"/> on, so they replay as recorded; the reader refuses tags 77 and 78 in them.
     /// Version 34 added the stacks that ride with the ship (ADR 0060): a stack dropped near the player's ship keeps its place in the ship's frame and travels and turns with it. It adds no command. Logs of versions 5 to 33 read with <see cref="WorldRules.LegacyRidingStacks"/> on, so they replay as recorded.
@@ -821,6 +822,7 @@ public static class CommandCodec
         if (version < 24) rules = rules.WithLegacyBlueprint(true); // and before stations were edited in the blueprint editor (ADR 0043)
         if (version < 25) rules = rules.WithLegacyInterior(true); // and before the station floor plan (ADR 0044)
         if (version < 26) rules = rules.WithLegacyRockClusters(true); // and before the clustered rock field (ADR 0046)
+        if (version < 37) rules = rules.WithLegacyOreClouds(true); // and before the ore clouds (ADR 0063)
         if (version < 36) rules = rules.WithLegacyMassHold(true).WithLegacyMassFlight(true).WithLegacyKineticDamage(true); // and before real physics (ADR 0062)
         if (version < 35) rules = rules.WithLegacyHullShapes(true); // and before hull shapes (ADR 0061)
         if (version < 34) rules = rules.WithLegacyRidingStacks(true); // and before stacks rode with the ship (ADR 0060)

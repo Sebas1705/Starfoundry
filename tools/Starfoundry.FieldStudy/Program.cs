@@ -37,6 +37,8 @@ if (only is "" or "vantage") foreach (var g in gens) Vantage(g);
 if (only is "" or "loaded") foreach (var g in gens) Loaded(g);
 if (only is "" or "clusters") foreach (var g in gens.OfType<ClusterGen>()) Clusters(g);
 if (only is "shipped") ShippedReport.Run(content, F, galaxy, Seed, P);
+if (only is "start") StartReport.Run(content, args.Length > 4 && args[4] == "legacy" ? WorldRules.Default.WithLegacyOreClouds(true) : WorldRules.Default, args.Length > 2 ? int.Parse(args[2]) : 40, args.Length > 3 ? long.Parse(args[3]) : 150_000, P);
+if (only is "clouds") CloudReport.Run(content, args.Length > 4 && args[4] == "legacy" ? WorldRules.Default.WithLegacyOreClouds(true) : WorldRules.Default, args.Length > 2 ? int.Parse(args[2]) : 6, args.Length > 3 ? int.Parse(args[3]) : 40, 250_000, P);
 if (only is "" or "sim") SimCost();
 return;
 

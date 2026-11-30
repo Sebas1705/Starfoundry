@@ -383,7 +383,7 @@ public class ClusterFieldTests
         using var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, recorded.Log, C.Hash, GameMode.Sandbox, Seed, threats: false, structures: true, rules: recorded.Network.Rules);
         var bytes = ms.ToArray();
-        Assert.Equal(36, bytes[4]);
+        Assert.Equal(37, bytes[4]);
         for (byte version = 21; version <= 25; version++)
         {
             var old = (byte[])bytes.Clone();
@@ -455,6 +455,7 @@ public class ClusterFieldTests
         var noClusters = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "content", "core.json")))!.AsObject();
         noClusters["world"]!["field"]!.AsObject().Remove("clusters");
         noClusters["world"]!["scale"]!.AsObject().Remove("bubbles"); // the bubbles of ADR 0056 need the clusters
+        noClusters["world"]!["scale"]!.AsObject().Remove("clouds"); // and so do the ore clouds of ADR 0063
         var content = ContentDb.FromJson(noClusters.ToJsonString());
         Assert.Null(content.World!.Field!.Clusters);
         var w = SimWorld.CreateGalaxy(content, GameMode.Sandbox, Seed, threats: false, stationRules: false, structures: true);

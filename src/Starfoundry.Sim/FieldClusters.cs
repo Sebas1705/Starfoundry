@@ -45,6 +45,9 @@ public sealed record ClusterRules(
     /// <summary>The rock scale of ADR 0054, set by <see cref="RockScaleRules.Apply"/>: extra percent of the radius for small, medium, large rocks and giants. Null leaves the radius law as it was.</summary>
     public int[]? ClassRadiusPercent { get; init; }
 
+    /// <summary>The ore clouds of ADR 0063, set by <see cref="OreCloudRules.Apply"/>: a noise field of loose rocks under the clusters, zone-dependent parents and a starter cluster at every anchor. Null leaves the generator as it was. Not content (the world scale carries the block).</summary>
+    public OreCloudRules? Clouds { get; init; }
+
     /// <summary>The size class of a mass by the mass ranges: 0 small, 1 medium, 2 large, 3 giant.</summary>
     public int ClassOf(int mass) => mass <= SmallMass.Max ? 0 : mass <= MediumMass.Max ? 1 : mass <= LargeMass.Max ? 2 : 3;
 
@@ -151,15 +154,24 @@ public static class ClusterField
     {
         var rng = new SplitMix64(Hash(seed, ParentSalt, sx, sy, sz));
         int roll = rng.Next(0, 99);
-        int count = roll < c.ParentNonePercent ? 0 : roll < c.ParentNonePercent + c.ParentOnePercent ? 1 : 2;
         long S = c.SuperCells;
-        int richTotal = c.RichnessWeights.Sum(), shapeTotal = c.ShapeWeights.Sum();
+        var clouds = c.Clouds;
+        int none = c.ParentNonePercent, one = c.ParentOnePercent;
+        if (clouds is not null) // ADR 0063: a rich zone holds more parents than a thin one
+        {
+            int zone = clouds.ZoneOf(clouds.NoiseAt(seed, sx * S + S / 2, sy * S + S / 2, sz * S + S / 2));
+            none = clouds.ParentNonePercent[zone]; one = clouds.ParentOnePercent[zone];
+        }
+        int count = roll < none ? 0 : roll < none + one ? 1 : 2;
+        int shapeTotal = c.ShapeWeights.Sum();
         for (int i = 0; i < count; i++)
         {
             long x = sx * S + rng.Next(0, c.SuperCells - 1), y = sy * S + rng.Next(0, c.SuperCells - 1), z = sz * S + rng.Next(0, c.SuperCells - 1);
+            int[] richWeights = clouds is null ? c.RichnessWeights : clouds.RichnessWeights[clouds.ZoneOf(clouds.NoiseAt(seed, x, y, z))];
+            int richTotal = richWeights.Sum();
             int ru = rng.Next(0, 1000);
             int rr = rng.Next(0, richTotal - 1), rich = 1;
-            for (int w = 0, acc = 0; w < 5; w++) { acc += c.RichnessWeights[w]; if (rr < acc) { rich = w + 1; break; } }
+            for (int w = 0, acc = 0; w < 5; w++) { acc += richWeights[w]; if (rr < acc) { rich = w + 1; break; } }
             int itemRoll = rng.Next(0, 999_999);
             int sr = rng.Next(0, shapeTotal - 1), shape = 0;
             for (int w = 0, acc = 0; w < 3; w++) { acc += c.ShapeWeights[w]; if (sr < acc) { shape = w; break; } }
@@ -172,19 +184,55 @@ public static class ClusterField
         }
     }
 
-    /// <summary>The parent a cluster id names (for the labels of the client), or null when the id is not a parent of this world.</summary>
-    public static ClusterParent? ParentById(FieldRules f, ClusterRules c, ulong seed, long id, int densityPercent = 100)
+    private const ulong StarterSalt = 0xC1A5_7E25_5747_0063UL;
+    private const int StarterIndex = 2;
+
+    /// <summary>The id of the starter cluster of a system anchor (ADR 0063): index 2 in the top bits and the system id below.</summary>
+    public static long StarterIdOf(int system) => ((long)StarterIndex << 60) | (uint)system;
+
+    /// <summary>
+    /// The starter cluster of a system anchor (ADR 0063): a cluster of the richness the clouds name, in a direction drawn from the seed and the system id, a few kilometres from the anchor, so ore is always within
+    /// reach of the start and of every system. A pure function of the seed, the content and the anchor.
+    /// </summary>
+    public static ClusterParent StarterOf(FieldRules f, ClusterRules c, ulong seed, StarSystem s, int densityPercent)
+    {
+        var cl = c.Clouds ?? throw new InvalidOperationException("the clusters have no clouds");
+        var rng = new SplitMix64(Hash(seed, StarterSalt, s.Id, 0, 0));
+        long dx = 0, dy = 0, dz = 0, len2 = 0;
+        for (int tries = 0; tries < 32; tries++)
+        {
+            dx = rng.Next(-1000, 1000); dy = rng.Next(-1000, 1000); dz = rng.Next(-1000, 1000);
+            len2 = dx * dx + dy * dy + dz * dz;
+            if (len2 >= 250_000 && len2 <= 1_000_000) break;
+        }
+        if (len2 < 250_000 || len2 > 1_000_000) { dx = 1000; dy = 0; dz = 0; len2 = 1_000_000; }
+        long len = IntMath.ISqrt(len2), dist = rng.Next(cl.StarterDistanceMin, cl.StarterDistanceMax);
+        long x = s.X + dx * dist / len, y = s.Y + dy * dist / len, z = s.Z + dz * dist / len;
+        int ru = rng.Next(0, 1000), itemRoll = rng.Next(0, 999_999), rich = cl.StarterRichness;
+        int r = (int)((long)(c.RadiusBaseCells + c.RadiusPerRichnessCells * rich) * (800 + 400 * ru / 1000) / 1000);
+        int item = SectorField.PickItem(f, itemRoll, IntMath.Length(x, y, z));
+        return new ClusterParent(StarterIdOf(s.Id), x, y, z, r, rich, item, 0, 0, (long)c.CoreRocksPerSector[rich - 1] * 1000 * densityPercent / 100);
+    }
+
+    /// <summary>The parent a cluster id names (for the labels of the client), or null when the id is not a parent of this world. <paramref name="systems"/> is needed for the starter clusters of ADR 0063.</summary>
+    public static ClusterParent? ParentById(FieldRules f, ClusterRules c, ulong seed, long id, int densityPercent = 100, IReadOnlyList<StarSystem>? systems = null)
     {
         if (id < 0) return null;
         int index = (int)(id >> 60), sx = (int)((id >> 40) & 0xFFFFF) - IdBias, sy = (int)((id >> 20) & 0xFFFFF) - IdBias, sz = (int)(id & 0xFFFFF) - IdBias;
+        if (index == StarterIndex)
+        {
+            int system = (int)(id & 0xFFFFFFFFL);
+            if (c.Clouds is null || systems is null || system >= systems.Count || systems[system].Id != system) return null;
+            return StarterOf(f, c, seed, systems[system], densityPercent);
+        }
         var list = new List<ClusterParent>(2);
         ParentsOf(f, c, seed, sx, sy, sz, densityPercent, list);
         foreach (var p in list) if (p.Id == id) return p;
         return null;
     }
 
-    /// <summary>The parents whose centre lies in a box of cells (inclusive), in id order.</summary>
-    public static List<ClusterParent> ParentsInBox(FieldRules f, ClusterRules c, ulong seed, long x0, long x1, long y0, long y1, long z0, long z1, int densityPercent = 100)
+    /// <summary>The parents whose centre lies in a box of cells (inclusive), in id order. <paramref name="systems"/> adds the starter clusters of ADR 0063.</summary>
+    public static List<ClusterParent> ParentsInBox(FieldRules f, ClusterRules c, ulong seed, long x0, long x1, long y0, long y1, long z0, long z1, int densityPercent = 100, IReadOnlyList<StarSystem>? systems = null)
     {
         var res = new List<ClusterParent>();
         var tmp = new List<ClusterParent>(2);
@@ -197,6 +245,12 @@ public static class ClusterField
                     ParentsOf(f, c, seed, (int)sx, (int)sy, (int)sz, densityPercent, tmp);
                     foreach (var p in tmp) if (p.X >= x0 && p.X <= x1 && p.Y >= y0 && p.Y <= y1 && p.Z >= z0 && p.Z <= z1) res.Add(p);
                 }
+        if (c.Clouds is not null && systems is not null)
+            foreach (var s in systems)
+            {
+                var p = StarterOf(f, c, seed, s, densityPercent);
+                if (p.X >= x0 && p.X <= x1 && p.Y >= y0 && p.Y <= y1 && p.Z >= z0 && p.Z <= z1) res.Add(p);
+            }
         res.Sort((a, b) => a.Id.CompareTo(b.Id));
         return res;
     }
@@ -267,7 +321,20 @@ public static class ClusterField
                     ParentsOf(f, c, seed, (int)sx, (int)sy, (int)sz, densityPercent, tmp);
                     foreach (var p in tmp) if (Reaches(p, sector, cx, cy, cz)) near.Add(p);
                 }
-        long sumLam = (long)c.BackgroundPermille * densityPercent / 100;
+        var clouds = c.Clouds;
+        if (clouds is not null) // ADR 0063: the starter cluster of every anchor that is close enough to reach this sector
+        {
+            long starterReach = clouds.StarterDistanceMax + reach;
+            foreach (var s in systems)
+            {
+                long ddx = Outside(s.X, x0, x0 + sector), ddy = Outside(s.Y, y0, y0 + sector), ddz = Outside(s.Z, z0, z0 + sector);
+                if (IntMath.Dist2(ddx, ddy, ddz) > starterReach * starterReach) continue;
+                var starter = StarterOf(f, c, seed, s, densityPercent);
+                if (Reaches(starter, sector, cx, cy, cz)) near.Add(starter);
+            }
+        }
+        long cloudMax = clouds is null ? 0 : (long)clouds.MaxRate * densityPercent / 100;
+        long sumLam = (long)c.BackgroundPermille * densityPercent / 100 + cloudMax;
         foreach (var p in near) sumLam += p.CoreRocks;
         if (sumLam <= 0) return;
         near.Sort((a, b) => a.Id.CompareTo(b.Id));
@@ -311,7 +378,14 @@ public static class ClusterField
             int accRoll = rng.Next(0, M * 1000 - 1), itemRoll = rng.Next(0, 999_999), u = rng.Next(0, 1_000_000), classRoll = rng.Next(0, 999), densRoll = rng.Next(0, 999), mixRoll = rng.Next(0, 99);
             long x = x0 + c.Margin + rng.Next(0, span), y = y0 + c.Margin + rng.Next(0, span), z = z0 + c.Margin + rng.Next(0, span);
             if (into.Count - first >= c.MaxRocksPerSector) continue;
-            long lam = (long)c.BackgroundPermille * densityPercent / 100, bestW = -1;
+            long background = (long)c.BackgroundPermille * densityPercent / 100;
+            OreCurvePoint cloud = default;
+            if (clouds is not null) // the loose rocks of the zone under this point (ADR 0063)
+            {
+                cloud = clouds.CurveAt(clouds.NoiseAt(seed, x, y, z));
+                background += (long)cloud.Rate * densityPercent / 100;
+            }
+            long lam = background, bestW = -1;
             ClusterParent best = default;
             bool any = false;
             foreach (var p in near)
@@ -322,16 +396,19 @@ public static class ClusterField
             }
             if (accRoll >= lam) continue;
             if (Math.Abs(x) > limit || Math.Abs(y) > limit || Math.Abs(z) > limit || NearAnchor(systems, x, y, z, excl2) || SectorField.BeyondAnchors(f, systems, x, y, z)) continue;
-            bool inCluster = any && bestW > (long)c.BackgroundPermille * densityPercent / 200;
+            bool inCluster = any && bestW > background / 2;
             int rich = inCluster ? best.Richness : 0;
-            int largeShare = c.LargeBasePermille + c.LargePerRichnessPermille * rich;
-            int mass = classRoll < 1000 - c.MediumPermille - largeShare ? c.SmallMass.Min + (int)((long)(c.SmallMass.Max - c.SmallMass.Min) * u / 1_000_000)
+            int mediumShare = inCluster || clouds is null ? c.MediumPermille : cloud.MediumPermille;
+            int largeShare = inCluster || clouds is null ? c.LargeBasePermille + c.LargePerRichnessPermille * rich : cloud.LargePermille;
+            int mass = classRoll < 1000 - mediumShare - largeShare ? c.SmallMass.Min + (int)((long)(c.SmallMass.Max - c.SmallMass.Min) * u / 1_000_000)
                 : classRoll < 1000 - largeShare ? c.MediumMass.Min + (int)((long)(c.MediumMass.Max - c.MediumMass.Min) * u / 1_000_000)
                 : c.LargeMass.Min + (int)((long)(c.LargeMass.Max - c.LargeMass.Min) * u / 1_000_000 * u / 1_000_000);
             int radius = c.RadiusOf(mass);
             if (!Clear(into, first, x, y, z, ClusterRules.ReachCellsOf(radius))) continue;
             long fromHome = IntMath.Length(x, y, z);
-            int item = inCluster && mixRoll < c.DominantPercent ? best.Item : SectorField.PickItem(f, itemRoll, fromHome);
+            int item = inCluster && mixRoll < c.DominantPercent ? best.Item
+                : clouds is not null && !inCluster && mixRoll < clouds.RegionalOrePercent ? SectorField.PickItem(f, clouds.RegionRoll(seed, x, y, z), fromHome)
+                : SectorField.PickItem(f, itemRoll, fromHome);
             int dens = inCluster
                 ? Math.Clamp(c.DensityBase + c.DensityPerRichness * rich + densRoll % (2 * c.DensityJitter + 1) - c.DensityJitter, f.DensityMin, f.DensityMax)
                 : f.DensityMin + densRoll % (c.StrayDensityMax - f.DensityMin + 1);

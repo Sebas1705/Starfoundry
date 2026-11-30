@@ -59,7 +59,7 @@ public class RockScaleTests
         var fresh = new MemoryStream();
         CommandCodec.WriteLog(fresh, new List<LoggedCommand>(), C.Hash, GameMode.Sandbox, Seed, structures: true);
         var bytes = fresh.ToArray();
-        Assert.Equal(36, bytes[4]);
+        Assert.Equal(37, bytes[4]);
         CommandCodec.ReadLog(new MemoryStream(bytes), out _, out _, out _, out _, out _, out _, out var current);
         Assert.False(current.LegacyRockScale);
         for (byte version = 8; version <= 30; version++)
@@ -105,6 +105,7 @@ public class RockScaleTests
         var root = Root();
         root["world"]!["scale"]!.AsObject().Remove("rocks");
         root["world"]!["scale"]!.AsObject().Remove("bubbles"); // the bubbles of ADR 0056 need the rock scale
+        root["world"]!["scale"]!.AsObject().Remove("clouds"); // and so do the ore clouds of ADR 0063
         var without = ContentDb.FromJson(root.ToJsonString());
         Assert.NotEqual(C.Hash, without.Hash);
         Assert.Null(without.World!.Scale!.Rocks);
