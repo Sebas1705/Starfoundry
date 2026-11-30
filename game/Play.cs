@@ -176,6 +176,7 @@ public partial class Play : Node3D
         BlueprintSetup(args);
         ViewOriginCheckSetup(args);
         FeelShotSetup(args);
+        HoldShotSetup(args);
         SystemShotSetup(args);
         ArsenalShotSetup(args);
         bool threats = !(args.Contains("--demo") || _exploreDemo) && _stressMachines == 0 && !((_structuresShot || _walkShot || _dockShot || _flightShot || _designerShotPath is not null || _laserShotPath is not null || BlueprintScripted || args.Any(a => a.StartsWith("--gun-shot=") || a.StartsWith("--arsenal-shot=") || a.StartsWith("--overflow-shot=") || a.StartsWith("--drop-shot="))) && !args.Contains("--threats") && _defenceShotPath is null && _endShotPath is null);
@@ -289,6 +290,7 @@ public partial class Play : Node3D
     private bool _stationRules;
     private bool _stationDemo;
     private StationView _stationView = null!;
+    private HoldDisplay _holdDisplay = null!;
     private (int Mx, int My, int Mz)? _moduleAim;
     private ModuleKind _moduleKind = ModuleKind.Workshop; // the kind the module tool places (N cycles it)
 
@@ -406,6 +408,8 @@ public partial class Play : Node3D
 
         _stationView = new StationView();
         AddChild(_stationView);
+        _holdDisplay = new HoldDisplay { Name = "HoldDisplay" };
+        AddChild(_holdDisplay);
 
         var ghostMat = new StandardMaterial3D
         {
@@ -517,6 +521,7 @@ void fragment() {
         if (!_structuresOn) return;
         _stationView.SyncStructures(Net);
         UpdateStructurePower();
+        _holdDisplay.Sync(Net, Player, ShipStruct, _stationView, _content, ItemName);
         int ship = ShipStruct;
         if (ship < 0 || !Net.HasPlayer(Player)) return;
         if (_stationView.StructureRoot(ship) is { } root) root.Transform = ShipRootTransform(ShipPosition(_demo ? 0f : alpha)); // turned about the pilot seat
@@ -1270,6 +1275,7 @@ void fragment() {
         if (_dockShot) DockShotFrame();
         if (_designerShotPath is not null || _laserShotPath is not null) DesignerShotFrame();
         if (FeelShotOn) FeelShotFrame();
+        if (_holdShotPath is not null) HoldShotFrame();
         if (_systemShotPath is not null) SystemShotFrame();
         if (_arsenalShotPath is not null) ArsenalShotFrame();
         if (BlueprintScripted) BlueprintShotFrame();

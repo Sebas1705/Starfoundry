@@ -1730,7 +1730,7 @@ public static partial class ModuleModels
             foreach (float y in new[] { 0.9f, 1.9f, 2.9f })
                 mb.C(c.Acc).Block(new(0.95f, y, 4), new(1.4f, 0.07f, 7.3f));
             // boxes on the shelves, layout by variant
-            for (int lvl = 0; lvl < 3; lvl++)
+            for (int lvl = 0; lvl < 3 && !c.Ship; lvl++) // a ship keeps its shelves bare: what the hold carries is drawn by HoldDisplay (ADR 0065)
                 for (int i = 0; i < 6; i++)
                 {
                     if ((i * 7 + lvl * 3 + c.V) % 5 == 0) continue;
@@ -1739,7 +1739,7 @@ public static partial class ModuleModels
                 }
             // stacked crates against the right wall
             float[] zs = { 1.3f, 2.7f, 4.1f };
-            for (int i = 0; i < zs.Length; i++)
+            for (int i = 0; i < zs.Length && !c.Ship; i++)
             {
                 int stack = 1 + (i + c.V) % 3;
                 for (int s = 0; s < stack; s++)
@@ -1748,6 +1748,7 @@ public static partial class ModuleModels
                     mb.C(Yellow).Block(new(6.7f, 0.6f + s * 1.1f, zs[i]), new(1.24f, 0.2f, 1.24f));
                 }
             }
+            if (c.Ship) return;
             mb.C(CrateDk).Block(new(5.5f, 0.55f, 6.5f), new(2.2f, 1.0f, 1.2f));
             mb.C(c.Acc).Block(new(5.5f, 1.06f, 6.5f), new(2.24f, 0.06f, 1.24f));
         });
