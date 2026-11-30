@@ -24,6 +24,13 @@ public partial class HoldDisplay : Node3D
     /// <summary>The height of the cargo floor above the module origin, in module units.</summary>
     public const float FloorY = 0.06f;
 
+    /// <summary>A pile that can be aimed at: its item, the items on it, the cargo cell node it stands in and where (cell-local).</summary>
+    private readonly record struct Pick(int Item, int Count, Node3D Cell, Vector3 Local);
+
+    /// <summary>Radius in metres of the sphere a pile is aimed at by (a little more than a pile of pieces is wide; piles are 0.9 m apart).</summary>
+    public const float PickRadius = 0.55f;
+
+    private readonly List<Pick> _picks = new();
     private readonly List<Node3D> _cells = new();
     private long _stamp = long.MinValue;
     private int _hostId = -1;
@@ -60,6 +67,38 @@ public partial class HoldDisplay : Node3D
         Rebuild(net, player, cargo, content, nameOf);
     }
 
+    /// <summary>
+    /// The pile the ray from <paramref name="origin"/> along <paramref name="dir"/> (world space) is most nearly on within <paramref name="maxDistance"/>, or null:
+    /// the item, the items on that pile and how far along the ray it is. Used by the hover card.
+    /// </summary>
+    public (int Item, int Count, float T)? PileAlong(Vector3 origin, Vector3 dir, float maxDistance)
+    {
+        (int, int, float)? best = null;
+        float bestMiss = float.MaxValue;
+        foreach (var p in _picks)
+        {
+            if (!IsInstanceValid(p.Cell) || !p.Cell.IsInsideTree()) continue;
+            var centre = p.Cell.ToGlobal(p.Local);
+            float radius = (p.Cell.ToGlobal(p.Local + new Vector3(PickRadius, 0f, 0f)) - centre).Length();
+            var oc = centre - origin;
+            float t = oc.Dot(dir);
+            if (t < 0f || t > maxDistance) continue;
+            float miss = oc.LengthSquared() - t * t; // squared distance of the pile's centre from the ray
+            if (miss > radius * radius || miss >= bestMiss) continue;
+            bestMiss = miss; // the pile the crosshair is most nearly on, not merely the nearest one the ray grazes
+            best = (p.Item, p.Count, t);
+        }
+        return best;
+    }
+
+    /// <summary>The world position of the pile of <paramref name="item"/> in the first cell that has one (for the headless captures), or null.</summary>
+    public Vector3? PileCentre(int item)
+    {
+        foreach (var p in _picks)
+            if (p.Item == item && IsInstanceValid(p.Cell) && p.Cell.IsInsideTree()) return p.Cell.ToGlobal(p.Local);
+        return null;
+    }
+
     private static long Stamp(BeltNetwork net, int player, int ship, List<(int Mx, int My, int Mz)> cargo, int items)
     {
         long h = 1469598103934665603L ^ ship;
@@ -78,6 +117,7 @@ public partial class HoldDisplay : Node3D
     {
         foreach (var n in _cells) if (IsInstanceValid(n)) n.QueueFree();
         _cells.Clear();
+        _picks.Clear();
         PiecesDrawn = 0; ChipsDrawn = 0;
     }
 
@@ -118,6 +158,7 @@ public partial class HoldDisplay : Node3D
                     list.Add((new Transform3D(new Basis(Vector3.Up, yaw).Scaled(Vector3.One * PieceScale), at + pos), tint));
                 }
                 PiecesDrawn += pile.Pieces;
+                _picks.Add(new Pick(pile.Item, pile.Count, node, at + new Vector3(0f, 0.3f, 0f)));
                 if (chipOrder.Contains((pile.Cell, pile.Slot)))
                 {
                     node.AddChild(Chip(nameOf(pile.Item), pile.Count, at + new Vector3(0f, 1.15f + (pile.Slot / HoldLayout.Cols % 2) * 0.3f, 0f)));

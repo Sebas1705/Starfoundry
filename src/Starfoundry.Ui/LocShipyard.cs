@@ -95,6 +95,7 @@ public static partial class Loc
         foreach (var (key, value) in MissionsTable) Table[key] = value;
         foreach (var (key, value) in BlueprintTable) Table[key] = value;
         foreach (var (key, value) in InventoryTable) Table[key] = value;
+        foreach (var (key, value) in ItemCardTable) Table[key] = value;
         foreach (var (key, value) in ControlsTable) Table[key] = value;
         foreach (var (key, value) in StationTable) Table[key] = value;
         foreach (var (key, value) in SavesTable) Table[key] = value;
