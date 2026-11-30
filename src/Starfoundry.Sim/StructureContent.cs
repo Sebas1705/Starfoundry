@@ -25,11 +25,12 @@ namespace Starfoundry.Sim;
 /// <param name="Recoil">Velocity impulse one volley of a gun module of this kind gives the ship, opposite to the firing direction, in thousandths of a unit per tick at the reference mass and a strength of 100 percent (gun kinds only; 0 otherwise, which is the main proton guns). ADR 0036.</param>
 /// <param name="NavRangeCells">How far the navigation display sees because of one antenna of this kind, in cells (antenna kinds only; 0 otherwise). ADR 0042.</param>
 /// <param name="CooldownPercent">Time between volleys of one gun module of this kind in percent of the ship weapon interval (gun kinds only; 0 reads as 100). ADR 0042.</param>
+/// <param name="RoomyHoldCapacity">Items a module of this kind adds to a ship's hold in a world that is not <see cref="WorldRules.LegacyHoldSize"/> (ADR 0065); 0 means the same as <paramref name="HoldCapacity"/>.</param>
 /// <param name="BuildableFloor">Whether machines and belts may be built on the floor of a module of this kind (ADR 0031). Content that does not say defaults to: the kind allows something.</param>
 public sealed record ModuleKindDef(
     ModuleKind Kind, ItemStack[] Cost, int Hp, MachineRole[] AllowedRoles, bool AllowsBelts, int HoldCapacity, int ThrustSpeedPercent,
     int PowerOutput = 0, int BurnIntervalTicks = 0, int DroneRangeCells = 0, int DroneIntervalTicks = 0, int PowerUse = 0, int DefenceBonusPercent = 0, int EmergencyPower = 0, int RegenHp = 1,
-    int ShieldPercent = 0, int ShieldStackPercent = 0, int ShieldMaxPercent = 0, int SensorRangeCells = 0, bool BuildableFloor = false, int HardpointPercent = 0, int HardpointRangeCells = 0, int Recoil = 0, int NavRangeCells = 0, int CooldownPercent = 0);
+    int ShieldPercent = 0, int ShieldStackPercent = 0, int ShieldMaxPercent = 0, int SensorRangeCells = 0, bool BuildableFloor = false, int HardpointPercent = 0, int HardpointRangeCells = 0, int Recoil = 0, int NavRangeCells = 0, int CooldownPercent = 0, int RoomyHoldCapacity = 0);
 
 /// <summary>The module kinds of ships and stations, from the <c>structures</c> section of the content.</summary>
 public sealed class StructureContent
@@ -79,6 +80,13 @@ public sealed class StructureContent
 
     /// <summary>Items one module of this kind adds to the hold (0 unless it is a cargo module).</summary>
     public int HoldCapacity(ModuleKind kind) => _kinds[(int)kind].HoldCapacity;
+
+    /// <summary>Items one module of this kind adds to a ship's hold: the roomy size of the content when <paramref name="roomy"/> (ADR 0065) and it has one, otherwise <see cref="HoldCapacity(ModuleKind)"/>.</summary>
+    public int HoldCapacity(ModuleKind kind, bool roomy)
+    {
+        var d = _kinds[(int)kind];
+        return roomy && d.RoomyHoldCapacity > 0 ? d.RoomyHoldCapacity : d.HoldCapacity;
+    }
 
     /// <summary>Percent of the base speed one module of this kind adds (0 unless it is an engine).</summary>
     public int EngineSpeedPercent(ModuleKind kind) => _kinds[(int)kind].ThrustSpeedPercent;

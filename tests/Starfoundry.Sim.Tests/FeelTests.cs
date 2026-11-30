@@ -98,7 +98,7 @@ public class FeelTests
         using var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, log, C.Hash, GameMode.Sandbox, Seed, threats: false, structures: true);
         byte[] bytes = ms.ToArray();
-        Assert.Equal(37, bytes[4]);
+        Assert.Equal(38, bytes[4]);
         var back = CommandCodec.ReadLog(new MemoryStream(bytes));
         Assert.Equal(new SetAim(10, -700, 512), back[0].Command);
         Assert.Equal(new SetAim(0, 0, -1024), ((Batch)back[1].Command).Commands[0]);
@@ -449,10 +449,11 @@ public class FeelTests
     }
 
     [Fact]
-    public void The_starter_ship_holds_four_hundred_and_mines_two_and_a_half_times_as_fast()
+    public void The_starter_ship_holds_eight_hundred_and_mines_two_and_a_half_times_as_fast()
     {
         var (w, dep) = MiningWorld(1000);
-        Assert.Equal(400, w.Network.HoldCapacity(0));
+        Assert.Equal(800, w.Network.HoldCapacity(0)); // ADR 0065: twice the 400 of the legacy hold
+        Assert.Equal(400, MiningWorld(1000, new WorldRules().WithLegacyHoldSize(true)).W.Network.HoldCapacity(0));
         Assert.Equal(6, w.Network.MineTicksFor(0, dep)); // 15 ticks at 250 percent
         Assert.Equal(15, w.Network.MineTicksFor(dep));   // the base rate is unchanged
     }

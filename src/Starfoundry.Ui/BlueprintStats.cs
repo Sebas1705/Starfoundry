@@ -3,7 +3,8 @@ using Starfoundry.Sim;
 namespace Starfoundry.Ui;
 
 /// <summary>The research bonuses and the inertia setting the stats of a ship depend on.</summary>
-public readonly record struct StatBonuses(int EngineSpeedPercent = 0, int EngineAccelPercent = 0, int HoldPercent = 0, ShipInertia Inertia = ShipInertia.Full);
+/// <param name="RoomyHold">True in a world that is not <see cref="WorldRules.LegacyHoldSize"/> (ADR 0065): a cargo module holds its roomy size.</param>
+public readonly record struct StatBonuses(int EngineSpeedPercent = 0, int EngineAccelPercent = 0, int HoldPercent = 0, ShipInertia Inertia = ShipInertia.Full, bool RoomyHold = false);
 
 /// <summary>What a module set adds up to, for the stats panel of the blueprint editor.</summary>
 /// <param name="Mass">The summed mass of the modules (<c>ship_handling.json</c>).</param>
@@ -59,7 +60,7 @@ public sealed record ShipStats(
                 if (k == ModuleKind.Engine) thrust += kinds.EngineSpeedPercent(k);
                 output += kinds.PowerOutput(k);
                 use += kinds.ModulePowerUse(k);
-                hold += kinds.HoldCapacity(k);
+                hold += kinds.HoldCapacity(k, bonuses.RoomyHold);
                 defence += kinds.DefenceBonusPercent(k);
                 hp += kinds.ModuleHp(k);
                 if (k == ModuleKind.Shield) shields++;

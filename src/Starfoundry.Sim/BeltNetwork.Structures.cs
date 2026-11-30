@@ -169,7 +169,7 @@ public sealed partial class BeltNetwork
         var kinds = Content?.Structures;
         if (fs < 0 || kinds is null) return PlayerRules.HoldCapacity;
         int total = 0;
-        foreach (var k in _structures[fs].ModuleMap.Values) total += kinds.HoldCapacity(k);
+        foreach (var k in _structures[fs].ModuleMap.Values) total += kinds.HoldCapacity(k, RoomyHold);
         return total * (100 + _bonus[(int)BonusKind.HoldCapacity]) / 100;
     }
 

@@ -57,12 +57,12 @@ public class OreCloudTests
     }
 
     [Fact]
-    public void A_new_log_is_version_37_and_older_logs_read_with_the_flag_on()
+    public void A_new_log_is_current_and_older_logs_read_with_the_flag_on()
     {
         var fresh = new MemoryStream();
         CommandCodec.WriteLog(fresh, new List<LoggedCommand>(), C.Hash, GameMode.Sandbox, Seed, structures: true);
         var bytes = fresh.ToArray();
-        Assert.Equal(37, bytes[4]);
+        Assert.Equal(38, bytes[4]);
         CommandCodec.ReadLog(new MemoryStream(bytes), out _, out _, out _, out _, out _, out _, out var current);
         Assert.False(current.LegacyOreClouds);
         for (byte version = 8; version <= 36; version++)

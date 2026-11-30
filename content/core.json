@@ -1965,6 +1965,7 @@
       "hp": 200,
       "allows": [],
       "hold_capacity": 400,
+      "roomy_hold_capacity": 800,
       "thrust_speed_percent": 0
     },
     "workshop": {

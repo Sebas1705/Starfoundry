@@ -81,6 +81,8 @@ if (args.Contains("--structures"))
     if (args.Contains("--legacy-mass-hold")) rules = rules.WithLegacyMassHold(true);
     if (args.Contains("--legacy-mass-flight")) rules = rules.WithLegacyMassFlight(true);
     if (args.Contains("--legacy-kinetic")) rules = rules.WithLegacyKineticDamage(true);
+    // --legacy-hold-size plays with the 400-lot cargo module as before ADR 0065 (the roomy hold of 800 lots is off): the baseline for the roomy hold.
+    if (args.Contains("--legacy-hold-size")) rules = rules.WithLegacyHoldSize(true);
     // --telemetry prints a per-minute table and the time budget (simulated playtest study); --no-turrets and --afk=SECONDS[/EVERY] play a careless player.
     var telemetry = args.Contains("--telemetry") ? new BotTelemetry() : null;
     int afk = 0, afkEvery = 600;
