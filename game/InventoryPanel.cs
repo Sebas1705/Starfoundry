@@ -632,7 +632,24 @@ public partial class InventoryPanel : Control
     {
         if (count <= 0 || item < 0) { slot.Set(-1, 0, 0, "", slot.Container.Kind == ContainerKind.Reactor ? Loc.T("inv.reactor.slot") : "", false); return; }
         string id = ItemIdOf(item);
+        (slot.Scope, slot.Capacity) = CardPlace(slot.Container, item);
         slot.Set(item, count, _content.StackSizeOf(item), id, TipFor(item, count), false);
+    }
+
+    /// <summary>Where a slot's item card is read (ADR 0065): the rows that fit the container (the hold's share, the stock's, the fuel slot's, a machine buffer's) and its capacity in items.</summary>
+    private (CardScope Scope, int Capacity) CardPlace(ContainerRef c, int item)
+    {
+        var net = Net;
+        switch (c.Kind)
+        {
+            case ContainerKind.Person: return (CardScope.Bag, 0);
+            case ContainerKind.Stock: return (CardScope.Stock, net.StockCapacity(c.Id));
+            case ContainerKind.Reactor: return (CardScope.Reactor, net.TryGetReactorFuel(c.Id, c.Mx, c.My, c.Mz, out var fuel) ? fuel.Capacity : 0);
+            case ContainerKind.MachineIn: return (CardScope.Machine, net.IsMachineAlive(c.Id) ? Math.Max(0, net.MachineInputCapacity(c.Id, item)) : 0);
+            case ContainerKind.MachineOut when IsStorage(c) && net.IsMachineAlive(c.Id): return (CardScope.Machine, _content.Machines[net.GetMachineInfo(c.Id).Type].Storage!.Capacity);
+            case ContainerKind.MachineOut: return (CardScope.Machine, 0);
+            default: return (CardScope.Hold, 0);
+        }
     }
 
     private void RefreshFilter()

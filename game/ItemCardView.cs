@@ -17,13 +17,18 @@ public partial class ItemCardView : PanelContainer
     private readonly ItemPreview _preview = new(128);
     private string _signature = "";
 
-    public ItemCardView()
+    /// <param name="framed">True for the card the world shows by itself; false for the body of a tooltip popup, which has its own frame.</param>
+    public ItemCardView(bool framed = true)
     {
         MouseFilter = MouseFilterEnum.Ignore;
         ZIndex = 20;
-        var box = UiTheme.Card(UiTheme.EdgeStrong, 10f);
-        box.BgColor = new Color(0.04f, 0.06f, 0.10f, 0.94f); // near opaque: the world behind must not fight the numbers
-        AddThemeStyleboxOverride("panel", box);
+        if (framed)
+        {
+            var box = UiTheme.Card(UiTheme.EdgeStrong, 10f);
+            box.BgColor = new Color(0.04f, 0.06f, 0.10f, 0.94f); // near opaque: the world behind must not fight the numbers
+            AddThemeStyleboxOverride("panel", box);
+        }
+        else AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
         CustomMinimumSize = new Vector2(Width, 0);
         _body.AddThemeConstantOverride("separation", 4);
         AddChild(_body);
@@ -33,7 +38,7 @@ public partial class ItemCardView : PanelContainer
     /// <summary>Shows the card (rebuilds it only when its content changed).</summary>
     public void Set(ItemCard card)
     {
-        string sig = Loc.Lang + "|" + card.ItemId + "|" + card.Title + "|" + card.Hint + "|" + string.Join(";", card.Rows.Select(r => r.Value + "/" + r.Detail + "/" + r.Fraction));
+        string sig = Loc.Lang + "|" + card.ItemId + "|" + card.Title + "|" + card.Hint + "|" + string.Join(";", card.Rows.Select(r => r.Label + "/" + r.Value + "/" + r.Detail + "/" + r.Fraction)) + "|" + string.Join(";", card.Notes ?? Array.Empty<string>());
         if (sig == _signature) return;
         _signature = sig;
         if (_preview.GetParent() is { } oldParent) oldParent.RemoveChild(_preview); // the preview lives on across rebuilds
@@ -93,6 +98,18 @@ public partial class ItemCardView : PanelContainer
                 d.AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 d.CustomMinimumSize = new Vector2(Width - 28, 0);
                 _body.AddChild(d);
+            }
+        }
+        if (card.Notes is { Count: > 0 } notes)
+        {
+            _body.AddChild(UiTheme.Rule());
+            foreach (var note in notes)
+            {
+                var n = UiKit.Text(UiTheme.Caption, UiTheme.Dim);
+                n.Text = note;
+                n.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                n.CustomMinimumSize = new Vector2(Width - 28, 0);
+                _body.AddChild(n);
             }
         }
         if (card.Hint is { Length: > 0 } hint)

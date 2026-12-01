@@ -116,7 +116,7 @@ public partial class BenchPanel : PanelContainer
         slots.AddChild(gap);
         _outLabel = Text(UiTheme.Small, UiTheme.Muted);
         slots.AddChild(_outLabel);
-        _outSlot = new InventorySlot(Slot);
+        _outSlot = new InventorySlot(Slot) { Scope = CardScope.Amount };
         slots.AddChild(_outSlot);
         root.AddChild(slots);
 
@@ -132,7 +132,7 @@ public partial class BenchPanel : PanelContainer
         root.AddChild(queueHead);
         var queue = new HBoxContainer();
         queue.AddThemeConstantOverride("separation", 6);
-        for (int i = 0; i < _queueSlots.Length; i++) { _queueSlots[i] = new InventorySlot(Slot); queue.AddChild(_queueSlots[i]); }
+        for (int i = 0; i < _queueSlots.Length; i++) { _queueSlots[i] = new InventorySlot(Slot) { Scope = CardScope.Amount }; queue.AddChild(_queueSlots[i]); }
         _queueEmpty = Text(UiTheme.Body, UiTheme.Dim);
         queue.AddChild(_queueEmpty);
         root.AddChild(queue);
@@ -170,7 +170,7 @@ public partial class BenchPanel : PanelContainer
         io.AddChild(row.Arrow);
         foreach (var s in data.Outputs)
         {
-            var c = new IconCount(Icons.ItemId(_content.Items[s.Item].Id), 18, UiTheme.Small);
+            var c = new IconCount(Icons.ItemId(_content.Items[s.Item].Id), 18, UiTheme.Small) { DefaultScope = CardScope.Amount };
             row.Makes.Add(c);
             io.AddChild(c);
         }
@@ -286,7 +286,7 @@ public partial class BenchPanel : PanelContainer
                 var s = cur.Inputs[i];
                 var item = _content.Items[s.Item];
                 int have = net.HoldCount(player, s.Item);
-                _inSlots[i].Set(s.Item, have, 0, item.Id, $"{Loc.Name("item", item.Id)}: {Loc.T("bench.panel.hold", have)} ({s.Count})", dim: have < s.Count);
+                _inSlots[i].Set(s.Item, have, 0, item.Id, $"{Loc.Name("item", item.Id)}: {Loc.T("bench.panel.hold", have)} ({s.Count})", dim: have < s.Count, card: new ItemCardSpec(CardScope.Need, s.Count, 0, have));
             }
             else _inSlots[i].Set(-1, 0, 0, "", "", false);
         }

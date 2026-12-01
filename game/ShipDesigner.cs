@@ -396,6 +396,7 @@ public partial class ShipDesigner : Control
                     var id = IconCatalog.ForItem(_content.Items[c.Item].Id);
                     var ic = new IconCount(id, 20);
                     ic.SetText(id, "+" + c.Count, Good);
+                    ic.Card = new ItemCardSpec(CardScope.Amount, c.Count);
                     _costFlow.AddChild(ic);
                 }
             }

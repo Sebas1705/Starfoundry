@@ -287,6 +287,7 @@ public partial class ResearchPanel : Control
                 bool missing = !c.Have && c.InHold < c.Needed - c.Delivered;
                 ic.SetText(IconCatalog.ForItem(c.ItemId), $"{c.Delivered}/{c.Needed}", c.Have ? Good : missing ? Bad : UiTheme.Text,
                     Icons.Name(IconCatalog.ForItem(c.ItemId)) + ": " + Loc.T("research.costHold", ResearchView.CostLineText(c), c.InHold));
+                ic.Card = new ItemCardSpec(CardScope.Need, Math.Max(0, c.Needed - c.Delivered), 0, c.InHold);
                 _costBox.AddChild(ic);
             }
 

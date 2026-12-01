@@ -34,6 +34,11 @@ public partial class IconRect : Control
 
     public override string _GetTooltip(Vector2 atPosition) => MouseFilter == MouseFilterEnum.Ignore ? "" : Icons.Name(_id);
 
+    /// <summary>When set, hovering an item icon shows the item card (ADR 0065) for this place instead of the icon's name.</summary>
+    public ItemCardSpec? Card { get; set; }
+
+    public override GodotObject _MakeCustomTooltip(string forText) => (Card is { } spec ? ItemCardTip.ViewForIcon(_id, spec) : null)!;
+
     public override void _Draw()
     {
         var tex = Icons.Get(_id, _size);
@@ -76,6 +81,20 @@ public partial class IconCount : HBoxContainer
 
     public string Id { get; private set; }
 
+    /// <summary>
+    /// What the hover card of an item icon is about (ADR 0065), when the caller knows better than the default: a price (<see cref="SetCost"/>) and a have/need pair
+    /// (<see cref="Set"/> with a need) show what is needed and what the hold has, a plain count shows <see cref="DefaultScope"/>, and text rows (<see cref="SetText"/>) keep
+    /// their text tooltip unless a card is given here. Icons that are not items never show a card.
+    /// </summary>
+    public ItemCardSpec? Card { get; set; }
+
+    /// <summary>The scope of the card for <see cref="Set"/> with no need: the hold list shows the hold's card, a recipe's amounts <see cref="CardScope.Amount"/>.</summary>
+    public CardScope DefaultScope { get; set; } = CardScope.Hold;
+
+    private ItemCardSpec? _auto;
+
+    public override GodotObject _MakeCustomTooltip(string forText) => (ItemCardTip.ViewForIcon(Id, Card ?? _auto))!;
+
     /// <summary>The number counts toward its value (about a quarter of a second) instead of jumping. Only <see cref="Set"/> animates.</summary>
     public bool Animate { get; set; }
 
@@ -106,6 +125,7 @@ public partial class IconCount : HBoxContainer
         Id = id;
         _icon.Set(id);
         _countIcon = id; _countNeed = need; _countNormal = normal; _countExtra = extra;
+        _auto = need >= 0 ? new ItemCardSpec(CardScope.Need, need, 0, have, extra) : new ItemCardSpec(DefaultScope, have, 0, -1, extra);
         if (Animate && need < 0)
         {
             _count ??= new CounterTween();
@@ -139,6 +159,7 @@ public partial class IconCount : HBoxContainer
     {
         Id = id;
         _icon.Set(id);
+        _auto = new ItemCardSpec(CardScope.Need, need, 0, have);
         SetProcess(false);
         Apply(need.ToString(Loc.Culture), have < need ? UiTheme.Bad : UiTheme.Text,
             Icons.Name(id) + ": " + need + "\n" + Loc.T("research.costHold", "", have).Trim());
@@ -149,6 +170,7 @@ public partial class IconCount : HBoxContainer
     {
         Id = id;
         _icon.Set(id);
+        _auto = null;
         SetProcess(false);
         Apply(text, colour ?? UiTheme.Text, tooltip ?? (_limited ? Icons.Name(id) + ": " + text : Icons.Name(id)));
     }

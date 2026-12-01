@@ -337,6 +337,7 @@ public partial class Play
         _tooltipPanel.MouseFilter = Control.MouseFilterEnum.Ignore;
         _itemCard = new ItemCardView(); // the hover card of an item lying on the ground or in the hold (ADR 0065)
         _uiRoot.AddChild(_itemCard);
+        ItemCardTip.Bind(_content, () => Net, () => Player); // every other item hover (slots, prices, lists) asks for its card through this (ADR 0065)
 
         // "E: sit" / "E: stand", centred just above the crosshair.
         _seatPrompt = MakeText(15, new Color(1f, 0.9f, 0.5f));

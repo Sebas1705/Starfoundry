@@ -355,6 +355,7 @@ public partial class BlueprintEditor
             {
                 var ic = new IconCount(IconCatalog.ForItem(_content.Items[st.Item].Id), 16, UiTheme.Caption);
                 ic.SetText(IconCatalog.ForItem(_content.Items[st.Item].Id), st.Count.ToString(), Muted);
+                ic.Card = new ItemCardSpec(CardScope.Need, st.Count);
                 costs.AddChild(ic);
             }
             row2.AddChild(costs);
