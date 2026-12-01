@@ -224,11 +224,11 @@ public partial class MachinePanel : PanelContainer
             mid.AddChild(name);
             var io = new HBoxContainer();
             io.AddThemeConstantOverride("separation", 4);
-            foreach (var s in r.Inputs) { var c = new IconCount(Icons.ItemId(_content.Items[s.Item].Id), 16, UiTheme.Caption + 1); c.Set(Icons.ItemId(_content.Items[s.Item].Id), s.Count); io.AddChild(c); }
+            foreach (var s in r.Inputs) { var c = new IconCount(Icons.ItemId(_content.Items[s.Item].Id), 16, UiTheme.Caption + 1) { DefaultScope = CardScope.Amount }; c.Set(Icons.ItemId(_content.Items[s.Item].Id), s.Count); io.AddChild(c); }
             var arrow = Text(UiTheme.Small, UiTheme.Dim);
             arrow.Text = ">";
             io.AddChild(arrow);
-            foreach (var s in r.Outputs) { var c = new IconCount(Icons.ItemId(_content.Items[s.Item].Id), 16, UiTheme.Caption + 1); c.Set(Icons.ItemId(_content.Items[s.Item].Id), s.Count); io.AddChild(c); }
+            foreach (var s in r.Outputs) { var c = new IconCount(Icons.ItemId(_content.Items[s.Item].Id), 16, UiTheme.Caption + 1) { DefaultScope = CardScope.Amount }; c.Set(Icons.ItemId(_content.Items[s.Item].Id), s.Count); io.AddChild(c); }
             mid.AddChild(io);
             row.AddChild(mid);
             var time = Text(UiTheme.Small, UiTheme.Muted);
@@ -319,14 +319,14 @@ public partial class MachinePanel : PanelContainer
             var s = buffer!.Inputs[i];
             var item = _content.Items[s.Item];
             int have = net.MachineInCount(_machine, s.Item);
-            _inSlots[i].Set(s.Item, have, net.MachineInputCapacity(_machine, s.Item), item.Id, $"{Loc.Name("item", item.Id)}: {have}/{net.MachineInputCapacity(_machine, s.Item)}", false);
+            _inSlots[i].Set(s.Item, have, net.MachineInputCapacity(_machine, s.Item), item.Id, $"{Loc.Name("item", item.Id)}: {have}/{net.MachineInputCapacity(_machine, s.Item)}", false, new ItemCardSpec(CardScope.Machine, have, net.MachineInputCapacity(_machine, s.Item)));
         }
         for (int i = 0; i < outs; i++)
         {
             var s = buffer!.Outputs[i];
             var item = _content.Items[s.Item];
             int have = net.MachineOutCount(_machine, s.Item);
-            _outSlots[i].Set(s.Item, have, 0, item.Id, $"{Loc.Name("item", item.Id)}: {have}", false);
+            _outSlots[i].Set(s.Item, have, 0, item.Id, $"{Loc.Name("item", item.Id)}: {have}", false, new ItemCardSpec(CardScope.Machine, have));
         }
 
         bool off = m.Recipe < 0;

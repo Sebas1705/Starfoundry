@@ -114,6 +114,31 @@ public static class InventoryView
         return sb.ToString();
     }
 
+    /// <summary>
+    /// The dim note lines of an item card (ADR 0065): how long one fuel burns and the energy in it, what the item is made into and which machines use it. The same facts the
+    /// plain tooltip carries after the masses, so the card loses nothing.
+    /// </summary>
+    public static List<string> CardNotes(ContentDb content, int item, int burnIntervalTicks)
+    {
+        var notes = new List<string>();
+        if (item == content.FuelItem)
+        {
+            notes.Add(Loc.T("inv.tip.fuel", PowerFormat.Clock(burnIntervalTicks)));
+            int output = content.Structures?.PowerOutput(ModuleKind.Reactor) ?? 0;
+            if (output > 0)
+            {
+                double joules = Physical.Watts(output) * burnIntervalTicks / Units.TicksPerSecond;
+                notes.Add(Loc.T("inv.tip.energy", Metric.Energy(joules, Loc.Culture), Metric.EnergyKwh(joules, Loc.Culture)));
+            }
+        }
+        else if (item == content.FuelCellItem) notes.Add(Loc.T("inv.tip.fuel", PowerFormat.Clock((long)burnIntervalTicks * PowerRules.FuelCellBurnIntervals)));
+        var uses = UsedFor(content, item, 4);
+        if (uses.Count > 0) notes.Add(Loc.T("inv.tip.usedFor", string.Join(", ", uses)));
+        var machines = UsedBy(content, item);
+        if (machines.Count > 0) notes.Add(Loc.T("inv.tip.usedBy", string.Join(", ", machines)));
+        return notes;
+    }
+
     /// <summary>Names of what an item is made into: the outputs of the recipes that consume it, without repeats, at most <paramref name="max"/> (then an ellipsis).</summary>
     public static List<string> UsedFor(ContentDb content, int item, int max)
     {

@@ -14,6 +14,18 @@ public static partial class Loc
         ["card.share"] = ("De la bodega", "Of the hold"),
         ["card.wouldTake"] = ("Ocuparía", "Would take"),
         ["card.shareOf"] = ("{0} de {1} lotes\n{2} de {3}", "{0} of {1} lots\n{2} of {3}"),
+        ["card.inBag"] = ("En la mochila", "In your bag"),
+        ["card.inStock"] = ("En el almacén", "In the stock"),
+        ["card.inReactor"] = ("En el reactor", "In the reactor"),
+        ["card.inMachine"] = ("En la máquina", "In the machine"),
+        ["card.needed"] = ("Necesarias", "Needed"),
+        ["card.amount"] = ("Cantidad", "Amount"),
+        ["card.short"] = ("faltan {0}", "{0} short"),
+        ["card.stackSize"] = ("Tamaño de pila", "Stack size"),
+        ["card.shareStock"] = ("Del almacén", "Of the stock"),
+        ["card.shareReactor"] = ("Del reactor", "Of the reactor"),
+        ["card.shareBuffer"] = ("Del búfer", "Of the buffer"),
+        ["card.itemsOf"] = ("{0} de {1} unidades", "{0} of {1} items"),
         ["card.pickUp"] = ("F para recoger", "F to pick up"),
     };
 }

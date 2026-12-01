@@ -123,4 +123,106 @@ public class ItemCardTests
         foreach (var key in new[] { "card.held", "card.thisPile", "card.stacks", "card.stackOf", "card.unitMass", "card.totalMass", "card.share", "card.wouldTake", "card.shareOf", "card.pickUp" })
             Assert.True(Loc.Has(key), key);
     }
+
+    private static ItemCard Scoped(Language lang, CardScope scope, int count = 30, int capacity = 0, int have = -1)
+    {
+        Loc.Lang = lang;
+        return ItemCards.ForScope("core:iron_ore", scope, count, 100, capacity, have);
+    }
+
+    [Fact]
+    public void A_hold_scope_is_the_same_card_as_a_hold_pile()
+    {
+        Loc.Lang = Language.En;
+        var a = ItemCards.ForScope("core:iron_ore", CardScope.Hold, 180, 100, 800, massHold: true);
+        var b = ItemCards.Build("core:iron_ore", 180, -1, 100, 800, true);
+        Assert.Equal(b.Rows, a.Rows);
+    }
+
+    [Fact]
+    public void A_bag_has_no_share_row_even_with_a_capacity()
+    {
+        var card = Scoped(Language.En, CardScope.Bag, 100, capacity: 800);
+        Assert.Equal(new[] { "In your bag", "Stacks", "Unit mass", "Total mass" }, card.Rows.Select(r => r.Label));
+    }
+
+    [Theory]
+    [InlineData(CardScope.Stock, "In the stock", "Of the stock")]
+    [InlineData(CardScope.Reactor, "In the reactor", "Of the reactor")]
+    [InlineData(CardScope.Machine, "In the machine", "Of the buffer")]
+    public void A_container_scope_shows_its_share_only_when_it_has_a_capacity(CardScope scope, string quantity, string share)
+    {
+        var with = Scoped(Language.En, scope, 30, capacity: 60);
+        Assert.Equal(quantity, with.Rows[0].Label);
+        var last = with.Rows[^1];
+        Assert.Equal(share, last.Label);
+        Assert.Equal("50 %", last.Value);
+        Assert.Equal("30 of 60 items", last.Detail);
+        Assert.Equal(0.5f, last.Fraction);
+        var without = Scoped(Language.En, scope, 30);
+        Assert.DoesNotContain(without.Rows, r => r.Label == share);
+        Assert.True(with.Rows.Count <= ItemCards.MaxRows);
+    }
+
+    [Fact]
+    public void A_share_never_passes_a_hundred_percent()
+    {
+        var card = Scoped(Language.En, CardScope.Stock, 63, capacity: 60);
+        Assert.Equal(1f, card.Rows[^1].Fraction);
+    }
+
+    [Fact]
+    public void A_price_says_what_is_short_and_what_the_hold_has()
+    {
+        var card = Scoped(Language.En, CardScope.Need, 12, have: 5);
+        Assert.Equal(new[] { "Needed", "In the hold", "Unit mass", "Total mass" }, card.Rows.Select(r => r.Label));
+        Assert.Equal("7 short", card.Rows[0].Detail);
+        Assert.Equal("5", card.Rows[1].Value);
+        Assert.Null(Scoped(Language.En, CardScope.Need, 12, have: 20).Rows[0].Detail);
+        Assert.DoesNotContain(Scoped(Language.En, CardScope.Need, 12).Rows, r => r.Label == "In the hold");
+    }
+
+    [Fact]
+    public void An_amount_and_a_plain_item_have_nothing_to_compare_against()
+    {
+        var amount = Scoped(Language.En, CardScope.Amount, 4);
+        Assert.Equal(new[] { "Amount", "Unit mass", "Total mass" }, amount.Rows.Select(r => r.Label));
+        var plain = Scoped(Language.En, CardScope.Plain, 0);
+        Assert.Equal(new[] { "Stack size", "Unit mass" }, plain.Rows.Select(r => r.Label));
+        Assert.Equal("100", plain.Rows[0].Value);
+    }
+
+    [Fact]
+    public void Scoped_cards_read_in_spanish_and_keep_the_notes()
+    {
+        Loc.Lang = Language.Es;
+        var card = ItemCards.ForScope("core:iron_ore", CardScope.Stock, 38, 100, 60, notes: new[] { "nota" });
+        Assert.DoesNotContain("⟦", string.Join("|", card.Rows.Select(r => r.Label + r.Value + r.Detail)));
+        Assert.Equal(new[] { "nota" }, card.Notes);
+        Loc.Lang = Language.En;
+        var en = ItemCards.ForScope("core:iron_ore", CardScope.Stock, 38, 100, 60);
+        Assert.NotEqual(en.Rows[0].Label, card.Rows[0].Label);
+    }
+
+    [Fact]
+    public void Every_scoped_card_text_has_both_languages()
+    {
+        foreach (var key in new[] { "card.inBag", "card.inStock", "card.inReactor", "card.inMachine", "card.needed", "card.amount", "card.short", "card.stackSize", "card.shareStock", "card.shareReactor", "card.shareBuffer", "card.itemsOf" })
+            foreach (var lang in new[] { Language.En, Language.Es })
+            {
+                Loc.Lang = lang;
+                Assert.DoesNotContain("⟦", Loc.T(key, "1", "2", "3", "4"));
+            }
+        Loc.Lang = Language.En;
+    }
+
+    [Fact]
+    public void Card_notes_name_the_fuel_burn_and_what_the_item_is_made_into()
+    {
+        Loc.Lang = Language.En;
+        var c = TestContent.CoreFloor;
+        Assert.Contains(InventoryView.CardNotes(c, c.ItemIndex("core:hydrogen"), 900), n => n.Contains("0:30"));
+        Assert.Contains(InventoryView.CardNotes(c, c.ItemIndex("core:iron_ore"), 900), n => n.Contains(Loc.Name("item", "core:iron_ingot")));
+        Assert.Contains(InventoryView.CardNotes(c, c.ItemIndex("core:ammo"), 900), n => n.Contains(Loc.Name("machine", "core:turret")));
+    }
 }

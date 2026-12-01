@@ -67,13 +67,22 @@ public partial class InventorySlot : Control
     }
 
     /// <summary>Fills the slot; redraws only when something changed. Returns true when it did.</summary>
-    public bool Set(int item, int count, int stackSize, string itemId, string tip, bool dim)
+    public bool Set(int item, int count, int stackSize, string itemId, string tip, bool dim, ItemCardSpec? card = null)
     {
-        if (item == Item && count == Count && stackSize == StackSize && itemId == ItemId && tip == Tip && dim == Dim) return false;
-        Item = item; Count = count; StackSize = stackSize; ItemId = itemId; Tip = tip; Dim = dim;
+        // the hover card follows the slot's own count unless the caller says what the card is about (a price shows what is needed, not what is held)
+        var spec = card ?? new ItemCardSpec(Scope, count, Capacity);
+        if (item == Item && count == Count && stackSize == StackSize && itemId == ItemId && tip == Tip && dim == Dim && spec == Card) return false;
+        Item = item; Count = count; StackSize = stackSize; ItemId = itemId; Tip = tip; Dim = dim; Card = spec;
         QueueRedraw();
         return true;
     }
+
+    /// <summary>What the hover card of the slot shows (ADR 0065): where the slot is (the rows that apply), the quantity and the capacity of its container.</summary>
+    public ItemCardSpec Card;
+
+    /// <summary>The scope and capacity a panel gives a slot once; <see cref="Set"/> then builds the card spec from the slot's own count.</summary>
+    public CardScope Scope = CardScope.Hold;
+    public int Capacity;
 
     public void SetFlags(bool lifted, bool dropTarget, bool selected)
     {
@@ -84,8 +93,8 @@ public partial class InventorySlot : Control
 
     public override string _GetTooltip(Vector2 atPosition) => Tip;
 
-    /// <summary>The tooltip of a slot with an item: a turning 3D view of the item's model beside the text.</summary>
-    public override GodotObject _MakeCustomTooltip(string forText) => ItemId.Length == 0 || forText.Length == 0 ? null! : TooltipFor(ItemId, forText);
+    /// <summary>The tooltip of a slot with an item: the item card (ADR 0065) built for the place the slot is in; the plain text beside the model only when no world is bound.</summary>
+    public override GodotObject _MakeCustomTooltip(string forText) => ItemId.Length == 0 || forText.Length == 0 ? null! : ItemCardTip.View(ItemId, Card) ?? TooltipFor(ItemId, forText);
 
     /// <summary>The tooltip body: a turning 3D view of the item beside its text.</summary>
     public static Control TooltipFor(string itemId, string forText)

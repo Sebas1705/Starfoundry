@@ -160,7 +160,7 @@ public partial class BlueprintEditor
             bool short_ = l.Missing > 0;
             var name = new HBoxContainer { Name = "CostItem_" + l.ItemId, SizeFlagsHorizontal = SizeFlags.ExpandFill };
             name.AddThemeConstantOverride("separation", 4);
-            name.AddChild(new IconRect(id, 18, short_ ? Bad : (Color?)null, tooltip: true));
+            name.AddChild(new IconRect(id, 18, short_ ? Bad : (Color?)null, tooltip: true) { Card = new ItemCardSpec(CardScope.Need, l.Net > 0 ? l.Net : Math.Max(0, l.Price), 0, l.Available) });
             var nl = Cell(Loc.Name("item", l.ItemId), short_ ? Bad : Colors.White);
             nl.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             name.AddChild(nl);
