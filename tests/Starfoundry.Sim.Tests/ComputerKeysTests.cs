@@ -104,4 +104,42 @@ public class ComputerKeysTests
         }
         finally { Loc.Lang = before; }
     }
+
+    [Fact]
+    public void StandingUpAndDockingNeverShareAKeyInAnyContext()
+    {
+        var interact = InputActions.Get("interact");
+        var dock = InputActions.Get("dock");
+        Assert.DoesNotContain(interact.Keys, k => dock.Keys.Contains(k)); // default keys differ
+        Assert.Equal(new[] { "F" }, interact.Keys);
+        Assert.Equal(new[] { "U" }, dock.Keys);
+        // Docked and seated: F is the interact action (it stands up), U is the dock action (it undocks), whatever else is active.
+        var seatedDocked = InputActions.Active(false, false, false, true);
+        Assert.Equal("interact", InputActions.Find("F", seatedDocked)!.Id);
+        Assert.Equal("dock", InputActions.Find("U", seatedDocked)!.Id);
+        var tool = InputActions.Active(false, true, false, true);
+        Assert.Equal("interact", InputActions.Find("F", tool)!.Id);
+        Assert.Equal("dock", InputActions.Find("U", tool)!.Id);
+        // Walking, F sits down again and U is not bound (a standing pilot cannot undock).
+        var walkingDocked = InputActions.Active(false, false, true, true);
+        Assert.Equal("interact", InputActions.Find("F", walkingDocked)!.Id);
+        Assert.Null(InputActions.Find("U", walkingDocked));
+    }
+
+    [Fact]
+    public void RebindingTheDockKeyCannotTakeTheInteractKey()
+    {
+        var ed = new KeyBindingEditor(); // fresh defaults
+        Assert.Equal(AssignKind.Conflict, ed.Preview("dock", 0, "F").Kind);
+        Assert.Equal(AssignKind.Conflict, ed.Preview("interact", 0, "U").Kind);
+    }
+
+    [Fact]
+    public void ARebindDockKeyStillWorksAndLeavesFStandingUp()
+    {
+        var ed = new KeyBindingEditor();
+        Assert.Equal(AssignKind.Ok, ed.Assign("dock", 0, "L").Kind);
+        Assert.Equal("L", ed.KeyAt("dock", 0));
+        Assert.Equal("F", ed.KeyAt("interact", 0));
+    }
 }

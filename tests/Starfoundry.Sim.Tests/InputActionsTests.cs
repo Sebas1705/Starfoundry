@@ -88,8 +88,8 @@ public class InputActionsTests
     [Fact]
     public void TheOldKeysAreGone()
     {
-        foreach (var set in InputActions.ActiveSets().Where(s => s != InputContext.Blueprint)) // the editor has its own keys (V, N, G, R, X, M, U, T, Backspace)
-            foreach (var key in new[] { "F2", "F3", "F4", "F6", "F7", "F8", "F10", "U", "Equal", "Minus", "Bracketleft", "Bracketright", "Backspace" })
+        foreach (var set in InputActions.ActiveSets().Where(s => s != InputContext.Blueprint)) // the editor has its own keys (V, N, G, R, X, M, U, T, Backspace); U is the dock key while seated, so it is not an old key any more
+            foreach (var key in new[] { "F2", "F3", "F4", "F6", "F7", "F8", "F10", "Equal", "Minus", "Bracketleft", "Bracketright", "Backspace" })
                 Assert.Null(InputActions.Find(key, set));
     }
 
@@ -98,7 +98,7 @@ public class InputActionsTests
     {
         try
         {
-            InputActions.SetOverrides(new Dictionary<string, string[]> { ["scan"] = new[] { "L" }, ["nope"] = new[] { "U" } });
+            InputActions.SetOverrides(new Dictionary<string, string[]> { ["scan"] = new[] { "L" }, ["nope"] = new[] { "Semicolon" } });
             Assert.Equal("L", InputActions.Primary("scan"));
             Assert.Equal("scan", InputActions.Find("L", InputActions.Active(false, false, false, false))!.Id);
             Assert.Null(InputActions.Find("K", InputActions.Active(false, false, false, false)));

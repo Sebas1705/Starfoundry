@@ -613,20 +613,21 @@ public class DockingTests
         Assert.DoesNotContain("unload", KeyIds(far));
 
         var near = far with { Dock = Starfoundry.Ui.DockHint.Near, DockDistanceCells = 14, DockSpeedPercent = 60 };
-        var nearAssist = near with { Interact = Starfoundry.Ui.HintInteract.DockAssist };
-        Assert.Equal("interact", KeyIds(nearAssist)[0]);
+        var nearAssist = near with { DockAction = Starfoundry.Ui.HintInteract.DockAssist };
+        Assert.Equal("dock", KeyIds(nearAssist)[0]);
         Assert.Equal("key.dockAssist", Starfoundry.Ui.KeyHints.For(nearAssist).Last().Rows[0].LabelKey);
         var guide = Starfoundry.Ui.KeyHints.For(near).Last().Rows.Single(r => r.Id == "dockGuide");
         Assert.Equal(new object[] { "14 m", 60 }, guide.LabelArgs);
         Assert.Equal(Starfoundry.Ui.KeyRowState.Info, guide.State);
-        Assert.Equal("key.dock", Starfoundry.Ui.KeyHints.For(near with { DockReady = true, Interact = Starfoundry.Ui.HintInteract.Dock }).Last().Rows[0].LabelKey);
-        var assisting = Starfoundry.Ui.KeyHints.For(near with { DockAssisting = true, Interact = Starfoundry.Ui.HintInteract.DockCancel }).Last().Rows[0];
+        Assert.Equal("key.dock", Starfoundry.Ui.KeyHints.For(near with { DockReady = true, DockAction = Starfoundry.Ui.HintInteract.Dock }).Last().Rows[0].LabelKey);
+        var assisting = Starfoundry.Ui.KeyHints.For(near with { DockAssisting = true, DockAction = Starfoundry.Ui.HintInteract.DockCancel }).Last().Rows[0];
         Assert.Equal("key.dockCancel", assisting.LabelKey);
         Assert.Equal(Starfoundry.Ui.KeyRowState.Active, assisting.State);
 
-        var docked = far with { Dock = Starfoundry.Ui.DockHint.Docked, StockUsed = 3, StockCapacity = 60, Interact = Starfoundry.Ui.HintInteract.Undock };
-        Assert.Equal(new[] { "interact", "unload", "load", "stock" }, KeyIds(docked).Take(4).ToArray());
-        Assert.Equal("key.undock", Starfoundry.Ui.KeyHints.For(docked).Last().Rows[0].LabelKey);
+        var docked = far with { Dock = Starfoundry.Ui.DockHint.Docked, StockUsed = 3, StockCapacity = 60, Interact = Starfoundry.Ui.HintInteract.Stand, DockAction = Starfoundry.Ui.HintInteract.Undock };
+        Assert.Equal(new[] { "interact", "dock", "unload", "load", "stock" }, KeyIds(docked).Take(5).ToArray());
+        Assert.Equal("key.stand", Starfoundry.Ui.KeyHints.For(docked).Last().Rows[0].LabelKey);
+        Assert.Equal("key.undock", Starfoundry.Ui.KeyHints.For(docked).Last().Rows[1].LabelKey);
         // On foot the same rows show too.
         var walking = docked with { Standing = true };
         Assert.Contains("unload", KeyIds(walking));

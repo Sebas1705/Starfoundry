@@ -67,17 +67,42 @@ public class KeyHintsTests
     {
         Assert.DoesNotContain("interact", Ids(Flying())); // nothing to act on: no generic "F Interact" row
         Assert.DoesNotContain("interact", Ids(Flying() with { Interact = HintInteract.Stand })); // standing up from the seat is not announced either
-        Assert.Equal("F", Find(Flying() with { Interact = HintInteract.Undock }, "interact").ActionKey);
-        Assert.Equal("key.undock", Find(Flying() with { Interact = HintInteract.Undock }, "interact").LabelKey);
-        Assert.Equal("key.dockAssist", Find(Flying() with { Interact = HintInteract.DockAssist }, "interact").LabelKey);
-        Assert.Equal(KeyRowState.Active, Find(Flying() with { Interact = HintInteract.DockCancel }, "interact").State);
+        Assert.Equal("F", Find(Flying() with { Interact = HintInteract.Sit }, "interact").ActionKey);
+        Assert.DoesNotContain("dock", Ids(Flying()));
+    }
+
+    [Fact]
+    public void TheDockKeyIsUAndNeverF()
+    {
+        Assert.Equal("U", Find(Flying() with { DockAction = HintInteract.Undock }, "dock").ActionKey);
+        Assert.Equal("key.undock", Find(Flying() with { DockAction = HintInteract.Undock }, "dock").LabelKey);
+        Assert.Equal("key.dock", Find(Flying() with { DockAction = HintInteract.Dock }, "dock").LabelKey);
+        Assert.Equal("key.dockAssist", Find(Flying() with { DockAction = HintInteract.DockAssist }, "dock").LabelKey);
+        Assert.Equal(KeyRowState.Active, Find(Flying() with { DockAction = HintInteract.DockCancel }, "dock").State);
+        foreach (var a in new[] { HintInteract.Dock, HintInteract.DockAssist, HintInteract.DockCancel, HintInteract.Undock })
+            Assert.DoesNotContain("interact", Ids(Flying() with { DockAction = a })); // docking never claims the interact row
+    }
+
+    [Fact]
+    public void DockedShowsBothStandUpAndUndockOnDifferentKeys()
+    {
+        var s = Flying() with { Dock = DockHint.Docked, Interact = HintInteract.Stand, DockAction = HintInteract.Undock, StockUsed = 3, StockCapacity = 10 };
+        var stand = Find(s, "interact");
+        var undock = Find(s, "dock");
+        Assert.Equal("key.stand", stand.LabelKey);
+        Assert.Equal("key.undock", undock.LabelKey);
+        Assert.Equal("F", stand.ActionKey);
+        Assert.Equal("U", undock.ActionKey);
+        Assert.NotEqual(stand.ActionKey, undock.ActionKey);
+        // Undocked and seated the stand-up row stays quiet, as before.
+        Assert.DoesNotContain("interact", Ids(Flying() with { Interact = HintInteract.Stand }));
     }
 
     [Fact]
     public void DockedHidesFlightRowsAndShowsTheTransferKeys()
     {
-        var s = Flying() with { Dock = DockHint.Docked, Interact = HintInteract.Undock, StockUsed = 3, StockCapacity = 10 };
-        Assert.Equal(new[] { "interact", "unload", "load", "stock", "computer", "weapons", "mineFire", "help" }, Ids(s));
+        var s = Flying() with { Dock = DockHint.Docked, Interact = HintInteract.Stand, DockAction = HintInteract.Undock, StockUsed = 3, StockCapacity = 10 };
+        Assert.Equal(new[] { "interact", "dock", "unload", "load", "stock", "computer", "weapons", "help" }, Ids(s));
         Assert.Equal(",", Find(s, "unload").Caps[0]);
         Assert.Equal(".", Find(s, "load").Caps[0]);
         var near = Flying() with { Dock = DockHint.Near, DockDistanceCells = 20, DockSpeedPercent = 50 };
