@@ -19,7 +19,8 @@ The F1 help lists about 55 bindings: movement (W A S D, Space, C, Shift, Alt, Ta
 | Space, C | up and down along the ship's axes (flying); jump is not used on foot |
 | Shift | boost (flying), run (walking) |
 | Q E | roll left and right (flying) |
-| F | **interact**: sit and stand, climb a ladder, dock and undock, open the thing you aim at (machine, reactor, shipyard, console screen), pick up |
+| F | **interact**: sit and stand, climb a ladder, open the thing you aim at (machine, reactor, shipyard, console screen), pick up |
+| U | **dock**: seated, dock at a port in range, start or cancel the assisted approach, undock; its own key so `F` can stand up from the seat while docked (fix, see CHANGELOG) |
 | Mouse move | turn the ship, or look |
 | Left click | use the item in hand: fire the weapon group, place a build tool, pick |
 | Right click | secondary: demolish with a build tool in hand, precision zoom otherwise (optional) |
@@ -75,7 +76,7 @@ The tabs reuse the existing panel code; the work is the frame, the tab switching
 ## 7. Acceptance
 - A test that no two actions share a key in the same context, and that every action has es and en text and an icon.
 - `--keys-shot` shows the key panel for every context with at most 8 rows in flight and 10 in build mode (today it is longer).
-- A scripted run drives the main flows with the new keys only: sit (F), fly, dock (F), open the computer (Tab) and each tab, inventory (I), build (B), map (M), scan (K), fire and cycle (V, wheel, 1-4).
+- A scripted run drives the main flows with the new keys only: sit (F), fly, dock (U), open the computer (Tab) and each tab, inventory (I), build (B), map (M), scan (K), fire and cycle (V, wheel, 1-4).
 - `--ui-audit` clean at 720p and 1080p for the ship computer in es and en.
 - F1 help is generated and fits on one screen at 720p.
 - No old key (F3, F4, F7, F8, F10, U, O, L) does anything except where this spec lists it. G, J, T and P are reused as the direct keys of the Designer, Info, Research and Settings tabs (with X for Systems); they open the computer tab and nothing else.

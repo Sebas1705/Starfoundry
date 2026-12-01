@@ -60,6 +60,7 @@ First public build: no version has been released yet (`VERSION` is 0.1.0). The l
 
 ### Fixed
 
+- Standing up from the pilot seat while docked no longer undocks: F is only the seat and interact key, and docking, the assisted approach and undocking moved to their own key, U, shown in the key panel (a "U Undock" row beside "F Stand up" while docked), the key help and Controls (rebindable); the dock hints, learn tips and objective texts now name U. Client only.
 - Rock distances disagreed (a mark said 19 m where the hazard line said 1 m): the marks, the target card, the selected-deposit line, the Nav list and the hazard warning now all read the gap from the hull to the rock's surface, through one function, and say so ("to surface").
 - Release pipeline: the temporary solution for the Godot export is now always a `.sln` (`dotnet new sln --format sln`), because the .NET 10 SDK on GitHub runners wrote a `.slnx` and the export stopped with "Could not find solution".
 - The walking body now respects the drawn hull shell (floor and ceiling chamfers, nose, tail, door frames, station walls).

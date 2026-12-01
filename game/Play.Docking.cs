@@ -117,13 +117,14 @@ public partial class Play
 
     // ---- keys ------------------------------------------------------------------------------------------
 
-    /// <summary>U: undock when docked; dock when a port is in range and the ship is slow enough; otherwise start (or cancel) the assisted approach.</summary>
+    /// <summary>U (the dock key; F only stands up): undock when docked; dock when a port is in range and the ship is slow enough; otherwise start (or cancel) the assisted approach.</summary>
     private void DockKey()
     {
         if (!_structuresOn || !Net.HasPlayer(Player)) return;
         if (Net.TryGetDock(Player, out var dock))
         {
             if (_bodyInStation) { ToastLogistics(L("toast.undockAboard")); return; }
+            if (Standing) { ToastLogistics(L("toast.sitToFly")); return; } // standing in the ship: sit at the helm first (F), then U undocks
             var face = dock.StationFace;
             Send(new Undock());
             // Push off along the port's axis so the ship clears the station by itself.

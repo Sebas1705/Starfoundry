@@ -113,6 +113,7 @@ public partial class Play
             HudDetail = CurrentHudDetail,
             ComputerOpen = ComputerOpen,
             Interact = InteractNow(),
+            DockAction = DockNow(),
             BenchOpen = BenchPanelOpen,
             MachineOpen = MachinePanelOpen,
             AutomationBlocked = AutomationBlocked,

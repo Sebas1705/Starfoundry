@@ -36,13 +36,19 @@ public partial class Play
             }
             if (_hover.Kind == HoverKind.Deposit && _structuresOn && DroneStructure() >= 0) return HintInteract.Drones;
         }
-        if (_structuresOn)
-        {
-            if (IsDockedNow) return HintInteract.Undock;
-            if (_dockNear)
-                return _dockAssist ? HintInteract.DockCancel : _dockCand.InRange && _dockCand.SlowEnough && _dockCand.Aligned ? HintInteract.Dock : HintInteract.DockAssist;
-        }
         return CanWalk ? HintInteract.Stand : HintInteract.None;
+    }
+
+    /// <summary>
+    /// What U does right now: undock when docked, else dock, start the assisted approach or cancel it near a free port, else nothing.
+    /// It is its own key so F can always stand up from the seat; docked, F stands up and only U undocks.
+    /// </summary>
+    private HintInteract DockNow()
+    {
+        if (_demo || !_structuresOn || Standing || !Net.HasPlayer(Player)) return HintInteract.None;
+        if (IsDockedNow) return HintInteract.Undock;
+        if (!_dockNear) return HintInteract.None;
+        return _dockAssist ? HintInteract.DockCancel : _dockCand.InRange && _dockCand.SlowEnough && _dockCand.Aligned ? HintInteract.Dock : HintInteract.DockAssist;
     }
 
     /// <summary>True for a station of the player's in a world where stations are edited in the blueprint editor.</summary>
@@ -75,7 +81,6 @@ public partial class Play
             case HintInteract.BenchPanel: BenchKey(); break;
             case HintInteract.Drones: AssignDronesKey(); break;
             case HintInteract.PickUp: PickUpAimed(); break;
-            case HintInteract.Dock: case HintInteract.DockAssist: case HintInteract.DockCancel: case HintInteract.Undock: DockKey(); break;
             case HintInteract.Climb: case HintInteract.Sit: case HintInteract.SitFar: case HintInteract.Stand: ToggleSeat(); break;
         }
     }
@@ -110,6 +115,7 @@ public partial class Play
                 break;
             case "cancel": CancelKey(); break;
             case "interact": InteractKey(); break;
+            case "dock": DockKey(); break;
             case "assist": ToggleFlightAssist(); break;
             case "cruise": ToggleCruise(); break;
             case "scan": Send(new Scan()); break;

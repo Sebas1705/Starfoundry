@@ -128,10 +128,10 @@ public class KeyBindingsTests
     {
         var ed = Fresh();
         ed.Assign("scan", 0, "L");
-        ed.Assign("assist", 0, "U");
+        ed.Assign("assist", 0, "Semicolon");
         ed.Reset("scan");
         Assert.Equal("K", ed.KeyAt("scan", 0));
-        Assert.Equal("U", ed.KeyAt("assist", 0));
+        Assert.Equal("Semicolon", ed.KeyAt("assist", 0));
         ed.ResetAll();
         Assert.Empty(ed.Overrides);
     }
@@ -188,11 +188,11 @@ public class KeyBindingsTests
     [Fact]
     public void LoadingIgnoresWhatItDoesNotKnowWithoutCrashing()
     {
-        var text = "bind.nope=L\nbind.scan=Nonsense\nbind.assist=Tab\nbind.cancel=L\nbind.fire=L\nbind.computer=L\nbind.interact=\nbind.move=L\nbind.look=Ctrl\nbind.weaponPick=L\nbind.=x\nbind.hudDetail=U,V,W\nbind.recipe=none";
+        var text = "bind.nope=L\nbind.scan=Nonsense\nbind.assist=Tab\nbind.cancel=L\nbind.fire=L\nbind.computer=L\nbind.interact=\nbind.move=L\nbind.look=Ctrl\nbind.weaponPick=L\nbind.=x\nbind.hudDetail=Semicolon,V,W\nbind.recipe=none";
         var s = GameSettings.Parse(text);
         Assert.Equal(new[] { "L", "A", "S", "D" }, s.Bindings["move"]);
         foreach (var id in new[] { "nope", "scan", "assist", "cancel", "fire", "computer", "interact", "look", "weaponPick", "recipe" }) Assert.False(s.Bindings.ContainsKey(id), id);
-        Assert.Equal(new[] { "U" }, s.Bindings["hudDetail"]); // keys beyond the slots are dropped
+        Assert.Equal(new[] { "Semicolon" }, s.Bindings["hudDetail"]); // keys beyond the slots are dropped
     }
 
     [Fact]

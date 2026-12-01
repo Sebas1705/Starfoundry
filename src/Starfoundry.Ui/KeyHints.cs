@@ -57,7 +57,7 @@ public enum WeaponGroup
     Guns,
 }
 
-/// <summary>What the interact key (F) does right now; the game works it out from the aim, the dock and the seat.</summary>
+/// <summary>What the interact key (F) or the dock key (U, the Dock and Undock values) does right now; the game works it out from the aim, the dock and the seat.</summary>
 public enum HintInteract
 {
     None,
@@ -122,6 +122,8 @@ public sealed record KeyState
     public bool ComputerOpen { get; init; }
     /// <summary>What F does at this moment.</summary>
     public HintInteract Interact { get; init; }
+    /// <summary>What U (the dock key) does right now while seated: dock, start or cancel the assisted approach, or undock; None when nothing applies. Never shares F with standing up.</summary>
+    public HintInteract DockAction { get; init; }
     /// <summary>The ship workbench panel is open (ADR 0039).</summary>
     public bool BenchOpen { get; init; }
     /// <summary>The panel of a station machine is open.</summary>
@@ -331,12 +333,13 @@ public static class KeyHints
     }
 
     /// <summary>
-    /// What F does right now, as one row: sit (only within reach of the seat), climb, dock, undock, open what the crosshair is on. F is the
+    /// What F does right now, as one row: sit (only within reach of the seat), climb, open what the crosshair is on. F is the
     /// general interact key, so nothing is shown while it has nothing to act on: standing up from the seat, or being too far from it, is
     /// not announced (<see cref="HintInteract.Stand"/>, <see cref="HintInteract.SitFar"/> and <see cref="HintInteract.None"/> give no row).
     /// </summary>
     private static IEnumerable<KeyRow> InteractRows(KeyState s)
     {
+        if (s.Interact is HintInteract.Stand && s.Dock == DockHint.Docked) { yield return InteractRow(s); yield break; } // docked: the seat key is announced so it is never mistaken for the undock key
         if (s.Interact is HintInteract.None or HintInteract.Stand or HintInteract.SitFar) yield break;
         yield return InteractRow(s);
     }
@@ -347,10 +350,6 @@ public static class KeyHints
         HintInteract.SitFar => Off("interact", "interact", "sit", "key.why.farSeat"),
         HintInteract.Stand => Act("interact", "interact", "stand"),
         HintInteract.Climb => Act("interact", "interact", "climb"),
-        HintInteract.Dock => Act("interact", "interact", "dock"),
-        HintInteract.DockAssist => Act("interact", "interact", "dockAssist"),
-        HintInteract.DockCancel => Act("interact", "interact", "dockCancel", KeyRowState.Active),
-        HintInteract.Undock => Act("interact", "interact", "undock"),
         HintInteract.Machine => Act("interact", "interact", "interactMachine"),
         HintInteract.Reactor => Act("interact", "interact", "interactReactor"),
         HintInteract.Shipyard => Act("interact", "interact", "interactShipyard"),
@@ -395,9 +394,22 @@ public static class KeyHints
         yield return Act("esc", "cancel", "consoleLeave");
     }
 
-    /// <summary>The docking rows, only by context: near a free port the distance and speed guidance (F starts the approach); docked the two transfer keys and the stock.</summary>
+    /// <summary>The dock key (U) as one row while seated: dock, approach and dock, cancel the approach, or undock. It is its own key so F can always stand up from the seat.</summary>
+    private static IEnumerable<KeyRow> DockActionRows(KeyState s)
+    {
+        switch (s.DockAction)
+        {
+            case HintInteract.Dock: yield return Act("dock", "dock", "dock"); break;
+            case HintInteract.DockAssist: yield return Act("dock", "dock", "dockAssist"); break;
+            case HintInteract.DockCancel: yield return Act("dock", "dock", "dockCancel", KeyRowState.Active); break;
+            case HintInteract.Undock: yield return Act("dock", "dock", "undock"); break;
+        }
+    }
+
+    /// <summary>The docking rows, only by context: near a free port the distance and speed guidance (U starts the approach); docked the two transfer keys and the stock.</summary>
     private static IEnumerable<KeyRow> DockRows(KeyState s)
     {
+        foreach (var row in DockActionRows(s)) yield return row;
         if (s.Dock == DockHint.Near)
             yield return new KeyRow("dockGuide", Array.Empty<string>(), "key.dockGuide", s.DockSpeedPercent > 100 && s.DockDistanceCells <= Starfoundry.Sim.DockRules.RangeCells + 8 ? KeyRowState.Alert : KeyRowState.Info, null, null, new object[] { Physical.Dist(s.DockDistanceCells, Loc.Culture), s.DockSpeedPercent });
         else if (s.Dock == DockHint.Docked)

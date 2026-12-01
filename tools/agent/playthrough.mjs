@@ -392,7 +392,7 @@ return 1`); await sleep(500);
     }
     await keyUp('W'); await sleep(1500); s = await state();
     check('4.dock-near', s.dockNear, `dockNear=${s.dockNear} dist=${s.station?.dist?.toFixed(1)}`);
-    for (let i = 0; i < 12 && !s.docked; i++) { await key('F'); await sleep(2500); s = await state(); }
+    for (let i = 0; i < 12 && !s.docked; i++) { await key('U'); await sleep(2500); s = await state(); }
     check('4.docked-through-the-dock-module', s.docked === true, `docked=${s.docked}`);
     await script(FIND + `return play.call("AgentOpenStationBlueprint", ${s.station.id})`); await sleep(1500);
     let d = await bp('state');
@@ -405,9 +405,35 @@ return 1`); await sleep(500);
     check('4.applied', /dirty=False/.test(d) && /added=0/.test(d), d.slice(0, 200));
     await key('Escape'); await sleep(800); s = await state(); log('after Escape: paused', s.paused);
     if (s.paused) { await key('Escape'); await sleep(800); }
-    for (let i = 0; i < 6 && (await state()).docked; i++) { await key('F'); await sleep(2500); }
+    for (let i = 0; i < 6 && (await state()).docked; i++) { await key('U'); await sleep(2500); }
     s = await state(); check('4.undocked', s.docked === false, `docked=${s.docked}`);
     const errs = errors(); check('4.no-errors-in-log', errs.length === 0, JSON.stringify(errs).slice(0, 400));
+  },
+  // Regression for "cannot leave the pilot seat while docked": dock, press F (must stand up and stay docked), F at the seat (sit again), U (undock).
+  // Run with `--scenario=sandbox_station` after the phase name.
+  async standdocked() {
+    await startGame(); await sleep(4000);
+    let s = await state();
+    check('5.seated-at-start', s.seated === true, `seated=${s.seated}`);
+    for (let i = 0; i < 80 && !s.dockNear; i++) {
+      await script(FIND + 'return play.call("AgentFacePoint", "station")'); await keyDown('W'); await sleep(300); s = await state();
+      if (s.station && s.station.dist < 14) { await keyUp('W'); await keyDown('S'); await sleep(500); await keyUp('S'); }
+    }
+    await keyUp('W'); await sleep(1500); s = await state();
+    check('5.dock-near', s.dockNear, `dockNear=${s.dockNear} dist=${s.station?.dist?.toFixed(1)}`);
+    for (let i = 0; i < 12 && !s.docked; i++) { await key('U'); await sleep(2500); s = await state(); }
+    check('5.docked', s.docked === true, `docked=${s.docked}`);
+    await key('F'); await sleep(1500); s = await state();
+    check('5.F-stands-up', s.seated === false, `seated=${s.seated}`);
+    check('5.still-docked-after-standing-up', s.docked === true, `docked=${s.docked}`);
+    await key('F'); await sleep(1500); s = await state();
+    check('5.F-sits-again', s.seated === true && s.docked === true, `seated=${s.seated} docked=${s.docked}`);
+    await key('F'); await sleep(1500); s = await state();
+    check('5.F-again-stands-and-stays-docked', s.seated === false && s.docked === true, `seated=${s.seated} docked=${s.docked}`);
+    await key('F'); await sleep(1500);
+    for (let i = 0; i < 6 && (await state()).docked; i++) { await key('U'); await sleep(2500); }
+    s = await state(); check('5.U-undocks', s.docked === false, `docked=${s.docked}`);
+    const errs = errors(); check('5.no-errors-in-log', errs.length === 0, JSON.stringify(errs).slice(0, 400));
   },
   // A first-time-player tour for the simulated playtest study: every screen a new campaign shows in its first minutes, with the visible texts of each recorded
   // (tour.json in the out dir) and, with SF_WINDOWED=1, a screenshot of each (primary monitor, one short window, see startGame).
@@ -472,7 +498,7 @@ return 1`); await sleep(500);
     }
     await keyUp('W'); await sleep(1500); s = await state();
     await snap('22-near-dock-port');
-    for (let i = 0; i < 12 && !s.docked; i++) { await key('F'); await sleep(2500); s = await state(); }
+    for (let i = 0; i < 12 && !s.docked; i++) { await key('U'); await sleep(2500); s = await state(); }
     log('docked', s.docked);
     await sleep(1500); await snap('23-docked');
     await key('Tab'); await sleep(900);

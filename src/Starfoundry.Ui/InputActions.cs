@@ -60,6 +60,7 @@ public static class InputActions
         new("look", new[] { "Alt" }, Fly, HelpGroup.Ship, "tool:look"),
         new("roll", new[] { "Q", "E" }, Fly, HelpGroup.Ship, "tool:rotate"),
         new("interact", new[] { "F" }, Body, HelpGroup.Ship, "tool:seat"),
+        new("dock", new[] { "U" }, Fly | Tool, HelpGroup.Ship, "tool:dock"), // dock, approach and undock; never F, which stands up from the seat
         new("assist", new[] { "Z" }, Fly | Tool, HelpGroup.Ship, "tool:assist"),
         new("scan", new[] { "K" }, Body, HelpGroup.Ship, "tool:scan"),
         new("rockMarks", new[] { "O" }, Body, HelpGroup.Ship, "tool:pick"), // marks on the rocks and deposits in view: a tap toggles them, holding shows them while it is down; off until asked for
