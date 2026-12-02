@@ -130,13 +130,13 @@ public partial class ShipDesigner : Control
         root.AddChild(body);
 
         // left: the 3D preview and what the layout adds up to
-        var left = new VBoxContainer { CustomMinimumSize = new Vector2(430, 0) };
+        var left = new VBoxContainer { CustomMinimumSize = new Vector2(360, 0) };
         left.AddThemeConstantOverride("separation", 6);
         var previewTitle = UiKit.Text(15, Muted); previewTitle.Text = Loc.T("designer.preview");
         left.AddChild(previewTitle);
-        var container = new SubViewportContainer { Stretch = true, CustomMinimumSize = new Vector2(430, 300), MouseFilter = MouseFilterEnum.Stop, Name = "Preview" };
+        var container = new SubViewportContainer { Stretch = true, CustomMinimumSize = new Vector2(360, 300), MouseFilter = MouseFilterEnum.Stop, Name = "Preview" };
         container.GuiInput += OnPreviewInput;
-        _view = new SubViewport { OwnWorld3D = true, TransparentBg = false, Msaa3D = Viewport.Msaa.Msaa2X, Size = new Vector2I(430, 300), RenderTargetUpdateMode = SubViewport.UpdateMode.Always };
+        _view = new SubViewport { OwnWorld3D = true, TransparentBg = false, Msaa3D = Viewport.Msaa.Msaa2X, Size = new Vector2I(360, 300), RenderTargetUpdateMode = SubViewport.UpdateMode.Always };
         container.AddChild(_view);
         left.AddChild(container);
         BuildPreviewScene();
@@ -151,7 +151,7 @@ public partial class ShipDesigner : Control
         centre.AddThemeConstantOverride("separation", 6);
         var bar = new HBoxContainer();
         bar.AddChild(UiKit.Button(Loc.T("designer.layerDown"), () => { _layer--; _signature = ""; }, 13, 80));
-        _layerLabel = UiKit.Text(15, Colors.White); _layerLabel.CustomMinimumSize = new Vector2(240, 0); _layerLabel.HorizontalAlignment = HorizontalAlignment.Center;
+        _layerLabel = UiKit.Text(15, Colors.White); _layerLabel.CustomMinimumSize = new Vector2(170, 0); _layerLabel.HorizontalAlignment = HorizontalAlignment.Center;
         bar.AddChild(_layerLabel);
         bar.AddChild(UiKit.Button(Loc.T("designer.layerUp"), () => { _layer++; _signature = ""; }, 13, 80));
         centre.AddChild(bar);
@@ -168,13 +168,14 @@ public partial class ShipDesigner : Control
         body.AddChild(centre);
 
         // right: the module list and the selected module
-        var right = new VBoxContainer { CustomMinimumSize = new Vector2(250, 0) };
+        var right = new VBoxContainer { CustomMinimumSize = new Vector2(400, 0) };
         right.AddThemeConstantOverride("separation", 4);
         var palTitle = UiKit.Text(15, Muted); palTitle.Text = Loc.T("designer.palette");
         right.AddChild(palTitle);
         var palScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        var pal = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        pal.AddThemeConstantOverride("separation", 3);
+        var pal = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill }; // two columns, so the whole module list shows without scrolling
+        pal.AddThemeConstantOverride("v_separation", 2);
+        pal.AddThemeConstantOverride("h_separation", 4);
         foreach (var kind in ShipDesignEditor.Catalogue(_content).Where(k => k != ModuleKind.Dock || !_world().Network.DockPieceRules)) // ADR 0047: no dock module in a world with docking collars
         {
             var k = kind;
@@ -182,7 +183,9 @@ public partial class ShipDesigner : Control
             b.Alignment = HorizontalAlignment.Left;
             b.Icon = Icons.Get(IconCatalog.ForModule(k), 24);
             b.ExpandIcon = false;
-            b.AddThemeConstantOverride("icon_max_width", 24);
+            b.AddThemeConstantOverride("icon_max_width", 20);
+            b.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            b.CustomMinimumSize = new Vector2(0, 29);
             b.AddThemeConstantOverride("h_separation", 8);
             b.AddThemeColorOverride("icon_normal_color", ModuleModels.RoleColour(k).Lightened(0.3f));
             b.AddThemeColorOverride("icon_hover_color", Colors.White);
@@ -191,6 +194,9 @@ public partial class ShipDesigner : Control
             b.TooltipText = Loc.T("module." + k.ToString().ToLowerInvariant() + ".purpose");
             b.ToggleMode = true;
             pal.AddChild(b);
+            UiTheme.StyleButton(b);
+            foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" }) // tighter rows than the theme's buttons
+                if (b.GetThemeStylebox(state).Duplicate() is StyleBox sb) { sb.ContentMarginTop = sb.ContentMarginBottom = 2f; sb.ContentMarginLeft = sb.ContentMarginRight = 6f; b.AddThemeStyleboxOverride(state, sb); }
             _palette.Add((k, b));
         }
         palScroll.AddChild(pal);

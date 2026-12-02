@@ -3,7 +3,7 @@
 Phase 4 of the [controls redesign](../superpowers/specs/2026-11-25-controls-redesign-design.md). Every action of the `InputActions` registry can be given another key, with conflict detection, and the choice is saved in `settings.cfg`.
 
 ## Where
-- Main menu and pause menu: *Controls*. Ship computer, Settings tab: *Keys and shortcuts*. Both open the same page (`game/KeyBindingsPage.cs`, hosted by `MenuScreen`).
+- Main menu and pause menu: *Controls*. Ship computer, Settings tab: *Keys and shortcuts*. Both open the same page (`game/KeyBindingsPage.cs`, hosted by `MenuScreen`). On the wide ship computer page the actions of each section sit in two columns; the menu panel keeps one.
 - The page lists the actions in five groups (flying and walking, build tool, ship computer, docked, system) with the icon, name, the contexts it works in (muted, under the name) and the key cap, which is itself the rebind button (click it, then press the new key; a changed key is gold), with small icon buttons to clear (cross) and reset (undo). Rows are tinted bands that light up under the pointer; group titles are accent capitals. A search box filters by name or key; *Reset all* restores every default. The list scrolls with a fade at the edge that has more rows.
 
 ## Rules (engine-free, `src/Starfoundry.Ui/KeyBindings.cs`, tests in `KeyBindingsTests`)

@@ -57,6 +57,7 @@ public partial class MenuScreen : Control
         Size = rect.Size;
         if (_panel is not null) { _panel.Position = Vector2.Zero; _panel.Size = rect.Size; }
         if (Current == Page.Controls) CallDeferred(MethodName.FitKeysPage);
+        if (Embedded && Current == Page.Settings && _body is not null && WideSettings() != _wideBuilt) CallDeferred(MethodName.Rebuild);
     }
 
     public void AddEntry(Func<string> text, Action onPressed, Func<bool>? enabled = null, Func<string>? detail = null) =>
@@ -248,12 +249,44 @@ public partial class MenuScreen : Control
         return b;
     }
 
+    private Control _into = null!;
+    private bool _wide, _wideBuilt;
+
+    /// <summary>The text size: a little larger when the page is embedded in the ship computer (the page is the focus while it is open).</summary>
+    private int Fs(int size) => Embedded ? size + 2 : size;
+
+    /// <summary>True when the embedded settings have the room for their three columns (the same threshold as every wide computer page).</summary>
+    private bool WideSettings() => ComputerLayout.SideBySide(Size.X > 1f ? Size.X : Math.Min(ComputerLayout.MaxWidth, GetViewportRect().Size.X * ComputerLayout.WidthShare));
+
+    private void AddTo(HBoxContainer? row, Button b)
+    {
+        if (row is null) { _body.AddChild(b); return; }
+        b.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddChild(b);
+    }
+
     private void BuildSettings()
     {
         if (!Embedded) _panel.CustomMinimumSize = new Vector2(560, 0);
         Header();
         var s = SettingsStore.Current;
-        _tip = UiKit.Text(12, Muted);
+        // On a wide page (the ship computer) the settings sit in three columns (sliders, the HUD and sound switches, the flight and display switches) so nothing scrolls.
+        _wide = Embedded && WideSettings();
+        _wideBuilt = _wide;
+        _into = _body;
+        VBoxContainer? col2 = null, col3 = null;
+        if (_wide)
+        {
+            var cols = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            cols.AddThemeConstantOverride("separation", 22);
+            VBoxContainer Col() { var c = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1f }; c.AddThemeConstantOverride("separation", 8); cols.AddChild(c); return c; }
+            var col1 = Col();
+            col2 = Col();
+            col3 = Col();
+            _body.AddChild(cols);
+            _into = col1;
+        }
+        _tip = UiKit.Text(Embedded ? 15 : 12, Muted);
         _tip.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _tip.CustomMinimumSize = new Vector2(0, 34);
 
@@ -263,11 +296,11 @@ public partial class MenuScreen : Control
             _focusName = "LanguageButton";
             SettingsStore.Set(c with { Language = c.Language == Language.Es ? Language.En : Language.Es });
             CallDeferred(MethodName.Rebuild);
-        }, 15);
+        }, Fs(15));
         lang.Name = "LanguageButton";
         lang.CustomMinimumSize = new Vector2(0, 36);
         WithTip(lang, "settings.tip.language");
-        _body.AddChild(lang);
+        _into.AddChild(lang);
 
         AddSlider("SensitivitySlider", s.MouseSensitivity, GameSettings.MinMouseSensitivity, GameSettings.MaxMouseSensitivity, 0.05,
             v => Loc.T("settings.sensitivity", v.ToString("0.00", Loc.Culture)), v => SettingsStore.Current with { MouseSensitivity = (float)v }, "settings.tip.sensitivity");
@@ -282,28 +315,29 @@ public partial class MenuScreen : Control
         AddSlider("UiVolumeSlider", s.UiVolume, 0, 100, 5,
             v => Loc.T("settings.uiVolume", (int)Math.Round(v)), v => SettingsStore.Current with { UiVolume = (int)Math.Round(v) }, "settings.tip.uiVolume");
 
+        if (col2 is not null) _into = col2;
         var detailButton = UiKit.Button(Loc.T("settings.hudDetail", Loc.T("hud.detail." + HudDetails.Id(s.HudDetail))), () =>
         {
             var c = SettingsStore.Current;
             _focusName = "HudDetailButton";
             SettingsStore.Set(c with { HudDetail = HudDetails.Next(c.HudDetail) });
             CallDeferred(MethodName.Rebuild);
-        }, 14);
+        }, Fs(14));
         detailButton.Name = "HudDetailButton";
         detailButton.Alignment = HorizontalAlignment.Left;
         WithTip(detailButton, "settings.tip.hudDetail");
-        _body.AddChild(detailButton);
+        _into.AddChild(detailButton);
         var hudModeButton = UiKit.Button(Loc.T("settings.hudMode", Loc.T("cp.hud." + HudModes.Id(s.HudMode))), () =>
         {
             var c = SettingsStore.Current;
             _focusName = "HudModeButton";
             SettingsStore.Set(c with { HudMode = HudModes.Next(c.HudMode) });
             CallDeferred(MethodName.Rebuild);
-        }, 14);
+        }, Fs(14));
         hudModeButton.Name = "HudModeButton";
         hudModeButton.Alignment = HorizontalAlignment.Left;
         WithTip(hudModeButton, "settings.tip.hudMode");
-        _body.AddChild(hudModeButton);
+        _into.AddChild(hudModeButton);
         AddCheck("UiClickCheck", Loc.T("settings.uiClick"), s.UiClickSound, on => SettingsStore.Current with { UiClickSound = on }, "settings.tip.uiClick");
         var soundSet = UiKit.Button(Loc.T("settings.soundSet", Loc.T("settings.soundSet." + (s.RecordedSounds ? "recorded" : "synthetic"))), () =>
         {
@@ -311,11 +345,11 @@ public partial class MenuScreen : Control
             _focusName = "SoundSetButton";
             SettingsStore.Set(c with { RecordedSounds = !c.RecordedSounds });
             CallDeferred(MethodName.Rebuild);
-        }, 14);
+        }, Fs(14));
         soundSet.Name = "SoundSetButton";
         soundSet.Alignment = HorizontalAlignment.Left;
         WithTip(soundSet, "settings.tip.soundSet");
-        _body.AddChild(soundSet);
+        _into.AddChild(soundSet);
         AddCheck("UiHoverCheck", Loc.T("settings.uiHover"), s.UiHoverSound, on => SettingsStore.Current with { UiHoverSound = on }, "settings.tip.uiHover");
 
         AddCheck("InvertCheck", Loc.T("settings.invertY"), s.InvertMouseY, on => SettingsStore.Current with { InvertMouseY = on }, "settings.tip.invertY");
@@ -325,11 +359,12 @@ public partial class MenuScreen : Control
             _focusName = "InertiaButton";
             SettingsStore.Set(c with { ShipInertia = ShipInertias.Next(c.ShipInertia) });
             CallDeferred(MethodName.Rebuild);
-        }, 14);
+        }, Fs(14));
         inertia.Name = "InertiaButton";
         inertia.CustomMinimumSize = new Vector2(0, 34);
         WithTip(inertia, "settings.tip.inertia");
-        _body.AddChild(inertia);
+        _into.AddChild(inertia);
+        if (col3 is not null) _into = col3;
         AddCheck("FlightAssistCheck", Loc.T("settings.flightAssist"), s.FlightAssist, on => SettingsStore.Current with { FlightAssist = on }, "settings.tip.flightAssist");
         AddCheck("AimAssistCheck", Loc.T("settings.aimAssist"), s.AimAssist, on => SettingsStore.Current with { AimAssist = on }, "settings.tip.aimAssist");
         AddCheck("SmoothLookCheck", Loc.T("settings.smoothLook"), s.SmoothLook, on => SettingsStore.Current with { SmoothLook = on }, "settings.tip.smoothLook");
@@ -341,29 +376,32 @@ public partial class MenuScreen : Control
             _focusName = "GraphicsButton";
             SettingsStore.Set(c with { Graphics = GraphicsQualities.Next(c.Graphics) });
             CallDeferred(MethodName.Rebuild);
-        }, 14);
+        }, Fs(14));
         graphics.Name = "GraphicsButton";
         graphics.CustomMinimumSize = new Vector2(0, 34);
         WithTip(graphics, "settings.tip.graphics");
-        _body.AddChild(graphics);
+        _into.AddChild(graphics);
         AddCheck("LowTexturesCheck", Loc.T("settings.lowTextures"), s.LowTextures, on => SettingsStore.Current with { LowTextures = on }, "settings.tip.lowTextures");
 
+        _into = _body;
         _body.AddChild(_tip);
-        var keys = UiKit.Button(Loc.T("settings.keys"), () => Open(Page.Controls), 14);
+        var buttons = _wide ? new HBoxContainer() : null;
+        if (buttons is not null) { buttons.AddThemeConstantOverride("separation", 8); _body.AddChild(buttons); }
+        var keys = UiKit.Button(Loc.T("settings.keys"), () => Open(Page.Controls), Fs(14));
         keys.Name = "KeysButton";
         keys.TooltipText = Loc.T("settings.tip.keys");
-        _body.AddChild(keys);
+        AddTo(buttons, keys);
         var reset = UiKit.Button(Loc.T("settings.reset"), () =>
         {
             _focusName = "ResetButton";
             SettingsStore.Set(GameSettings.Defaults(OS.GetLocale()) with { Language = SettingsStore.Current.Language, Bindings = SettingsStore.Current.Bindings }); // the keys have their own reset
             CallDeferred(MethodName.Rebuild);
-        }, 14);
+        }, Fs(14));
         reset.Name = "ResetButton";
-        _body.AddChild(reset);
-        var credits = UiKit.Button(Loc.T("menu.credits"), OpenCredits, 14);
+        AddTo(buttons, reset);
+        var credits = UiKit.Button(Loc.T("menu.credits"), OpenCredits, Fs(14));
         credits.Name = "CreditsButton";
-        _body.AddChild(credits);
+        AddTo(buttons, credits);
         if (!Embedded) _body.AddChild(BackButton());
         var file = UiKit.Text(11, new Color(0.5f, 0.56f, 0.68f));
         file.Text = Loc.T("settings.file");
@@ -373,9 +411,11 @@ public partial class MenuScreen : Control
 
     private void AddSlider(string name, double value, double min, double max, double step, Func<double, string> text, Func<double, GameSettings> apply, string tipKey)
     {
-        var label = UiKit.Text(14);
+        var label = UiKit.Text(Fs(14));
         label.Text = text(value);
-        _body.AddChild(label);
+        var row = _wide ? new HBoxContainer() : null;
+        if (row is not null) { row.AddThemeConstantOverride("separation", 8); label.CustomMinimumSize = new Vector2(Fs(14) * 15f, 0); label.AutowrapMode = TextServer.AutowrapMode.WordSmart; label.VerticalAlignment = VerticalAlignment.Center; row.AddChild(label); }
+        else _into.AddChild(label);
         var slider = new HSlider { Name = name, MinValue = min, MaxValue = max, Step = step, Value = value, FocusMode = FocusModeEnum.All, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 22) };
         slider.AddThemeStyleboxOverride("slider", UiKit.Box(new Color(0.22f, 0.27f, 0.38f), null, 3, 3f));
         slider.AddThemeStyleboxOverride("grabber_area", UiKit.Box(Accent, null, 3, 3f));
@@ -388,14 +428,15 @@ public partial class MenuScreen : Control
             AudioManager.PlayUi(name switch { "SfxSlider" => Sfx.TurretShot, "UiVolumeSlider" => Sfx.ToastPing, "VolumeSlider" => Sfx.UiConfirm, _ => Sfx.UiClick });
         };
         WithTip(slider, tipKey);
-        _body.AddChild(slider);
+        if (row is not null) { slider.SizeFlagsVertical = SizeFlags.ShrinkCenter; row.AddChild(slider); _into.AddChild(row); }
+        else _into.AddChild(slider);
     }
 
     private void AddCheck(string name, string text, bool value, Func<bool, GameSettings> apply, string tipKey)
     {
         // A toggle button rather than a CheckBox: the default check box is almost invisible on the dark panel.
         string Label(bool on) => (on ? "[x]  " : "[  ]  ") + text;
-        var check = UiKit.Button(Label(value), () => { }, 14);
+        var check = UiKit.Button(Label(value), () => { }, Fs(14));
         check.Name = name;
         check.ToggleMode = true;
         check.ButtonPressed = value;
@@ -406,7 +447,7 @@ public partial class MenuScreen : Control
             SettingsStore.Set(apply(on));
         };
         WithTip(check, tipKey);
-        _body.AddChild(check);
+        _into.AddChild(check);
     }
 
     private void WithTip(Control c, string key)

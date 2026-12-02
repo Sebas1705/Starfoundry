@@ -40,6 +40,7 @@ public static class UiAudit
         if (node is Control c)
         {
             var rect = c.GetGlobalRect();
+            if (c is ScrollContainer sc && c.Size.X > 1f && c.Size.Y > 1f && ScrollNeeded(sc) is { } why) found.Add(new Finding("SCROLLS", Path(c), "", why, false));
             if (c.Size.X > 1f && c.Size.Y > 1f && (clip is null || clip.Value.Intersects(rect)) && c.Modulate.A > 0.05f && c.SelfModulate.A > 0.05f)
             {
                 bad = Check(c, rect, viewport, clip, found) || parentBad;
@@ -48,6 +49,16 @@ public static class UiAudit
             else return; // scrolled away or collapsed: nothing to check inside
         }
         foreach (var child in node.GetChildren()) Walk(child, viewport, found, childClip, bad);
+    }
+
+    /// <summary>Why a visible scroll container scrolls (its content is taller or wider than it), or null. Reported as a note: the audit of the ship computer lists the screens that still scroll.</summary>
+    private static string? ScrollNeeded(ScrollContainer sc)
+    {
+        var v = sc.GetVScrollBar();
+        if (sc.VerticalScrollMode != ScrollContainer.ScrollMode.Disabled && v.MaxValue > v.Page + 1.0) return $"vertical: content {v.MaxValue:0} > box {v.Page:0}";
+        var h = sc.GetHScrollBar();
+        if (sc.HorizontalScrollMode != ScrollContainer.ScrollMode.Disabled && h.MaxValue > h.Page + 1.0) return $"horizontal: content {h.MaxValue:0} > box {h.Page:0}";
+        return null;
     }
 
     private static string Path(Control c)

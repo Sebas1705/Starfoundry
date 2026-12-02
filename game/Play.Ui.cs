@@ -1288,18 +1288,23 @@ public partial class Play
     private void LayoutUi(Vector2 size)
     {
         // The status text wraps so it never runs under the steps panel at the top right.
+        // On the info page of the ship computer the two cards fill the page side by side and their text is larger; elsewhere they are the narrow HUD cards.
+        var infoPage = InfoPageWidths(size);
+        float cardWidth = infoPage?.Steps ?? Math.Clamp(size.X * 0.3f, 240, 420);
+        SetInfoTextSize(infoPage is not null);
         _objectivesText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _objectivesText.CustomMinimumSize = new Vector2(Math.Clamp(size.X * 0.3f, 240, 420), 0);
-        LayoutGoals(Math.Clamp(size.X * 0.3f, 240, 420));
+        _objectivesText.CustomMinimumSize = new Vector2(cardWidth, 0);
+        LayoutGoals(cardWidth);
         _objectivesPanel.ResetSize();
         var objMin = _objectivesPanel.GetCombinedMinimumSize();
         _statusLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         // The essentials are short and narrow; the full block (H) is wide but never runs under the steps panel.
-        _statusLabel.CustomMinimumSize = new Vector2(_detailsOpen ? Math.Clamp(size.X - Math.Max(objMin.X, ComputerOpen ? DockRect(size).Size.X : 0f) - 60, 260, 760) : Math.Min(300f, Math.Max(180f, size.X * 0.22f)), 0);
+        _statusLabel.CustomMinimumSize = new Vector2(infoPage?.Status ?? (_detailsOpen ? Math.Clamp(size.X - objMin.X - 60, 260, 760) : Math.Min(300f, Math.Max(180f, size.X * 0.22f))), 0);
         _statusLabel.Visible = _statusLabel.Text.Length > 0;
         _statusPanel.Visible = _statusLabel.Visible || _powerBox.Visible || _integrityBox.Visible || _hullBox.Visible;
         _statusPanel.ResetSize();
-        _statusPanel.Position = new Vector2(12, 10);
+        _statusPanel.Position = _computerTab == ComputerTab.Info ? DockRect(size).Position + new Vector2(InfoPad, InfoPad) : new Vector2(12, 10);
+        if (infoPage is { } info) FitInfoStatus(DockRect(size), info.Status); // applies from the next frame
         LayoutTelemetry(); // the target, weapons and objective card under it
 
         _actions.Position = new Vector2(12, _statusPanel.Visible ? _statusPanel.Position.Y + _statusPanel.Size.Y + 10 : 10);
@@ -1335,11 +1340,10 @@ public partial class Play
         // Notifications: up to three lines in a column above the hint, wrapped to a readable width and centred on the view.
         float toastWidth = Math.Clamp(size.X * 0.6f, 300f, 760f);
         float toastCentre = size.X / 2f;
-        if (ResearchOpen || BuildOpen || ComputerOpen) { toastCentre = (dock.Position.X - 12f) / 2f; toastWidth = Math.Min(toastWidth, dock.Position.X - 36f); } // the free left side of the view
-        else toastWidth = Math.Min(toastWidth, Math.Max(300f, 2f * (keyLeft - 12f - size.X / 2f))); // not under the key panel
+        toastWidth = Math.Min(toastWidth, Math.Max(300f, 2f * (keyLeft - 12f - size.X / 2f))); // not under the key panel
         // With the star map open the column narrows so it does not run under the map and its list on the right.
         // The list is as wide as its longest line (at least 380 px), so the column ends 8 px before wherever the list really starts.
-        if (_mapOpen && Net.Galaxy is not null)
+        if (_mapOpen && Net.Galaxy is not null && !ComputerOpen)
         {
             float listLeft = size.X - Math.Max(380f, _mapList.GetCombinedMinimumSize().X + 12f);
             toastWidth = Math.Min(toastWidth, Math.Max(300f, 2f * (listLeft - 8f - toastCentre)));
@@ -1347,9 +1351,11 @@ public partial class Play
         _toastMax = toastWidth - 30f; // minus the category icon; each label shrinks to its own text up to this width
         _toastBox.CustomMinimumSize = new Vector2(toastWidth, 0);
         ResizeToastBox(toastWidth);
-        _toastBox.Position = new Vector2(toastCentre - toastWidth / 2f, _modeHint.Position.Y - 8 - _toastBox.Size.Y);
-        // The stack never reaches the centre 30 percent of the view: the oldest lines go first, and a single long line is cut to what fits.
-        float floorY = size.Y * 0.65f;
+        // With the computer open and no hint line, the column stands right on the bottom strip: the room under the page is short.
+        float toastEnd = ComputerOpen && (_modeHint.Text.Length == 0 || !_modeHint.Visible) ? stripTop - 4f : _modeHint.Position.Y - 8f;
+        _toastBox.Position = new Vector2(toastCentre - toastWidth / 2f, toastEnd - _toastBox.Size.Y);
+        // The stack never reaches the centre 30 percent of the view (nor, with the ship computer open, the page above it): the oldest lines go first, and a single long line is cut to what fits.
+        float floorY = ComputerOpen ? Math.Max(size.Y * 0.65f, ComputerFrameFor(size).Frame.Bottom + 4f) : size.Y * 0.65f;
         for (int i = 0; i < _toastRows.Length - 1 && _toastBox.Position.Y < floorY; i++)
         {
             if (!_toastRows[i].Visible) continue;
@@ -1357,11 +1363,11 @@ public partial class Play
             if (shown <= 1) break;
             _toastRows[i].Visible = _toastLabels[i].Visible = false;
             ResizeToastBox(toastWidth);
-            _toastBox.Position = new Vector2(toastCentre - toastWidth / 2f, _modeHint.Position.Y - 8 - _toastBox.Size.Y);
+            _toastBox.Position = new Vector2(toastCentre - toastWidth / 2f, toastEnd - _toastBox.Size.Y);
         }
         foreach (var r in _toastRows) if (r.Visible) r.Notification((int)Container.NotificationSortChildren);
         // A centred panel (workbench, machine, inventory) that reaches the notification column or the hint line takes the space: they wait instead of drawing over it.
-        _bottomTextCovered = false;
+        _bottomTextCovered = ComputerOpen && _toastBox.Position.Y < ComputerFrameFor(size).Frame.Bottom; // no room under the page for even the newest line: it waits
         foreach (Control? panel in new Control?[] { _benchPanel, _machinePanel, _inventory })
         {
             if (panel is not { Visible: true }) continue;
@@ -1373,24 +1379,28 @@ public partial class Play
         foreach (var r in _toastRows) if (r.Visible) r.Notification((int)Container.NotificationSortChildren); // the rows get their size from the column, their labels from the rows
         // lay the rows out now: the column was just resized and rows hidden, and the end-of-frame sort would leave them where they were for one frame
         var objSize = _objectivesPanel.GetCombinedMinimumSize();
-        var column = DockRect(size);
-        float re = ComputerOpen ? column.End.X + 2f : size.X; // the right edge of the column the info cards and the map use: the ship computer's, when it is open
-        float top0 = ComputerOpen ? column.Position.Y : 10f;
-        _objectivesPanel.Position = new Vector2(re - objSize.X - 12, top0);
-        float y = _detailsOpen && _objectivesPanel.Visible ? _objectivesPanel.Position.Y + objSize.Y + 10 : top0; // the steps card is only there with the info panels open
-        if (_mapOpen && Net.Galaxy is not null)
+        if (ComputerOpen) LayoutComputerCards(DockRect(size), objSize);
+        else
         {
-            // The map shrinks (down to 100 px) so that the map, the system list and the Jump button all end above the key panel.
-            var listSize = _mapList.GetCombinedMinimumSize();
-            var jumpSize = _btnJump.GetCombinedMinimumSize();
-            float side = Math.Clamp(keyTop - 4f - y - listSize.Y - jumpSize.Y - 12f, 100f, ComputerOpen ? Math.Max(100f, Math.Min(column.Size.X - 14f, 520f)) : 320f); // down to 100 px when a tall info card leaves little room
-            _map.CustomMinimumSize = new Vector2(side, side);
-            _map.Size = _map.CustomMinimumSize;
-            _map.Position = new Vector2(re - side - 12, y);
-            _mapList.Position = new Vector2(re - Math.Max(380f, listSize.X + 12f), y + side + 6);
-            _btnJump.Position = new Vector2(re - 162, _mapList.Position.Y + listSize.Y + 6);
-            // When the column does not fit above the key panel (a tall steps card), the Jump button moves to the left of the map.
-            if (_btnJump.Position.Y + jumpSize.Y > keyTop - 4f) _btnJump.Position = new Vector2(_map.Position.X - jumpSize.X - 8f, _map.Position.Y + side - jumpSize.Y);
+            float re = size.X; // the right edge of the column the info cards and the map use
+            float top0 = 10f;
+            _objectivesPanel.Position = new Vector2(re - objSize.X - 12, top0);
+            float y = _detailsOpen && _objectivesPanel.Visible ? _objectivesPanel.Position.Y + objSize.Y + 10 : top0; // the steps card is only there with the info panels open
+            if (_mapOpen && Net.Galaxy is not null)
+            {
+                // The map shrinks (down to 100 px) so that the map, the system list and the Jump button all end above the key panel.
+                _mapList.ResetSize(); // the map tab of the computer draws the list bigger: it must shrink back
+                var listSize = _mapList.GetCombinedMinimumSize();
+                var jumpSize = _btnJump.GetCombinedMinimumSize();
+                float side = Math.Clamp(keyTop - 4f - y - listSize.Y - jumpSize.Y - 12f, 100f, 320f); // down to 100 px when a tall info card leaves little room
+                _map.CustomMinimumSize = new Vector2(side, side);
+                _map.Size = _map.CustomMinimumSize;
+                _map.Position = new Vector2(re - side - 12, y);
+                _mapList.Position = new Vector2(re - Math.Max(380f, listSize.X + 12f), y + side + 6);
+                _btnJump.Position = new Vector2(re - 162, _mapList.Position.Y + listSize.Y + 6);
+                // When the column does not fit above the key panel (a tall steps card), the Jump button moves to the left of the map.
+                if (_btnJump.Position.Y + jumpSize.Y > keyTop - 4f) _btnJump.Position = new Vector2(_map.Position.X - jumpSize.X - 8f, _map.Position.Y + side - jumpSize.Y);
+            }
         }
         _map.Visible = _mapOpen && Net.Galaxy is not null;
         _mapList.Visible = _map.Visible;

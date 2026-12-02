@@ -24,6 +24,8 @@ public partial class ResearchPanel : Control
 
     private PanelContainer _panel = null!;
     private ScrollContainer _treeScroll = null!;
+    private BoxContainer _body = null!; // the tree and the details: side by side on a wide page, one above the other on a narrow one
+    private VBoxContainer _detailCol = null!, _detailBox = null!, _root = null!;
     private ResearchTreeView _tree = null!;
     private Label _title = null!, _desc = null!, _howText = null!, _name = null!;
     private IconLabel _current = null!, _stateLine = null!;
@@ -85,17 +87,23 @@ public partial class ResearchPanel : Control
         _current.SetIcon("status:research", Gold);
         root.AddChild(_current);
 
-        // The tree on top, the selected node's details below it (a docked panel is tall and narrow).
-        _treeScroll = new ScrollContainer { FollowFocus = true, HorizontalScrollMode = ScrollContainer.ScrollMode.Auto, VerticalScrollMode = ScrollContainer.ScrollMode.Auto };
+        // The tree and the selected node's details: side by side when the page is wide, the tree on top when it is narrow.
+        _root = root;
+        _body = new BoxContainer { Vertical = true, SizeFlagsVertical = SizeFlags.ExpandFill };
+        _body.AddThemeConstantOverride("separation", 12);
+        root.AddChild(_body);
+        _treeScroll = new ScrollContainer { FollowFocus = true, HorizontalScrollMode = ScrollContainer.ScrollMode.Auto, VerticalScrollMode = ScrollContainer.ScrollMode.Auto, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
         _tree = new ResearchTreeView();
         _tree.NodeFocused += Select;
         _tree.NodeClicked += i => { Select(i); };
         _treeScroll.AddChild(_tree);
-        root.AddChild(_treeScroll);
-        root.AddChild(UiTheme.Rule(UiTheme.Edge, 0.5f));
+        _body.AddChild(_treeScroll);
+        _detailCol = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        _detailCol.AddThemeConstantOverride("separation", 6);
+        _body.AddChild(_detailCol);
 
         var detailScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill };
-        var detail = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var detail = _detailBox = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         detail.AddThemeConstantOverride("separation", 5);
         detailScroll.AddChild(detail);
 
@@ -138,13 +146,13 @@ public partial class ResearchPanel : Control
         _howText = UiKit.Text(UiTheme.Small, Muted);
         _howText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         detail.AddChild(_howText);
-        root.AddChild(detailScroll);
+        _detailCol.AddChild(detailScroll);
 
         _start = UiKit.Button("", () => StartSelected(), 16);
         _start.FocusMode = FocusModeEnum.None;
         _start.Name = "StartButton";
         _start.CustomMinimumSize = new Vector2(0, 38);
-        root.AddChild(_start);
+        _detailCol.AddChild(_start);
         ApplyDock();
     }
 
@@ -184,7 +192,32 @@ public partial class ResearchPanel : Control
         _panel.CustomMinimumSize = _dock.Size;
         _panel.Position = _dock.Position;
         _panel.Size = _dock.Size;
-        _treeScroll.CustomMinimumSize = new Vector2(0, Math.Clamp(_dock.Size.Y * 0.46f, 130f, 420f));
+        bool side = ComputerLayout.SideBySide(_dock.Size.X);
+        _body.Vertical = !side;
+        float bodyHeight = Math.Max(100f, _dock.Size.Y - 160f); // under the title, the current line and the rules, over the delivery hint
+        // The delivery hint is a long paragraph: on a wide page it runs under both columns, so the details beside the tree do not scroll.
+        Node howParent = side ? _root : _detailBox;
+        if (_howText.GetParent() != howParent) { _howText.GetParent().RemoveChild(_howText); howParent.AddChild(_howText); }
+        if (side)
+        {
+            float detailW = Math.Clamp(_dock.Size.X * 0.38f, 360f, 600f);
+            _detailCol.CustomMinimumSize = new Vector2(detailW, 0);
+            _detailCol.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+            _treeScroll.CustomMinimumSize = new Vector2(0, 0);
+            _tree.SetRoom(_dock.Size.X - detailW - 60f, bodyHeight);
+        }
+        else
+        {
+            float treeH = Math.Clamp(_dock.Size.Y * 0.46f, 130f, 420f);
+            _detailCol.CustomMinimumSize = Vector2.Zero;
+            _detailCol.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            _treeScroll.CustomMinimumSize = new Vector2(0, treeH);
+            _tree.SetRoom(_dock.Size.X - 30f, treeH);
+        }
+        int bump = side ? 2 : 0; // the page is the focus: the details read bigger
+        _desc.AddThemeFontSizeOverride("font_size", UiTheme.Body + bump);
+        _howText.AddThemeFontSizeOverride("font_size", UiTheme.Small + bump / 2);
+        _name.AddThemeFontSizeOverride("font_size", UiTheme.Heading + 2 + bump);
     }
 
     /// <summary>Shows the panel with the most useful node selected and focused.</summary>

@@ -154,13 +154,26 @@ public partial class InventoryPanel : Control
         ApplyLayout();
     }
 
+    private const float MaxWindow = 1240f;
+    private int _columns = 6;
+
+    /// <summary>The window fills the page up to a sane width; the bag grid takes as many columns as make the slots biggest (fewer, taller rows when the page is wide).</summary>
     private int TileFor()
     {
-        float width = Math.Min(_area.Size.X - 24f, 940f);
+        float width = Math.Min(_area.Size.X - 24f, MaxWindow);
         float perColumn = (width - 24f - 12f) / 2f; // window margins and the gap between the two panels
-        int byWidth = (int)((perColumn - 5 * 4f) / 6f);
-        int byHeight = (int)((_area.Size.Y - 20f - 232f) / 4f) - 4;
-        return Math.Clamp(Math.Min(byWidth, byHeight), 34, 70);
+        int best = 0, bestColumns = 6;
+        foreach (int columns in new[] { 6, 8, 12 })
+        {
+            int rows = (InventoryRules.Slots + columns - 1) / columns;
+            int byWidth = (int)((perColumn - (columns - 1) * 4f) / columns);
+            int byHeight = (int)((_area.Size.Y - 20f - 232f) / rows) - 4;
+            int tile = Math.Clamp(Math.Min(byWidth, byHeight), 34, 92);
+            if (tile > best) { best = tile; bestColumns = columns; }
+        }
+        if (bestColumns != _columns) _signature = "";
+        _columns = bestColumns;
+        return best;
     }
 
     private void ApplyLayout()
@@ -168,7 +181,7 @@ public partial class InventoryPanel : Control
         if (_window is null) return;
         int tile = TileFor();
         if (tile != _tile) { _tile = tile; _signature = ""; }
-        float width = Math.Min(_area.Size.X - 24f, 940f);
+        float width = Math.Min(_area.Size.X - 24f, MaxWindow);
         _window.CustomMinimumSize = new Vector2(width, 0);
         _window.ResetSize();
         _window.Size = new Vector2(width, _window.GetCombinedMinimumSize().Y);
@@ -277,9 +290,9 @@ public partial class InventoryPanel : Control
         if (!_tabs.Any(t => SameTab(t.Ref, _other))) _other = _tabs[0].Ref;
         var otherRef = _tabs.First(t => SameTab(t.Ref, _other)).Ref;
         _other = otherRef;
-        int columns = 6;
+        int columns = _columns;
         var stacks = OtherStacks();
-        string sig = string.Join("|", Loc.Lang, _tile, string.Join(",", _tabs.Select(t => t.Ref)), _other, stacks.Count, _content.Items.Count);
+        string sig = string.Join("|", Loc.Lang, _tile, _columns, string.Join(",", _tabs.Select(t => t.Ref)), _other, stacks.Count, _content.Items.Count);
         if (sig != _signature)
         {
             _signature = sig;
@@ -684,7 +697,7 @@ public partial class InventoryPanel : Control
             }
         }
         string text = _held is { } h ? Loc.T("inv.picked", h.Count, Capitalise(Loc.Name("item", ItemIdOf(h.Item)))) : Loc.T("inv.hint") + "\n" + Loc.T("inv.hint.keys");
-        _hint.FitWidth = Math.Max(200f, _window.Size.X - 30f);
+        _hint.FitWidth = Math.Max(200f, _window.CustomMinimumSize.X - 30f); // from the width asked for, not the current size: that would ratchet the window up
         _hint.SetFit(text);
         _hint.AddThemeColorOverride("font_color", _held is not null ? UiTheme.Gold : UiTheme.Muted);
     }

@@ -84,7 +84,18 @@ public partial class ResearchTreeView : Control
     private readonly Dictionary<int, ResearchNode> _nodes = new();
     private List<TreeSlot> _slots = new();
     private IReadOnlyList<ResearchEntry> _entries = Array.Empty<ResearchEntry>();
-    private readonly List<(float Y, ResearchField Field)> _bands = new();
+    private readonly List<(float X, float Y, ResearchField Field)> _bands = new();
+    private float _maxHeight, _maxWidth;
+    private int _groups = 1;
+
+    /// <summary>The room the tree has (the box of the scroll around it): tall trees wrap their bands into groups side by side when the width allows it, so they do not scroll.</summary>
+    public void SetRoom(float width, float height)
+    {
+        if (Math.Abs(width - _maxWidth) < 1f && Math.Abs(height - _maxHeight) < 1f) return;
+        _maxWidth = width;
+        _maxHeight = height;
+        if (_entries.Count > 0) Rebuild();
+    }
     private string _signature = "";
     private int _selected = -1;
 
@@ -137,19 +148,26 @@ public partial class ResearchTreeView : Control
         _bands.Clear();
         _slots = ResearchTreeLayout.Layout(_entries).ToList();
         var rows = ResearchTreeLayout.BandRows(_slots);
-        float y = Pad;
+        float groupWidth = Pad * 2 + ResearchTreeLayout.Columns(_slots) * Pitch;
+        var heights = rows.Select(r => HeaderHeight + r * RowPitch + BandGap).ToList();
+        int fit = groupWidth <= 0 ? 1 : Math.Max(1, (int)(_maxWidth / groupWidth));
+        var wrapped = ResearchTreeLayout.Wrap(heights, Pad, _maxHeight <= 0 ? float.MaxValue : _maxHeight, fit);
+        _groups = wrapped.Groups;
         var bandTop = new List<float>();
+        var bandLeft = new List<float>();
         for (int b = 0; b < rows.Count; b++)
         {
-            bandTop.Add(y);
+            var place = wrapped.Bands[b];
+            bandTop.Add(place.Y);
+            bandLeft.Add(place.Group * groupWidth);
             var field = _slots.First(s => s.Band == b).Field;
-            _bands.Add((y, field));
-            y += HeaderHeight + rows[b] * RowPitch + BandGap;
+            _bands.Add((place.Group * groupWidth, place.Y, field));
         }
+        float y = wrapped.Height;
         foreach (var s in _slots)
         {
             var entry = _entries.First(e => e.Index == s.Index);
-            var node = new ResearchNode { Entry = entry, Position = new Vector2(Pad + s.Column * Pitch, bandTop[s.Band] + HeaderHeight + s.Row * RowPitch + 3f), Size = new Vector2(ResearchNode.Diameter, ResearchNode.Diameter) };
+            var node = new ResearchNode { Entry = entry, Position = new Vector2(bandLeft[s.Band] + Pad + s.Column * Pitch, bandTop[s.Band] + HeaderHeight + s.Row * RowPitch + 3f), Size = new Vector2(ResearchNode.Diameter, ResearchNode.Diameter) };
             int index = s.Index;
             node.FocusEntered += () => NodeFocused?.Invoke(index);
             node.MouseEntered += () => NodeFocused?.Invoke(index);
@@ -157,7 +175,7 @@ public partial class ResearchTreeView : Control
             AddChild(node);
             _nodes[s.Index] = node;
         }
-        CustomMinimumSize = new Vector2(Pad * 2 + ResearchTreeLayout.Columns(_slots) * Pitch, y);
+        CustomMinimumSize = new Vector2(groupWidth * _groups, y);
     }
 
     public override void _Draw()
@@ -165,12 +183,13 @@ public partial class ResearchTreeView : Control
         var font = ThemeDB.FallbackFont;
         var byIndex = _entries.ToDictionary(e => e.Index);
         float width = Math.Max(Size.X, CustomMinimumSize.X);
-        foreach (var (top, field) in _bands)
+        float groupWidth = _groups > 1 ? CustomMinimumSize.X / _groups : width;
+        foreach (var (left, top, field) in _bands)
         {
             var tint = Icons.FieldTint(field);
-            DrawTextureRect(Icons.Get(IconCatalog.ForField(field), 16), new Rect2(Pad, top + 3f, 16f, 16f), false, tint);
-            DrawString(font, new Vector2(Pad + 22f, top + 16f), ResearchView.FieldName(field).ToUpperInvariant(), HorizontalAlignment.Left, -1, 12, tint);
-            DrawLine(new Vector2(Pad, top + HeaderHeight - 2f), new Vector2(width - Pad, top + HeaderHeight - 2f), tint with { A = 0.25f }, 1f);
+            DrawTextureRect(Icons.Get(IconCatalog.ForField(field), 16), new Rect2(left + Pad, top + 3f, 16f, 16f), false, tint);
+            DrawString(font, new Vector2(left + Pad + 22f, top + 16f), ResearchView.FieldName(field).ToUpperInvariant(), HorizontalAlignment.Left, -1, 12, tint);
+            DrawLine(new Vector2(left + Pad, top + HeaderHeight - 2f), new Vector2(left + groupWidth - Pad, top + HeaderHeight - 2f), tint with { A = 0.25f }, 1f);
         }
         var slotOf = _slots.ToDictionary(s => s.Index);
         foreach (var s in _slots)

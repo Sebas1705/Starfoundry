@@ -15,7 +15,7 @@ The weapon in hand was a group (the mining laser or the guns) shown as a line of
 | Situation | Bar |
 | --- | --- |
 | Seated, calm, nothing used for four seconds | fades out |
-| A switch, a shot, the laser firing, a wave or enemy near, the ship computer open | shown at once and kept while it lasts |
+| A switch, a shot, the laser firing, a wave or enemy near, the ship computer open (except on its Designer tab, which takes the whole view) | shown at once and kept while it lasts |
 | HUD detail Minimal | only the slot in hand (icon, key, count) |
 | HUD mode cockpit-only or minimal, a build tool in hand (the number keys pick build entries), standing, any other panel open | not drawn |
 | Hardpoint ship with nothing fitted | one muted slot: "Fit weapons at a shipyard" (opens nothing) |

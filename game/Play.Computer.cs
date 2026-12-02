@@ -7,8 +7,8 @@ using Starfoundry.Ui;
 namespace Starfoundry.Game;
 
 /// <summary>
-/// The ship computer (Tab): one panel at the right with a tab strip (map, research, inventory, build, info, designer, settings, systems). The
-/// tabs reuse the panels that already existed, laid out in the area under the strip; this file owns which tab is open, the direct keys
+/// The ship computer (Tab): one large panel in the middle of the screen (<see cref="ComputerLayout"/>) with a tab strip (map, research, inventory, build, info, designer, settings, systems). The
+/// tabs reuse the panels that already existed, laid out in the page under the strip; this file owns which tab is open, the direct keys
 /// (B, I, M), the two small pages that are new (Systems) or embedded (Settings), and the frame layout. The simulation keeps running while
 /// it is open; the mouse is free while it is.
 /// </summary>
@@ -21,6 +21,9 @@ public partial class Play
     private Label _sysDeposit = null!, _sysSpeed = null!, _sysAssist = null!;
     private Button _sysDrones = null!, _sysPause = null!;
     private readonly Button[] _sysScreens = new Button[3];
+    private BoxContainer _sysColumns = null!;
+    private ColorRect _computerDim = null!;
+    private PanelContainer _computerBack = null!; // the backing of the tabs whose content is HUD cards (info, map)
     private int _computerFrame;
     private readonly System.Collections.Generic.List<(Control Node, string Key)> _sysStatic = new(); // labels and buttons with fixed text, re-read when the language changes
 
@@ -32,6 +35,15 @@ public partial class Play
 
     private void BuildComputer()
     {
+        // The world behind the computer is dimmed so the page is the focus; the HUD stays on top of the dimming and readable around the page.
+        _computerDim = new ColorRect { Color = new Color(0.01f, 0.02f, 0.05f, 0.5f), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false, Name = "ComputerDim" };
+        _computerDim.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _uiRoot.AddChild(_computerDim);
+        _uiRoot.MoveChild(_computerDim, 0);
+        _computerBack = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Stop, Name = "ComputerBack" };
+        _computerBack.AddThemeStyleboxOverride("panel", UiTheme.Dock());
+        _uiRoot.AddChild(_computerBack);
+
         _computerBar = new ShipComputerBar { Visible = false, Name = "ShipComputerBar" };
         _computerBar.TabChosen += SwitchComputerTab;
         _computerBar.CloseRequested += CloseComputer;
@@ -56,62 +68,75 @@ public partial class Play
     private void BuildSystemsPage()
     {
         _systemsPage = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Stop, Name = "ComputerSystems" };
-        _systemsPage.AddThemeStyleboxOverride("panel", UiKit.Box(new Color(0.05f, 0.07f, 0.11f, 0.95f), new Color(0.35f, 0.45f, 0.65f, 0.8f), 8, 14f));
+        _systemsPage.AddThemeStyleboxOverride("panel", UiTheme.Dock());
         var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        var box = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        box.AddThemeConstantOverride("separation", 8);
-        scroll.AddChild(box);
+        // Two columns when the page is wide (the sections sit side by side and nothing scrolls), one when it is narrow.
+        _sysColumns = new BoxContainer { Vertical = false, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        _sysColumns.AddThemeConstantOverride("separation", 28);
+        scroll.AddChild(_sysColumns);
         _systemsPage.AddChild(scroll);
         _uiRoot.AddChild(_systemsPage);
 
-        Label Title(string key) { var t = PageLabel(16, UiTheme.Gold); t.Text = Loc.T(key); t.Name = key; _sysStatic.Add((t, key)); return t; }
+        VBoxContainer Column()
+        {
+            var c = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            c.AddThemeConstantOverride("separation", 10);
+            _sysColumns.AddChild(c);
+            return c;
+        }
+        Label Title(string key) { var t = PageLabel(UiTheme.Title - 2, UiTheme.Gold); t.Text = Loc.T(key); t.Name = key; _sysStatic.Add((t, key)); return t; }
+        Button Big(string text, Action pressed) { var b = UiKit.Button(text, pressed, SysFont); b.CustomMinimumSize = new Vector2(0, 46); return b; }
 
-        box.AddChild(Title("computer.systems.drones"));
-        _sysDeposit = PageLabel(13, UiTheme.Muted);
-        box.AddChild(_sysDeposit);
-        _sysDrones = UiKit.Button("", AssignDronesKey, 14);
+        var left = Column();
+        var right = Column();
+
+        left.AddChild(Title("computer.systems.drones"));
+        _sysDeposit = PageLabel(SysFont - 1, UiTheme.Muted);
+        left.AddChild(_sysDeposit);
+        _sysDrones = Big("", AssignDronesKey);
         _sysDrones.Name = "DronesButton";
-        box.AddChild(_sysDrones);
+        left.AddChild(_sysDrones);
 
-        box.AddChild(UiTheme.Rule(UiTheme.Accent, 0.3f));
-        var displays = Title("computer.systems.displays");
-        box.AddChild(displays);
+        left.AddChild(UiTheme.Rule(UiTheme.Accent, 0.3f));
+        left.AddChild(Title("computer.systems.displays"));
         for (int i = 0; i < 3; i++)
         {
             var screen = (CockpitScreen)i;
-            var b = UiKit.Button("", () => { CloseComputer(); SetFocus(screen); }, 14);
+            var b = Big("", () => { CloseComputer(); SetFocus(screen); });
             b.Alignment = HorizontalAlignment.Left;
             b.Name = "Display" + screen;
             _sysScreens[i] = b;
-            box.AddChild(b);
+            left.AddChild(b);
         }
 
-        box.AddChild(UiTheme.Rule(UiTheme.Accent, 0.3f));
-        box.AddChild(Title("computer.systems.time"));
-        _sysSpeed = PageLabel(14);
-        box.AddChild(_sysSpeed);
+        right.AddChild(Title("computer.systems.time"));
+        _sysSpeed = PageLabel(SysFont);
+        right.AddChild(_sysSpeed);
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 6);
-        var slower = UiKit.Button("", () => _speed = Math.Max(1, _speed - 1), 14);
-        var faster = UiKit.Button("", () => _speed = Math.Min(10, _speed + 1), 14);
+        row.AddThemeConstantOverride("separation", 8);
+        var slower = Big("", () => _speed = Math.Max(1, _speed - 1));
+        var faster = Big("", () => _speed = Math.Min(10, _speed + 1));
         _sysStatic.Add((slower, "computer.systems.slower")); _sysStatic.Add((faster, "computer.systems.faster"));
-        _sysPause = UiKit.Button("", () => _paused = !_paused, 14);
+        _sysPause = Big("", () => _paused = !_paused);
         slower.Name = "SlowerButton"; faster.Name = "FasterButton"; _sysPause.Name = "PauseButton";
         foreach (var b in new[] { slower, faster, _sysPause }) { b.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill; row.AddChild(b); }
-        box.AddChild(row);
+        right.AddChild(row);
 
-        box.AddChild(UiTheme.Rule(UiTheme.Accent, 0.3f));
-        _sysAssist = PageLabel(14);
-        box.AddChild(_sysAssist);
-        var assist = UiKit.Button("", ToggleFlightAssist, 14);
+        right.AddChild(UiTheme.Rule(UiTheme.Accent, 0.3f));
+        _sysAssist = PageLabel(SysFont);
+        right.AddChild(_sysAssist);
+        var assist = Big("", ToggleFlightAssist);
         assist.Name = "AssistButton";
         _sysStatic.Add((assist, "computer.systems.assistToggle"));
-        box.AddChild(assist);
-        var dump = UiKit.Button("", DumpSpareOre, 14);
+        right.AddChild(assist);
+        var dump = Big("", DumpSpareOre);
         dump.Name = "DumpButton";
         _sysStatic.Add((dump, "computer.systems.dump"));
-        box.AddChild(dump);
+        right.AddChild(dump);
     }
+
+    /// <summary>The text size of the systems page: larger than the HUD, since the page is the focus while it is open.</summary>
+    private const int SysFont = 18;
 
     /// <summary>Per tick of the page: the texts that follow the world and the language.</summary>
     private void RefreshSystemsPage()
@@ -161,6 +186,12 @@ public partial class Play
         }
         _computerTab = tab;
         _helpOpen = false;
+        if (tab is ComputerTab.Info or ComputerTab.Map)
+        {
+            // The cards of these two tabs are HUD nodes: they are drawn over the backing of the page, in this order.
+            _uiRoot.MoveChild(_computerBack, -1);
+            foreach (Control card in new Control[] { _statusPanel, _objectivesPanel, _map, _mapList, _btnJump }) _uiRoot.MoveChild(card, -1);
+        }
         _uiRoot.MoveChild(_computerBar, -1);
         ShowComputerContent(tab);
     }
@@ -173,6 +204,8 @@ public partial class Play
         HideComputerContent(tab);
         _computerTab = null;
         _computerBar.Visible = false;
+        _computerDim.Visible = false;
+        _computerBack.Visible = false;
         _wantCapture = true; // the mouse goes back to the view
     }
 
@@ -238,7 +271,7 @@ public partial class Play
                 if (_designer is not null)
                 {
                     SetLaser(false);
-                    _designer.TopInset = ShipComputerBar.Height + 4f;
+                    _designer.TopInset = DesignerTopInset();
                     _designer.Open();
                 }
                 break;
@@ -257,25 +290,101 @@ public partial class Play
 
     // ---- per frame ------------------------------------------------------------------------------------------------
 
-    /// <summary>Lays the strip and the pages that are not panels of their own in the column at the right.</summary>
+    private const float InfoPad = 16f, CardChrome = 28f;
+
+    /// <summary>On the info tab, the widths of the status text and of the steps card, so the two sit side by side in the page; null on every other tab.</summary>
+    private (float Status, float Steps)? InfoPageWidths(Vector2 size)
+    {
+        if (_computerTab != ComputerTab.Info) return null;
+        float pageW = DockRect(size).Size.X;
+        float steps = Math.Clamp(pageW * 0.36f, 300f, 640f);
+        float status = Math.Clamp(pageW - steps - 3f * InfoPad - 2f * CardChrome, 240f, 1000f);
+        return (status, steps);
+    }
+
+    private const int InfoFont = 17, InfoFontMin = 12;
+    private int _infoStatusFont = InfoFont;
+
+    /// <summary>A long status block (a big station, a long language) steps its text down until the card ends inside the page instead of running under it.</summary>
+    private void FitInfoStatus(Rect2 page, float width)
+    {
+        // The title and the gauges around the text, summed from the siblings: the card's own size lags a frame behind a new text size.
+        var box = (Control)_statusLabel.GetParent();
+        float rest = _statusPanel.GetThemeStylebox("panel").GetMinimumSize().Y;
+        foreach (var child in box.GetChildren())
+            if (child is Control { Visible: true } c && c != _statusLabel) rest += c.GetCombinedMinimumSize().Y + box.GetThemeConstant("separation");
+        float room = page.Size.Y - 2f * InfoPad - rest;
+        var font = _statusLabel.GetThemeFont("font");
+        float spacing = _statusLabel.GetThemeConstant("line_spacing");
+        int size = InfoFont;
+        for (; size > InfoFontMin; size--)
+        {
+            float height = font.GetMultilineStringSize(_statusLabel.Text, HorizontalAlignment.Left, width, size).Y;
+            float lines = MathF.Round(height / font.GetHeight(size));
+            if (height + Math.Max(0f, lines - 1f) * spacing <= room) break;
+        }
+        _infoStatusFont = size;
+    }
+
+    /// <summary>The info and map tabs read bigger than the HUD cards they reuse: the page is the focus while it is open.</summary>
+    private void SetInfoTextSize(bool big)
+    {
+        foreach (var l in new[] { _objectivesText, _goalLabel }) l.AddThemeFontSizeOverride("font_size", big ? InfoFont : 14);
+        _statusLabel.AddThemeFontSizeOverride("font_size", big ? _infoStatusFont : 14);
+        _mapList.AddThemeFontSizeOverride("font_size", ComputerOpen && _computerTab == ComputerTab.Map ? 16 : 10);
+    }
+
+    /// <summary>The cards of the info and map tabs inside the centred page; on the other tabs they keep their HUD place behind the page.</summary>
+    private void LayoutComputerCards(Rect2 page, Vector2 objSize)
+    {
+        var size = GetViewport().GetVisibleRect().Size;
+        if (_computerTab == ComputerTab.Info)
+        {
+            _statusPanel.Position = page.Position + new Vector2(InfoPad, InfoPad);
+            _objectivesPanel.Position = new Vector2(page.End.X - objSize.X - InfoPad, page.Position.Y + InfoPad);
+        }
+        else _objectivesPanel.Position = new Vector2(size.X - objSize.X - 12f, 10f);
+        if (_computerTab == ComputerTab.Map && _mapOpen && Net.Galaxy is not null)
+        {
+            _mapList.ResetSize();
+            var listSize = _mapList.GetCombinedMinimumSize();
+            var jumpSize = _btnJump.GetCombinedMinimumSize();
+            float side = Math.Clamp(Math.Min(page.Size.Y - 2f * InfoPad, page.Size.X - listSize.X - 3f * InfoPad), 100f, 760f);
+            _map.CustomMinimumSize = new Vector2(side, side);
+            _map.Size = _map.CustomMinimumSize;
+            _map.Position = page.Position + new Vector2(InfoPad, InfoPad);
+            _mapList.Position = new Vector2(_map.Position.X + side + InfoPad, _map.Position.Y);
+            _btnJump.Position = new Vector2(_mapList.Position.X, Math.Min(_mapList.Position.Y + listSize.Y + 10f, page.End.Y - jumpSize.Y - InfoPad));
+        }
+    }
+
+    /// <summary>The designer takes the whole view under the strip.</summary>
+    private float DesignerTopInset() => ComputerFrameFor(GetViewport().GetVisibleRect().Size).Strip.Bottom + 4f;
+
+    /// <summary>Lays the strip, the dimming and the pages that are not panels of their own in the centred frame (<see cref="ComputerLayout"/>).</summary>
     private void UpdateComputer(Vector2 size)
     {
         if (_computerBar is null) return;
         bool open = ComputerOpen;
         _computerBar.Visible = open;
-        if (!open) return;
-        var dock = DockRect(size);
-        // The strip keeps one width and place whatever tab is open (the inventory page is wider than the others): tabs that move under the cursor
-        // when one is chosen make the next click land on another tab, or on the page behind it.
-        _computerBar.Set(dock.End.X, 10f, _computerTab, ComputerAvail);
-        if (_computerTab == ComputerTab.Settings) _settingsPage.Place(dock);
+        if (!open) { _computerDim.Visible = false; _computerBack.Visible = false; return; }
+        var frame = ComputerFrameFor(size);
+        var page = DockRect(size);
+        // The strip keeps one width and place whatever tab is open: tabs that move under the cursor when one is chosen make the next click land on another tab.
+        _computerBar.Set(new Vector2(frame.Strip.X, frame.Strip.Y), _computerTab, ComputerAvail);
+        _computerDim.Visible = _computerTab != ComputerTab.Designer;
+        bool cards = _computerTab is ComputerTab.Info or ComputerTab.Map;
+        _computerBack.Visible = cards;
+        if (cards) { _computerBack.Position = page.Position; _computerBack.Size = page.Size; }
+        if (_computerTab == ComputerTab.Settings) _settingsPage.Place(page);
         if (_computerTab == ComputerTab.Systems)
         {
-            _systemsPage.Position = dock.Position;
-            _systemsPage.Size = dock.Size;
+            _systemsPage.Position = page.Position;
+            _systemsPage.Size = page.Size;
+            _sysColumns.Vertical = !ComputerLayout.SideBySide(page.Size.X);
             if (++_computerFrame % 6 == 0) RefreshSystemsPage();
         }
-        if (_computerTab == ComputerTab.Designer && _designer is not null) _designer.TopInset = ShipComputerBar.Height + 4f;
+        if (_computerTab == ComputerTab.Designer && _designer is not null) _designer.TopInset = DesignerTopInset();
     }
 
     /// <summary>The wheel: the weapon group in flight, the build entries with a tool in hand.</summary>

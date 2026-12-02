@@ -97,6 +97,9 @@ public partial class Play
         c.Visible = a > 0.01f;
     }
 
+    /// <summary>The ship computer's centred page and the blueprint editor cover the sides of the view: the cards that sit there give way to them.</summary>
+    private bool CoversCards => ComputerOpen || BlueprintOpen;
+
     /// <summary>Decides, once the layout is done, which cards the context asks for and fades them.</summary>
     private void ApplyHudContext(Vector2 size)
     {
@@ -110,7 +113,7 @@ public partial class Play
         var layers = HudLayersNow; // the HUD mode (F3): seated, the cockpit-only and minimal modes leave the cards to the cockpit displays
         // The detail level (Shift+F3) says which groups the context shows (HudDetails): the ship card, the hold, the tool, the flight readout, the target card.
         bool vitals = GroupOn(HudGroup.Vitals);
-        bool shipCard = hud && (info || (layers.Cards && (threat || (vitals && !aiming))));
+        bool shipCard = hud && (info || (layers.Cards && !CoversCards && (threat || (vitals && !aiming)))); // the centred computer page covers the left side: the cards give way to it (the info tab shows its own)
         bool holdOn = hud && (info || (layers.Cards && GroupOn(HudGroup.Hold) && !aiming));
         _statusTitle.Text = L(info ? "hud.card.info" : "hud.card.ship").ToUpperInvariant();
         _holdItems.Visible = holdOn;
@@ -122,10 +125,10 @@ public partial class Play
         Fade(_flightPanel, hud && !ComputerOpen && layers.FlightReadout && ShipHudContext && GroupOn(HudGroup.Flight) && !building && !aiming && flightClear, _flightPanel.Visible);
         Fade(_toolbar, holdOn || building, true);
         // The target, weapons and objective rows stay out of the way of the aim card and of the full status block.
-        bool teleWanted = hud && layers.Cards && !aiming && !building && !info;
+        bool teleWanted = hud && layers.Cards && !aiming && !building && !info && !CoversCards;
         Fade(_teleCard, teleWanted, _teleHas);
         Fade(_objectivesPanel, hud && info, _objectivesPanel.Visible && (_objectivesText.Visible || _goalsBox.Visible || _goalLabel.Visible));
-        Fade(_targetPanel, true, _targetPanel.Visible);
+        Fade(_targetPanel, !CoversCards, _targetPanel.Visible);
         Fade(_tooltipPanel, true, _tooltipPanel.Visible, instantOut: true);
         // The build hint snaps; the one-line step and laser hints fade in and out like the cards.
         if (building) { _hudFade[_modeHint] = 1f; _modeHint.Modulate = Colors.White; _modeHint.Visible = _modeHint.Text.Length > 0 && !_bottomTextCovered; }
