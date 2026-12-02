@@ -195,7 +195,8 @@ public partial class BuildMenu : Control
         _body.Vertical = !Wide;
         _dRow.Vertical = Wide;
         _dPane.SizeFlagsVertical = Wide ? SizeFlags.ExpandFill : SizeFlags.ShrinkBegin;
-        int bump = Wide ? 2 : 0;
+        int bump = Wide ? 4 : 0;
+        _dPreview.CustomMinimumSize = Wide ? new Vector2(150, 150) : new Vector2(104, 104);
         _dName.MaxFont = UiTheme.Heading + 2 + bump;
         _dRole.MaxFont = UiTheme.Small + bump;
         _dDesc.MaxFont = UiTheme.Small + 1 + bump; _dDesc.MaxLines = Wide ? 6 : 3;

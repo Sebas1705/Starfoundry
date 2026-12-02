@@ -32,6 +32,8 @@ public partial class KeyBindingsPage : VBoxContainer
     private readonly Queue<Action> _pending = new();
     private const int RowsPerFrame = 8;
     private VBoxContainer _list = null!;
+    private GridContainer _group = null!; // the rows of the section being built
+    private int _columns = 1;
     private ScrollContainer _scroll = null!;
     private LineEdit _search = null!;
     private Label _status = null!, _noMatch = null!;
@@ -97,7 +99,16 @@ public partial class KeyBindingsPage : VBoxContainer
 
         BuildOverlay();
         Editor.Changed += OnEditorChanged;
-        Resized += () => { if (Size.X > 0 && (Size.X < CompactBelow) != _compact) { _compact = Size.X < CompactBelow; CallDeferred(MethodName.Reflow); } };
+        Resized += () =>
+        {
+            if (Size.X <= 0) return;
+            bool compact = Size.X < CompactBelow;
+            int columns = ComputerLayout.SideBySide(Size.X) ? 2 : 1; // a wide page (the ship computer) lists the actions in two columns and scrolls half as much
+            if (compact == _compact && columns == _columns) return;
+            _compact = compact;
+            _columns = columns;
+            CallDeferred(MethodName.Reflow);
+        };
         BuildRows(gradual: true);
     }
 
@@ -184,6 +195,10 @@ public partial class KeyBindingsPage : VBoxContainer
                 header.VerticalAlignment = VerticalAlignment.Bottom;
                 _list.AddChild(header);
                 _headers.Add((header, section));
+                _group = new GridContainer { Columns = _columns, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                _group.AddThemeConstantOverride("h_separation", 12);
+                _group.AddThemeConstantOverride("v_separation", 3);
+                _list.AddChild(_group);
             });
             foreach (var a in actions)
             {
@@ -256,7 +271,7 @@ public partial class KeyBindingsPage : VBoxContainer
             text.AddChild(ctx);
         }
         row.AddChild(text);
-        _list.AddChild(band);
+        _group.AddChild(band);
         _rows.Add(new Row(band, (name + " " + context + " " + caps + " " + Loc.T(a.HintKey)).ToLowerInvariant(), section));
         return row;
     }

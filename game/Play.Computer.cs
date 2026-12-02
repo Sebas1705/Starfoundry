@@ -302,12 +302,36 @@ public partial class Play
         return (status, steps);
     }
 
+    private const int InfoFont = 17, InfoFontMin = 12;
+    private int _infoStatusFont = InfoFont;
+
+    /// <summary>A long status block (a big station, a long language) steps its text down until the card ends inside the page instead of running under it.</summary>
+    private void FitInfoStatus(Rect2 page, float width)
+    {
+        // The title and the gauges around the text, summed from the siblings: the card's own size lags a frame behind a new text size.
+        var box = (Control)_statusLabel.GetParent();
+        float rest = _statusPanel.GetThemeStylebox("panel").GetMinimumSize().Y;
+        foreach (var child in box.GetChildren())
+            if (child is Control { Visible: true } c && c != _statusLabel) rest += c.GetCombinedMinimumSize().Y + box.GetThemeConstant("separation");
+        float room = page.Size.Y - 2f * InfoPad - rest;
+        var font = _statusLabel.GetThemeFont("font");
+        float spacing = _statusLabel.GetThemeConstant("line_spacing");
+        int size = InfoFont;
+        for (; size > InfoFontMin; size--)
+        {
+            float height = font.GetMultilineStringSize(_statusLabel.Text, HorizontalAlignment.Left, width, size).Y;
+            float lines = MathF.Round(height / font.GetHeight(size));
+            if (height + Math.Max(0f, lines - 1f) * spacing <= room) break;
+        }
+        _infoStatusFont = size;
+    }
+
     /// <summary>The info and map tabs read bigger than the HUD cards they reuse: the page is the focus while it is open.</summary>
     private void SetInfoTextSize(bool big)
     {
-        int f = big ? 17 : 14;
-        foreach (var l in new[] { _statusLabel, _objectivesText, _goalLabel }) l.AddThemeFontSizeOverride("font_size", f);
-        _mapList.AddThemeFontSizeOverride("font_size", ComputerOpen && _computerTab == ComputerTab.Map ? 14 : 10);
+        foreach (var l in new[] { _objectivesText, _goalLabel }) l.AddThemeFontSizeOverride("font_size", big ? InfoFont : 14);
+        _statusLabel.AddThemeFontSizeOverride("font_size", big ? _infoStatusFont : 14);
+        _mapList.AddThemeFontSizeOverride("font_size", ComputerOpen && _computerTab == ComputerTab.Map ? 16 : 10);
     }
 
     /// <summary>The cards of the info and map tabs inside the centred page; on the other tabs they keep their HUD place behind the page.</summary>
@@ -322,6 +346,7 @@ public partial class Play
         else _objectivesPanel.Position = new Vector2(size.X - objSize.X - 12f, 10f);
         if (_computerTab == ComputerTab.Map && _mapOpen && Net.Galaxy is not null)
         {
+            _mapList.ResetSize();
             var listSize = _mapList.GetCombinedMinimumSize();
             var jumpSize = _btnJump.GetCombinedMinimumSize();
             float side = Math.Clamp(Math.Min(page.Size.Y - 2f * InfoPad, page.Size.X - listSize.X - 3f * InfoPad), 100f, 760f);

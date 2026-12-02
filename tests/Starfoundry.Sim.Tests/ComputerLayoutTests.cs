@@ -26,6 +26,13 @@ public class ComputerLayoutTests
         Assert.True(f.Frame.Bottom <= h - ComputerLayout.KeyReserve(h) + 0.01f, "clear of the key panel");
     }
 
+    /// <summary>The tallest key panel (six rows and its margin) measured by the UI audit at each viewport height.</summary>
+    [Theory]
+    [InlineData(720f, 157f)]
+    [InlineData(960f, 178f)]
+    public void TheReserveCoversTheTallestKeyPanel(float viewportHeight, float panel) =>
+        Assert.True(ComputerLayout.KeyReserve(viewportHeight) >= panel);
+
     [Theory, MemberData(nameof(Sizes))]
     public void TheFrameIsCentredHorizontally(float w, float h)
     {

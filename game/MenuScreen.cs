@@ -286,7 +286,7 @@ public partial class MenuScreen : Control
             _body.AddChild(cols);
             _into = col1;
         }
-        _tip = UiKit.Text(12, Muted);
+        _tip = UiKit.Text(Embedded ? 15 : 12, Muted);
         _tip.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _tip.CustomMinimumSize = new Vector2(0, 34);
 

@@ -83,8 +83,8 @@ public partial class Play
         foreach (var cat in BuildCatalog.Categories)
         {
             var category = cat;
-            s.Add(("build." + category, () => { CloseAllPanels(); _buildMenu?.Open(category); }));
-            s.Add(("build." + category + ".stress", () => { CloseAllPanels(); BuildMenu.StressSuffix = Loc.Lang == Language.Es ? " de ejemplo con un nombre larguisimo" : " with an extra long example name"; _buildMenu?.Open(category); }));
+            s.Add(("build." + category, () => { CloseAllPanels(); OpenComputer(ComputerTab.Build); _buildMenu?.Open(category); }));
+            s.Add(("build." + category + ".stress", () => { CloseAllPanels(); BuildMenu.StressSuffix = Loc.Lang == Language.Es ? " de ejemplo con un nombre larguisimo" : " with an extra long example name"; OpenComputer(ComputerTab.Build); _buildMenu?.Open(category); }));
         }
         s.Add(("build.tool", () =>
         {
@@ -104,16 +104,17 @@ public partial class Play
         foreach (var node in new[] { "core:rapid_loader", "core:repair_drones", "core:advanced_logistics" })
         {
             var id = node;
-            s.Add(("research." + id, () => { _researchPanel?.Select(_content.ResearchIndex(id)); }));
+            s.Add(("research." + id, () => { CloseAllPanels(); OpenComputer(ComputerTab.Research); _researchPanel?.Select(_content.ResearchIndex(id)); }));
         }
         // The personal inventory (ADR 0035): the reactor beside the bag, the hold with a filter, a machine's buffers and the bin's question.
-        s.Add(("inventory.reactor", () => { CloseAllPanels(); InventoryAuditFeed(); InventoryShotOpenReactor(); }));
-        s.Add(("inventory.hold", () => { CloseAllPanels(); InventoryAuditFeed(); _inventory?.Open(ContainerRef.Hold); _inventory?.SetFilter(ItemCategory.Ore); }));
-        s.Add(("inventory.machine", () => { CloseAllPanels(); InventoryAuditFeed(); if (InventoryShotMachine() is { } m) _inventory?.Open(ContainerRef.MachineIn(m), m); }));
+        s.Add(("inventory.reactor", () => { CloseAllPanels(); InventoryAuditFeed(); OpenComputer(ComputerTab.Inventory); InventoryShotOpenReactor(); }));
+        s.Add(("inventory.hold", () => { CloseAllPanels(); InventoryAuditFeed(); OpenComputer(ComputerTab.Inventory); _inventory?.Open(ContainerRef.Hold); _inventory?.SetFilter(ItemCategory.Ore); }));
+        s.Add(("inventory.machine", () => { CloseAllPanels(); InventoryAuditFeed(); OpenComputer(ComputerTab.Inventory); if (InventoryShotMachine() is { } m) _inventory?.Open(ContainerRef.MachineIn(m), m); }));
         s.Add(("inventory.bin", () =>
         {
             CloseAllPanels();
             InventoryAuditFeed();
+            OpenComputer(ComputerTab.Inventory); // the menus are only reachable through the ship computer
             _inventory?.Open(ContainerRef.Hold);
             if (_inventory?.FindSlot(ContainerRef.Person, _content.ItemIndex("core:iron_ore")) is { } slot) _inventory.AskBinFor(slot);
         }));

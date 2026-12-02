@@ -144,6 +144,7 @@ public partial class BlueprintEditor
     private void RefreshCost()
     {
         var cost = _s.Cost;
+        _costPanel.SizeFlagsStretchRatio = cost.Lines.Count <= 1 ? 2.2f : 3.6f; // the stats get the room while the price list is short
         ClearChildren(_costGrid);
         _costSummary.SetFit(!cost.Pays ? Loc.T("bp.cost.free") : cost.Lines.Count == 0 ? Loc.T("bp.cost.none") : Loc.T("bp.cost.pays"));
         _costSummary.AddThemeColorOverride("font_color", Muted);
@@ -190,7 +191,7 @@ public partial class BlueprintEditor
             bool negativePower = r.LabelKey == "bp.stat.power" && r.After < 0;
             row.AddChild(Cell(r.Text(Loc.Culture), negativePower ? Bad : Colors.White, UiTheme.Body, HorizontalAlignment.Right, "Value"));
             row.AddChild(Cell(r.DeltaText(Loc.Culture), good > 0 ? Good : good < 0 ? Bad : Muted, UiTheme.Small, HorizontalAlignment.Right, "Delta"));
-            ((Label)row.GetChild(2)).CustomMinimumSize = new Vector2(84, 0); // "400 (≈10 t)", "9,5 MW" (ADR 0052)
+            ((Label)row.GetChild(2)).CustomMinimumSize = new Vector2(96, 0); // "6400 (≈160 t)", "9,5 MW" (ADR 0052)
             ((Label)row.GetChild(3)).CustomMinimumSize = new Vector2(52, 0);
             _statsList.AddChild(row);
         }

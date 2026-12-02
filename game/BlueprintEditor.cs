@@ -338,7 +338,7 @@ public partial class BlueprintEditor : Control
         _costMissing = Label("CostMissing", 3, UiTheme.Body, UiTheme.Small, Bad); cost.AddChild(_costMissing);
         col.AddChild(_costPanel);
 
-        _statsPanel = SideSection("StatsPanel", "bp.stats.title", "status:speed", out var stats, 4.8f);
+        _statsPanel = SideSection("StatsPanel", "bp.stats.title", "status:speed", out var stats, 5.6f);
         _statsList = new VBoxContainer { Name = "StatsList", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _statsList.AddThemeConstantOverride("separation", 2);
         stats.AddChild(new ScrollWithHint(_statsList) { Name = "StatsScroll" });

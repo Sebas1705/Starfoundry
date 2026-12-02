@@ -96,7 +96,8 @@ public partial class Play
         if (_focus is not null && mode == HudMode.Full) mode = HudMode.Cockpit; // looking at a display: its data is not repeated outside
         var ctx = new ArsenalContext(!Standing, _tool == ToolMode.Build, ThreatNowHud(), ComputerOpen, mode, CurrentHudDetail);
         bool otherPanel = PanelOpen() && !ComputerOpen;
-        bool show = player && !otherPanel && (!_arsenal.IsEmpty || HardpointsOn); // an empty arsenal of a hardpoint ship shows its hint
+        bool designer = ComputerOpen && _computerTab == ComputerTab.Designer; // the designer takes the whole view
+        bool show = player && !otherPanel && !designer && (!_arsenal.IsEmpty || HardpointsOn); // an empty arsenal of a hardpoint ship shows its hint
         float alpha = _arsenalVis.Tick(dt, ctx, show, _arsenal.AnyFiring);
         if (_arsenalBar is null)
         {

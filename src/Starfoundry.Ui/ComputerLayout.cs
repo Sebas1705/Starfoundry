@@ -37,7 +37,7 @@ public static class ComputerLayout
     public const float SideBySideFrom = 860f;
 
     /// <summary>The height at the bottom of the viewport the key panel (bottom right) needs at its tallest, by viewport height, plus its margin: the frame leaves it free.</summary>
-    public static float KeyReserve(float viewportHeight) => viewportHeight < 800f ? 158f : viewportHeight < 1000f ? 176f : 206f;
+    public static float KeyReserve(float viewportHeight) => viewportHeight < 800f ? 158f : viewportHeight < 1000f ? 186f : 206f;
 
     /// <summary>
     /// Places the computer. <paramref name="stripWidth"/> and <paramref name="stripHeight"/> are the tab strip's own size;

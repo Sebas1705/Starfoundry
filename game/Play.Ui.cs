@@ -1304,6 +1304,7 @@ public partial class Play
         _statusPanel.Visible = _statusLabel.Visible || _powerBox.Visible || _integrityBox.Visible || _hullBox.Visible;
         _statusPanel.ResetSize();
         _statusPanel.Position = _computerTab == ComputerTab.Info ? DockRect(size).Position + new Vector2(InfoPad, InfoPad) : new Vector2(12, 10);
+        if (infoPage is { } info) FitInfoStatus(DockRect(size), info.Status); // applies from the next frame
         LayoutTelemetry(); // the target, weapons and objective card under it
 
         _actions.Position = new Vector2(12, _statusPanel.Visible ? _statusPanel.Position.Y + _statusPanel.Size.Y + 10 : 10);
@@ -1350,8 +1351,9 @@ public partial class Play
         _toastMax = toastWidth - 30f; // minus the category icon; each label shrinks to its own text up to this width
         _toastBox.CustomMinimumSize = new Vector2(toastWidth, 0);
         ResizeToastBox(toastWidth);
-        _toastBox.Position = new Vector2(toastCentre - toastWidth / 2f, _modeHint.Position.Y - 8 - _toastBox.Size.Y);
-        if (ComputerOpen) _toastBox.Position = _toastBox.Position with { Y = Math.Max(_toastBox.Position.Y, ComputerFrameFor(size).Frame.Bottom + 4f) }; // never under the page
+        // With the computer open and no hint line, the column stands right on the bottom strip: the room under the page is short.
+        float toastEnd = ComputerOpen && (_modeHint.Text.Length == 0 || !_modeHint.Visible) ? stripTop - 4f : _modeHint.Position.Y - 8f;
+        _toastBox.Position = new Vector2(toastCentre - toastWidth / 2f, toastEnd - _toastBox.Size.Y);
         // The stack never reaches the centre 30 percent of the view (nor, with the ship computer open, the page above it): the oldest lines go first, and a single long line is cut to what fits.
         float floorY = ComputerOpen ? Math.Max(size.Y * 0.65f, ComputerFrameFor(size).Frame.Bottom + 4f) : size.Y * 0.65f;
         for (int i = 0; i < _toastRows.Length - 1 && _toastBox.Position.Y < floorY; i++)
@@ -1361,11 +1363,11 @@ public partial class Play
             if (shown <= 1) break;
             _toastRows[i].Visible = _toastLabels[i].Visible = false;
             ResizeToastBox(toastWidth);
-            _toastBox.Position = new Vector2(toastCentre - toastWidth / 2f, _modeHint.Position.Y - 8 - _toastBox.Size.Y);
+            _toastBox.Position = new Vector2(toastCentre - toastWidth / 2f, toastEnd - _toastBox.Size.Y);
         }
         foreach (var r in _toastRows) if (r.Visible) r.Notification((int)Container.NotificationSortChildren);
         // A centred panel (workbench, machine, inventory) that reaches the notification column or the hint line takes the space: they wait instead of drawing over it.
-        _bottomTextCovered = false;
+        _bottomTextCovered = ComputerOpen && _toastBox.Position.Y < ComputerFrameFor(size).Frame.Bottom; // no room under the page for even the newest line: it waits
         foreach (Control? panel in new Control?[] { _benchPanel, _machinePanel, _inventory })
         {
             if (panel is not { Visible: true }) continue;
@@ -1387,6 +1389,7 @@ public partial class Play
             if (_mapOpen && Net.Galaxy is not null)
             {
                 // The map shrinks (down to 100 px) so that the map, the system list and the Jump button all end above the key panel.
+                _mapList.ResetSize(); // the map tab of the computer draws the list bigger: it must shrink back
                 var listSize = _mapList.GetCombinedMinimumSize();
                 var jumpSize = _btnJump.GetCombinedMinimumSize();
                 float side = Math.Clamp(keyTop - 4f - y - listSize.Y - jumpSize.Y - 12f, 100f, 320f); // down to 100 px when a tall info card leaves little room
