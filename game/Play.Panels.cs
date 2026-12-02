@@ -124,13 +124,15 @@ public partial class Play
         if (BuildOpen) _buildMenu!.Refresh(size);
     }
 
-    /// <summary>The right-hand column of the screen the research panel and the build menu dock to: about 40 percent of the width, from the top down to the key panel.</summary>
+    /// <summary>Where the ship computer's strip and page go: <see cref="ComputerLayout"/> (centred, a share of the viewport, clear of the key panel).</summary>
+    private ComputerFrame ComputerFrameFor(Vector2 size) =>
+        ComputerLayout.Compute(size.X, size.Y, ShipComputerBar.StripWidth, ShipComputerBar.Height, ComputerLayout.KeyReserve(size.Y));
+
+    /// <summary>The page every tab of the ship computer fills (the research panel, the build menu, the inventory, the settings and the systems page dock to it).</summary>
     private Rect2 DockRect(Vector2 size)
     {
-        float width = _computerTab == ComputerTab.Inventory ? Math.Clamp(size.X - 350f, 440f, 960f) : Math.Clamp(size.X * 0.4f, 440f, 860f); // the inventory has two panels side by side
-        float bottom = _keyPanel is { Visible: true } ? _keyRect.Position.Y - 8f : size.Y - 8f;
-        float top = ComputerOpen ? 10f + ShipComputerBar.Height + 6f : 10f; // the ship computer's tab strip sits above the panel
-        return new Rect2(size.X - width - 10f, top, width, Math.Max(200f, bottom - top));
+        var p = ComputerFrameFor(size).Page;
+        return new Rect2(p.X, p.Y, p.Width, p.Height);
     }
 
     // ---- research ---------------------------------------------------------------------------------------------------

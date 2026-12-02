@@ -30,11 +30,18 @@ public partial class Play
         SaveStore.UseFolder("user://saves-audit"); // made-up saves in a throwaway folder: the audit never reads or writes the player's
         SaveFixtures.Populate(SaveStore.Folder, _content, _scenarios, _gameId);
         BuildAuditSteps();
+        // --audit-only=computer,build: run only the steps whose name starts with one of these prefixes (a quick look at one screen).
+        if (args.FirstOrDefault(a => a.StartsWith("--audit-only="))?["--audit-only=".Length..] is { Length: > 0 } only)
+        {
+            var prefixes = only.Split(',');
+            _auditSteps.RemoveAll(st => st.Name != "settle" && st.Name != "done" && !prefixes.Any(p => st.Name.StartsWith(p)));
+        }
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled); // a frame lasts what it costs, so the timing pass measures the work
     }
 
     private void CloseAllPanels()
     {
+        _auditClassicDesigner = false;
         CloseComputer();
         CloseBuildMenu();
         CloseResearchPanel();
@@ -92,6 +99,7 @@ public partial class Play
             var t = tab;
             s.Add(("computer." + t.ToString().ToLowerInvariant(), () => { CloseAllPanels(); OpenComputer(t); }));
         }
+        s.Add(("computer.designer.classic", () => { CloseAllPanels(); _auditClassicDesigner = true; OpenComputer(ComputerTab.Designer); }));
         s.Add(("computer.settings.keys", () => { CloseAllPanels(); OpenComputer(ComputerTab.Settings); _settingsPage.Open(MenuScreen.Page.Controls); }));
         foreach (var node in new[] { "core:rapid_loader", "core:repair_drones", "core:advanced_logistics" })
         {
@@ -254,6 +262,13 @@ public partial class Play
                 foreach (var (rect, text) in _markers.LastLabels)
                     if (rect.Position.X < -1f || rect.Position.Y < -1f || rect.End.X > limit + 1f || rect.End.Y > vp.Size.Y + 1f)
                         findings.Add(new UiAudit.Finding("MARKER_OFFSCREEN", "MarkerLayer", text, $"[{rect.Position.X:0},{rect.Position.Y:0} {rect.Size.X:0}x{rect.Size.Y:0}] limit {limit:0}", true));
+            }
+            // The centred ship computer must leave the key panel (bottom right) free: that is the policy ComputerLayout.KeyReserve keeps.
+            if (ComputerOpen && _keyRect.Size.X > 1f)
+            {
+                var frame = ComputerFrameFor(vp.Size).Frame;
+                if (new Rect2(frame.X, frame.Y, frame.Width, frame.Height).Intersects(_keyRect))
+                    findings.Add(new UiAudit.Finding("COMPUTER_OVER_KEYS", "ShipComputer", "", $"frame [{frame.X:0},{frame.Y:0} {frame.Width:0}x{frame.Height:0}] over the key panel [{_keyRect.Position.X:0},{_keyRect.Position.Y:0} {_keyRect.Size.X:0}x{_keyRect.Size.Y:0}]", true));
             }
             if (_auditShots is not null) { System.IO.Directory.CreateDirectory(_auditShots); GetViewport().GetTexture().GetImage().SavePng(System.IO.Path.Combine(_auditShots, ctx.Replace("/", "_").Replace(":", "_") + ".png")); }
             int errors = UiAudit.Report(ctx, findings);

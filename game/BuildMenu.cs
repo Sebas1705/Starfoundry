@@ -39,6 +39,7 @@ public partial class BuildMenu : Control
     private IconRect _dIcon = null!;
     private BuildPreview _dPreview = null!;
     private PanelContainer _dPane = null!;
+    private BoxContainer _body = null!, _dRow = null!;
     private FitLabel _dName = null!, _dRole = null!, _dDesc = null!, _dStatus = null!;
     private HFlowContainer _dCost = null!;
     private IconCount _dPower = null!;
@@ -130,10 +131,16 @@ public partial class BuildMenu : Control
         _grid.AddThemeConstantOverride("v_separation", 8);
         _scroll = new ScrollWithHint(_grid);
         _scroll.Scroll.Name = "EntryScroll";
-        root.AddChild(_scroll);
+        // The entries and the selected one's details: side by side on a wide page (the grid keeps the whole height), the details under the grid on a narrow one.
+        _body = new BoxContainer { Vertical = true, SizeFlagsVertical = SizeFlags.ExpandFill };
+        _body.AddThemeConstantOverride("separation", 10);
+        root.AddChild(_body);
+        var gridColumn = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
+        gridColumn.AddChild(_scroll);
         _empty = UiKit.Text(14, Muted);
-        root.AddChild(_empty);
-        root.AddChild(BuildDetailPane());
+        gridColumn.AddChild(_empty);
+        _body.AddChild(gridColumn);
+        _body.AddChild(BuildDetailPane());
         ApplyDock();
     }
 
@@ -141,13 +148,16 @@ public partial class BuildMenu : Control
     {
         var pane = _dPane = new PanelContainer { MouseFilter = MouseFilterEnum.Pass, CustomMinimumSize = new Vector2(0, 118) };
         pane.AddThemeStyleboxOverride("panel", UiTheme.Box(new Color(0.07f, 0.1f, 0.16f, 0.95f), new Color(0.3f, 0.4f, 0.6f, 0.6f), 6, 8f));
-        var row = new HBoxContainer();
+        var row = _dRow = new BoxContainer { Vertical = false };
         row.AddThemeConstantOverride("separation", 10);
         pane.AddChild(row);
+        var visual = new HBoxContainer(); // the icon and the preview: beside the text on a narrow page, over it in the details column of a wide one
+        visual.AddThemeConstantOverride("separation", 10);
+        row.AddChild(visual);
         _dIcon = new IconRect("tool:build", 56, null, tooltip: false) { SizeFlagsVertical = SizeFlags.ShrinkBegin };
-        row.AddChild(_dIcon);
+        visual.AddChild(_dIcon);
         _dPreview = new BuildPreview(104) { Visible = false };
-        row.AddChild(_dPreview);
+        visual.AddChild(_dPreview);
         var col = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         col.AddThemeConstantOverride("separation", 3);
         row.AddChild(col);
@@ -180,7 +190,20 @@ public partial class BuildMenu : Control
         _panel.CustomMinimumSize = _dock.Size;
         _panel.Position = _dock.Position;
         _panel.Size = _dock.Size;
+        // A wide page is the focus: the details read bigger and say more (fewer cut lines), the tiles are wider.
+        if (_dName is null || _dPane is null) return;
+        _body.Vertical = !Wide;
+        _dRow.Vertical = Wide;
+        _dPane.SizeFlagsVertical = Wide ? SizeFlags.ExpandFill : SizeFlags.ShrinkBegin;
+        int bump = Wide ? 2 : 0;
+        _dName.MaxFont = UiTheme.Heading + 2 + bump;
+        _dRole.MaxFont = UiTheme.Small + bump;
+        _dDesc.MaxFont = UiTheme.Small + 1 + bump; _dDesc.MaxLines = Wide ? 6 : 3;
+        _dStatus.MaxFont = UiTheme.Small + 1 + bump;
+        _dPane.CustomMinimumSize = Wide ? new Vector2(DetailWidth, 0) : new Vector2(0, 118);
     }
+
+    private bool Wide => ComputerLayout.SideBySide(_dock.Size.X);
 
     /// <summary>Shows the menu on a tab (the current one by default) with the first entry focused.</summary>
     public void Open(BuildCategory? tab = null)
@@ -220,7 +243,7 @@ public partial class BuildMenu : Control
         SetTab(tabs[((i + step) % tabs.Count + tabs.Count) % tabs.Count]);
     }
 
-    private const float TileMinWidth = 92f, Gap = 8f, TilePad = 5f, IconArea = 38f, CostHeight = 14f, NameLines = 2;
+    private const float Gap = 8f, TilePad = 5f, IconArea = 38f, CostHeight = 14f, NameLines = 2;
 
     /// <summary>The tile height comes from its content (padding, icon row, two name lines at the largest name size, the price row), so no tile can be too short for its text.</summary>
     private static float TileHeight
@@ -235,10 +258,12 @@ public partial class BuildMenu : Control
     /// <summary>Test hook of the text audit: appended to every name so the tiles are checked against names longer than the real ones.</summary>
     public static string? StressSuffix;
 
-    private float InnerWidth => _dock.Size.X - 24f - 16f; // panel margins and the scroll bar
+    private float DetailWidth => Math.Clamp(_dock.Size.X * 0.32f, 340f, 460f);
+
+    private float InnerWidth => _dock.Size.X - 24f - 16f - (Wide ? DetailWidth + 10f : 0f); // panel margins, the scroll bar and the details column
 
     /// <summary>As many columns as fit at the minimum tile width.</summary>
-    private int Columns() => Math.Max(2, (int)((InnerWidth + Gap) / (TileMinWidth + Gap)));
+    private int Columns() => Math.Max(2, ComputerLayout.Columns(InnerWidth, Wide ? 104f : 92f, Gap));
 
     private static string Capitalise(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 

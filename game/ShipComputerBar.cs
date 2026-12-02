@@ -10,7 +10,7 @@ namespace Starfoundry.Game;
 /// The tab strip of the ship computer: one small icon button per tab, each with the key that opens it drawn as a key cap on its corner, and a
 /// close button that carries the computer key. The name of a tab, its key and the reason a tab is off are the tooltip. It only reports clicks;
 /// <see cref="Play"/> decides what each tab shows. Every size of the strip is a constant in <see cref="Metrics"/>, so making it smaller later
-/// is one edit.
+/// is one edit. <see cref="ComputerLayout"/> centres the strip over the page of the computer.
 /// </summary>
 public partial class ShipComputerBar : PanelContainer
 {
@@ -18,15 +18,15 @@ public partial class ShipComputerBar : PanelContainer
     public static class Metrics
     {
         /// <summary>The side of a tab button (they are square).</summary>
-        public const float Button = 34f;
+        public const float Button = 42f;
         /// <summary>The icon inside a tab button.</summary>
-        public const int Icon = 20;
+        public const int Icon = 24;
         /// <summary>The font size of the key cap on a button's corner.</summary>
-        public const int CapFont = 10;
+        public const int CapFont = 11;
         /// <summary>Space between the buttons.</summary>
-        public const float Gap = 4f;
+        public const float Gap = 5f;
         /// <summary>Space between the buttons and the edge of the strip.</summary>
-        public const float Pad = 4f;
+        public const float Pad = 5f;
         /// <summary>The space the border takes on each side.</summary>
         public const float Border = 1f;
     }
@@ -100,13 +100,13 @@ public partial class ShipComputerBar : PanelContainer
         b.AddChild(cap);
     }
 
-    /// <summary>Puts the strip with its right edge at <paramref name="right"/> and refreshes the buttons (the active tab, the tabs that are off, the keys, the language).</summary>
-    public void Set(float right, float y, ComputerTab? active, ComputerAvailability availability)
+    /// <summary>Puts the strip with its top left corner at <paramref name="position"/> (<see cref="ComputerLayout"/> centres it over the page) and refreshes the buttons (the active tab, the tabs that are off, the keys, the language).</summary>
+    public void Set(Vector2 position, ComputerTab? active, ComputerAvailability availability)
     {
         if (_close is null) return;
         string keys = string.Join(",", ShipComputerTabs.All.Select(ShipComputerTabs.KeyCap));
         string sig = $"{active}|{availability}|{Loc.Lang}|{keys}|{InputActions.PrimaryCap("computer")}";
-        Position = new Vector2(right - StripWidth, y);
+        Position = position;
         if (sig == _signature) return;
         _signature = sig;
         foreach (var tab in ShipComputerTabs.All)

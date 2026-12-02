@@ -19,7 +19,9 @@ public partial class Play
 
     private bool BlueprintOpen => _blueprint is { Visible: true };
 
-    private bool UseBlueprintEditor => !SettingsStore.Current.ClassicDesigner;
+    private bool _auditClassicDesigner; // test hook of the text audit: opens the classic designer without touching the saved settings
+
+    private bool UseBlueprintEditor => !SettingsStore.Current.ClassicDesigner && !_auditClassicDesigner;
 
     /// <summary>The station the editor is on (ADR 0043), or -1 when it edits the ship.</summary>
     private int _blueprintStation = -1;

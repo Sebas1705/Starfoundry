@@ -49,4 +49,39 @@ public static class ResearchTreeLayout
         slots.GroupBy(s => s.Band).OrderBy(g => g.Key).Select(g => g.Max(s => s.Row) + 1).ToList();
 
     public static int Columns(IReadOnlyList<TreeSlot> slots) => slots.Count == 0 ? 0 : slots.Max(s => s.Column) + 1;
+
+    /// <summary>Where a band goes once the bands are wrapped into column groups: the group (left to right) and the top inside it.</summary>
+    public readonly record struct BandPlace(int Group, float Y);
+
+    /// <summary>The result of <see cref="Wrap"/>: where each band goes, how many groups there are and the height the tallest group needs.</summary>
+    public readonly record struct Wrapped(IReadOnlyList<BandPlace> Bands, int Groups, float Height);
+
+    /// <summary>
+    /// Stacks the bands top to bottom and, when a band would end below <paramref name="maxHeight"/>, starts a new group to the right of the previous one,
+    /// so a tall tree uses the width of a large page instead of scrolling. The groups only wrap when they all fit in <paramref name="maxGroups"/>
+    /// (the room to the side); otherwise the bands stay in one tall group that scrolls. <paramref name="bandHeight"/> gives the height of each band.
+    /// </summary>
+    public static Wrapped Wrap(IReadOnlyList<float> bandHeight, float pad, float maxHeight, int maxGroups)
+    {
+        Wrapped Single()
+        {
+            var places = new List<BandPlace>();
+            float y = pad;
+            foreach (float h in bandHeight) { places.Add(new BandPlace(0, y)); y += h; }
+            return new Wrapped(places, 1, y);
+        }
+
+        if (maxGroups <= 1 || bandHeight.Count == 0) return Single();
+        var bands = new List<BandPlace>();
+        int group = 0;
+        float cursor = pad, tallest = pad;
+        foreach (float h in bandHeight)
+        {
+            if (cursor > pad && cursor + h > maxHeight) { group++; cursor = pad; }
+            bands.Add(new BandPlace(group, cursor));
+            cursor += h;
+            tallest = Math.Max(tallest, cursor);
+        }
+        return group + 1 > maxGroups ? Single() : new Wrapped(bands, group + 1, tallest);
+    }
 }
