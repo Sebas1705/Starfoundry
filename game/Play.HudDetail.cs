@@ -204,7 +204,7 @@ public partial class Play
             {
                 _closingEnemy = -2;
                 int dep = Net.LaserFiring(Player) ? Net.MiningDeposit(Player) : _selectedDeposit;
-                if (Net.IsDeposit(dep) && Net.IsDepositRevealed(dep) && Net.DepositRemaining(dep) > 0)
+                if (Net.IsDeposit(dep) && Net.IsDepositRevealed(dep) && Net.DepositRemaining(dep) > 0 && (Net.LaserFiring(Player) || DepositMarkInReach(dep)))
                 {
                     float dd = RockGap(dep); // to the rock's surface from the hull, like every rock readout
                     string item = ItemName(Net.DepositItem(dep));

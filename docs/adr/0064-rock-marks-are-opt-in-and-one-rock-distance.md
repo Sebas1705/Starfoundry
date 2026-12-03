@@ -28,3 +28,26 @@ After playing, the owner found the guidance covers too much of the view: a diamo
 - *Distance to the centre everywhere:* simple, but meaningless for a rock hundreds of metres wide.
 - *A separate peek key:* two keys for one idea; one key with tap and hold is as discoverable and takes one slot of the table.
 - *Changing the simulation's range test to the hull:* would alter replays (log version) for a readout problem.
+
+## Addendum: marks nobody asked for stop at a horizon
+
+In a world with system bubbles (ADR 0056) the next system is 8 gigametres away, and marks that had no distance limit still showed from there: the station mark, the deposit the game selected on its own and the nearest other deposit (with the rock marks on), the ice mark of the hydrogen step, drone deposits, the gate of the system the star map selected on its own, and, outside every system, enemies of all systems. The target card of the HUD likewise named a deposit 10 Gm away.
+
+The rule (`MarkReach`, engine-free, in cells, measured from the ship or camera):
+
+| Mark | Drawn up to |
+| --- | --- |
+| rock and deposit marks (selected, nearest other, drones, ice, drone target) and the deposit row of the target card | the navigation range (150 km on the starter ship, farther with antennas) |
+| station and base marks, enemy marks | the rock field region of a system (the working area), or the navigation range when wider |
+| the docking port | only while close, as before |
+| **anything the player marked**: the destination he chose on the star map (a dot, the arrow keys or Jump), a deposit he picked by click, by key, on the nav page or for the autopilot | no limit |
+
+- Rock marks stay opt-in at any distance: marking a deposit does not switch them on.
+- The system the star map selects on its own when it opens gets no gate mark until the player chooses one.
+- The deposit being mined always shows in the target card.
+- Worlds without system bubbles have nothing gigametres away and keep their marks as they were.
+- Beyond the horizon the way back is where it already was: the Nav page lists the anchor and the planets, and the system map shows the rest.
+- A mark of the player is client state: it is not saved, so after a load the deposit has to be picked again.
+- The cockpit navigation list is unchanged (it already filters by range, and always lists the selected deposit and the gate).
+
+No simulation change. `MarkReachTests` covers the horizons, the player's marks, worlds without bubbles and that nothing a system away shows in the shipped world; `--ore-shot=path` prints the marks at home, ten gigametres away and with a deposit marked there.

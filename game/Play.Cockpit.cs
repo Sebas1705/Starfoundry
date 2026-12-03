@@ -304,6 +304,7 @@ public partial class Play
         if (t.Kind == NavKind.Deposit)
         {
             _selectedDeposit = t.Id;
+            MarkDeposit(t.Id);
             _selMachine = -1;
             ToastProduction(L("toast.depositSelected", ItemName(Net.DepositItem(t.Id))));
         }
@@ -338,6 +339,7 @@ public partial class Play
             return;
         }
         if (current is { Kind: NavKind.Enemy or NavKind.Gate or NavKind.Cluster or NavKind.Planet or NavKind.Anchor } || !Net.IsDeposit(_selectedDeposit) || !Net.IsDepositRevealed(_selectedDeposit)) { ToastLogistics(L("cp.nav.noPick")); return; }
+        MarkDeposit(_selectedDeposit); // flying to it is asking for it
         var q = Net.DepositPosition(_selectedDeposit);
         var to = View.FromCells(q.X, q.Y, q.Z) - ship;
         float stop = PlayerRules.MineRangeCells * 0.6f;

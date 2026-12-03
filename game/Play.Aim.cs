@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Starfoundry.Sim;
+using Starfoundry.Ui;
 
 namespace Starfoundry.Game;
 
@@ -521,7 +522,7 @@ public partial class Play
                 if (d < best) { best = d; nearestAt = c; found = true; }
             }
         }
-        if (found) add(L("mark.station"), new Color(0.45f, 0.8f, 1f), nearestAt, 10f);
+        if (found && MarkInReach(MarkKind.Home, MathF.Sqrt(best))) add(L("mark.station"), new Color(0.45f, 0.8f, 1f), nearestAt, 10f);
 
         DockMarker(add);
         IceMarker(add);

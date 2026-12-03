@@ -57,6 +57,7 @@ public partial class Play
         _hudDetailShot = null;
         _detailsOpen = false;
         _mapOpen = false;
+        _oreZonesShot = false;
         _tool = ToolMode.Pointer;
         _paused = false;
     }
@@ -99,6 +100,7 @@ public partial class Play
             var t = tab;
             s.Add(("computer." + t.ToString().ToLowerInvariant(), () => { CloseAllPanels(); OpenComputer(t); }));
         }
+        s.Add(("computer.map.ore", () => { CloseAllPanels(); _oreZonesShot = true; OpenComputer(ComputerTab.Map); }));
         s.Add(("computer.designer.classic", () => { CloseAllPanels(); _auditClassicDesigner = true; OpenComputer(ComputerTab.Designer); }));
         s.Add(("computer.settings.keys", () => { CloseAllPanels(); OpenComputer(ComputerTab.Settings); _settingsPage.Open(MenuScreen.Page.Controls); }));
         foreach (var node in new[] { "core:rapid_loader", "core:repair_drones", "core:advanced_logistics" })

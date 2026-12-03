@@ -285,7 +285,8 @@ public partial class Play
 
         // The star map and its list are the existing nodes; the jump button sits under them.
         _map = new MapPanel { Visible = false };
-        _map.SystemPicked += id => _selectedSystem = id; // click a dot on the 3D map to choose it
+        _map.SystemPicked += id => { _selectedSystem = id; _systemChosenByPlayer = true; }; // click a dot on the 3D map to choose it
+        _map.OreZonesToggled += ToggleOreZones;
         _uiRoot.AddChild(_map);
         _mapList = UiFonts.Num(MakeText(10)); // a monospaced face: the padded columns of the system list line up
         _mapList.AddThemeColorOverride("font_outline_color", Colors.Black);
@@ -601,7 +602,7 @@ public partial class Play
         }
 
         // Rocks and deposits are marked only when the player asks (J, or X held): the target card, the scanner and the computer already say where the ore is.
-        if (RockMarksNow && Net.IsDeposit(_selectedDeposit) && Net.IsDepositRevealed(_selectedDeposit) && Net.DepositRemaining(_selectedDeposit) > 0)
+        if (RockMarksNow && Net.IsDeposit(_selectedDeposit) && Net.IsDepositRevealed(_selectedDeposit) && Net.DepositRemaining(_selectedDeposit) > 0 && DepositMarkInReach(_selectedDeposit))
         {
             var dp = Net.DepositPosition(_selectedDeposit);
             Add($"{ItemName(Net.DepositItem(_selectedDeposit))} - {DensityText(_selectedDeposit)}{(DepositHasDrones(_selectedDeposit) ? " - " + L("mark.drones") : "")}", new Color(1f, 0.8f, 0.35f), View.FromCells(dp.X, dp.Y, dp.Z), 6f, RockGapText(_selectedDeposit), 2, Icons.ItemId(_content.Items[Net.DepositItem(_selectedDeposit)].Id));
@@ -613,7 +614,7 @@ public partial class Play
             var others = new List<(int Id, float D2, Vector3 At)>();
             foreach (int d in RevealedDeposits())
             {
-                if (d == _selectedDeposit || Net.DepositRemaining(d) <= 0) continue;
+                if (d == _selectedDeposit || Net.DepositRemaining(d) <= 0 || !DepositMarkInReach(d)) continue;
                 var q = Net.DepositPosition(d);
                 var at = View.FromCells(q.X, q.Y, q.Z);
                 others.Add((d, (at - eye).LengthSquared(), at));
@@ -623,7 +624,7 @@ public partial class Play
         }
 
         // The gate: the direction of the destination chosen on the star map, as a mark at the edge of the system (its distance is in map units).
-        if (_selectedSystem >= 0 && Net.Galaxy is { } gal && Net.CurrentSystem(Player) is var curSys && curSys >= 0 && _selectedSystem != curSys && Net.IsSystemKnown(_selectedSystem))
+        if (_systemChosenByPlayer && _selectedSystem >= 0 && Net.Galaxy is { } gal && Net.CurrentSystem(Player) is var curSys && curSys >= 0 && _selectedSystem != curSys && Net.IsSystemKnown(_selectedSystem))
         {
             var from = gal.Systems[curSys];
             var to = gal.Systems[_selectedSystem];
@@ -638,7 +639,9 @@ public partial class Play
         foreach (var en in Net.Enemies())
         {
             if (system >= 0 && en.System != system) continue;
-            threats.Add(((View.Cells(en.X, en.Y, en.Z) - eye).LengthSquared(), en));
+            float away = (View.Cells(en.X, en.Y, en.Z) - eye).LengthSquared();
+            if (!MarkInReach(MarkKind.Threat, Math.Sqrt(away))) continue; // outside every system the list holds all enemies: not the ones gigametres off
+            threats.Add((away, en));
         }
         threats.Sort((a, b) => a.D.CompareTo(b.D));
         foreach (var (_, e) in threats.Take(HudDetails.ThreatArrows(CurrentHudDetail)))
@@ -659,13 +662,13 @@ public partial class Play
             _baseTmp.Clear();
             foreach (var (mx, my, mz, _) in Net.Modules(Player)) _baseTmp.Add(V(StationView.Centre(mx, my, mz) - View.OriginVector));
             var nearestModule = Markers.NearestCluster(_baseTmp, V(ShipPosition(0f)), 0.01f);
-            if (nearestModule is { } sm) Add(L("mark.station"), new Color(0.45f, 0.8f, 1f), new Vector3(sm.X, sm.Y, sm.Z), 10f, null, 2);
+            if (nearestModule is { } sm && MarkInReach(MarkKind.Home, (new Vector3(sm.X, sm.Y, sm.Z) - eye).Length())) Add(L("mark.station"), new Color(0.45f, 0.8f, 1f), new Vector3(sm.X, sm.Y, sm.Z), 10f, null, 2);
             _markers.Set(items);
             return;
         }
         var baseAt = Markers.NearestCluster(_baseTmp, V(ShipPosition(0f)), 14f);
         if (baseAt is null && Net.Galaxy is { } galaxy && system >= 0) baseAt = new Vec3(galaxy.Systems[system].X - View.OriginX, galaxy.Systems[system].Y - View.OriginY, galaxy.Systems[system].Z - View.OriginZ);
-        if (baseAt is { } b) Add(L("mark.base"), new Color(0.45f, 0.8f, 1f), new Vector3(b.X, b.Y, b.Z), 10f);
+        if (baseAt is { } b && MarkInReach(MarkKind.Home, (new Vector3(b.X, b.Y, b.Z) - eye).Length())) Add(L("mark.base"), new Color(0.45f, 0.8f, 1f), new Vector3(b.X, b.Y, b.Z), 10f);
 
         _markers.Set(items);
     }
@@ -1604,6 +1607,7 @@ public partial class Play
                 break;
             case HoverKind.Deposit:
                 _selectedDeposit = _hover.Id;
+                MarkDeposit(_hover.Id);
                 _selMachine = -1;
                 ToastProduction(L("toast.depositSelected", ItemName(Net.DepositItem(_hover.Id))));
                 break;

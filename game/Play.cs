@@ -179,8 +179,9 @@ public partial class Play : Node3D
         HoldShotSetup(args);
         PanelShotSetup(args);
         SystemShotSetup(args);
+        OreShotSetup(args);
         ArsenalShotSetup(args);
-        bool threats = !(args.Contains("--demo") || _exploreDemo) && _stressMachines == 0 && !((_structuresShot || _walkShot || _dockShot || _flightShot || _designerShotPath is not null || _laserShotPath is not null || BlueprintScripted || args.Any(a => a.StartsWith("--gun-shot=") || a.StartsWith("--arsenal-shot=") || a.StartsWith("--panel-shot=") || a.StartsWith("--overflow-shot=") || a.StartsWith("--drop-shot="))) && !args.Contains("--threats") && _defenceShotPath is null && _endShotPath is null);
+        bool threats = !(args.Contains("--demo") || _exploreDemo) && _stressMachines == 0 && !((_structuresShot || _walkShot || _dockShot || _flightShot || _designerShotPath is not null || _laserShotPath is not null || BlueprintScripted || args.Any(a => a.StartsWith("--ore-shot=") || a.StartsWith("--gun-shot=") || a.StartsWith("--arsenal-shot=") || a.StartsWith("--panel-shot=") || a.StartsWith("--overflow-shot=") || a.StartsWith("--drop-shot="))) && !args.Contains("--threats") && _defenceShotPath is null && _endShotPath is null);
         _stationDemo = args.Contains("--station-demo");
         // --station-demo: a sandbox world with the station rules on and a scripted station, for screenshots of the build rules.
         _gameMode = _exploreDemo || _threatDemo || _stressMachines > 0 || (_stationDemo && !args.Contains("--station-campaign")) || args.Contains("--structure-demo")
@@ -228,7 +229,7 @@ public partial class Play : Node3D
         BuildDroneVisuals();
         RebuildGeometry();
         if (_stationDemo) StationDemoSelect(args);
-        if (!_demo && !_stationDemo && !_structuresShot && Launch.MenuShotPath is null && _uiShotPath is null && !_uiAudit && _layoutShotPath is null && _keysShotPath is null && _cockpitShotPath is null && _turnShotPath is null && _inventoryShotPath is null && _holdShotPath is null && _panelShotPath is null && !args.Any(a => a.StartsWith("--hud-sweep="))) StartPlayLog();
+        if (!_demo && !_stationDemo && !_structuresShot && Launch.MenuShotPath is null && _uiShotPath is null && !_uiAudit && _layoutShotPath is null && _keysShotPath is null && _cockpitShotPath is null && _turnShotPath is null && _inventoryShotPath is null && _holdShotPath is null && _panelShotPath is null && !args.Any(a => a.StartsWith("--hud-sweep=") || a.StartsWith("--ore-shot="))) StartPlayLog();
         if (_uiShotPath is not null || _uiAudit) UiShotSetup(args);
         if (_uiAudit) UiAuditSetup(args);
         if (_layoutShotPath is not null) LayoutShotSetup(args);
@@ -897,6 +898,7 @@ void fragment() {
         if (list.Count == 0) { ToastLogistics(L("toast.noDeposits")); return; }
         int i = list.IndexOf(_selectedDeposit);
         _selectedDeposit = list[((i < 0 ? 0 : i + step) % list.Count + list.Count) % list.Count];
+        MarkDeposit(_selectedDeposit);
     }
 
     // ---- exploration --------------------------------------------------------------------------------
@@ -916,11 +918,13 @@ void fragment() {
         if (list.Count == 0) return;
         int i = list.IndexOf(_selectedSystem);
         _selectedSystem = list[((i < 0 ? 0 : i + step) % list.Count + list.Count) % list.Count];
+        _systemChosenByPlayer = true;
     }
 
     private void SendJump()
     {
         if (_selectedSystem < 0) { Toast(L("toast.chooseSystem")); return; }
+        _systemChosenByPlayer = true;
         CheckpointBeforeJump();
         Send(new Jump(_selectedSystem));
     }
@@ -950,10 +954,12 @@ void fragment() {
         _map.Visible = _mapOpen;
         _mapList.Visible = _mapOpen;
         if (!_mapOpen || Net.Galaxy is null) return;
-        if (_selectedSystem < 0 || !Net.IsSystemKnown(_selectedSystem)) _selectedSystem = KnownSystems().FirstOrDefault();
+        if (_selectedSystem < 0 || !Net.IsSystemKnown(_selectedSystem)) { _selectedSystem = KnownSystems().FirstOrDefault(); _systemChosenByPlayer = false; }
         var nose = -_camera.GlobalTransform.Basis.Z;
         _map.Show(Net.Galaxy, _mapAllKnown ? _ => true : Net.IsSystemKnown, Net.IsSystemVisited, Net.CurrentSystem(Player), _selectedSystem, new System.Numerics.Vector3(nose.X, nose.Y, nose.Z));
-        _map.ShowSystem(BuildSystemMap(new System.Numerics.Vector3(nose.X, nose.Y, nose.Z)));
+        var heading = new System.Numerics.Vector3(nose.X, nose.Y, nose.Z);
+        _map.ShowOreZones(OreZonesAvailable, OreZonesOn, BuildOreMap(heading)); // before the system view: its switch hides behind the layer
+        _map.ShowSystem(BuildSystemMap(heading));
         _mapList.Text = L("map.title") + "\n" + string.Join("\n", KnownSystems().Select(SystemLine));
     }
 
@@ -1279,6 +1285,7 @@ void fragment() {
         if (_holdShotPath is not null) HoldShotFrame();
         if (_panelShotPath is not null) PanelShotFrame();
         if (_systemShotPath is not null) SystemShotFrame();
+        if (_oreShotPath is not null) OreShotFrame();
         if (_arsenalShotPath is not null) ArsenalShotFrame();
         if (BlueprintScripted) BlueprintShotFrame();
         UpdateBlueprint();
