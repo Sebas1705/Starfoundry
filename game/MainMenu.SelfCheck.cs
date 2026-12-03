@@ -35,19 +35,22 @@ public partial class MainMenu
         Line("credits", string.Join("; ", packs.Select(p => p.Pack)));
         Need(packs.Count > 0, "assets/credits.tsv is missing or empty (the Credits page would be empty)");
 
+        // What the game itself gets (UiFonts): the raw file in a checkout, the imported copy in a pack.
         string[] fonts = { "inter/Inter-Variable.ttf", "rajdhani/Rajdhani-SemiBold.ttf", "jetbrains-mono/JetBrainsMono-Regular.ttf" };
         foreach (string f in fonts)
         {
-            bool ok = ResourceLoader.Exists("res://assets/fonts/" + f);
+            bool ok = UiFonts.Loads("res://assets/fonts/" + f);
             Line("font " + f, ok ? "ok" : "MISSING");
             Need(ok, "font " + f + " is missing");
         }
         foreach (string licence in new[] { "inter", "rajdhani", "jetbrains-mono" })
             Need(FileAccess.FileExists($"res://assets/fonts/{licence}/OFL.txt"), $"the licence text of {licence} is missing");
 
-        bool model = ResourceLoader.Exists("res://assets/models/ship.glb");
-        Line("model ship.glb", model ? "ok" : "MISSING");
-        Need(model, "assets/models/ship.glb is missing");
+        // A model is an imported resource: a fresh checkout or worktree has the file but not the imported copy (.godot and *.import are not tracked).
+        const string modelPath = "res://assets/models/ship.glb";
+        var model = AssetCheck.Model(ResourceLoader.Exists(modelPath), FileAccess.FileExists(modelPath));
+        Line("model ship.glb", AssetCheck.Word(model));
+        Need(model == AssetState.Ok, AssetCheck.Failure("assets/models/ship.glb", model));
         Line("scenes", ResourceLoader.Exists("res://Play.tscn") && ResourceLoader.Exists("res://MainMenu.tscn") ? "ok" : "MISSING");
         Need(ResourceLoader.Exists("res://Play.tscn"), "Play.tscn is missing");
         Line("userdir", OS.GetUserDataDir());

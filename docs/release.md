@@ -85,7 +85,7 @@ Wall-clock time of one full run (build, export, stamp, smoke, zip, installer, in
 `tools/release/smoke-test.ps1 -Dir <folder>` runs `Starfoundry.console.exe` headless with a throw-away `APPDATA`:
 
 1. `--headless --quit-after 60`: the main menu scene loads and quits cleanly, with no script errors.
-2. `-- --self-check`: prints `SELFCHECK` lines and exits 0 only if `content/core.json` resolves, the scenarios load, `credits.tsv` lists the bundled packs, the three fonts and their licence texts and a model are inside the pack, and the version matches `VERSION`.
+2. `-- --self-check`: prints `SELFCHECK` lines and exits 0 only if `content/core.json` resolves, the scenarios load, `credits.tsv` lists the bundled packs, the three fonts and their licence texts and a model are inside the pack, and the version matches `VERSION`. In a fresh checkout or worktree the model is not imported yet (`.godot` and `*.import` are not tracked): the check then says so; run `godot --headless --path game --import` once.
 3. `-- --blueprint-check`: starts the game scene from the packaged content and runs its PASS/FAIL checks (about 170 of them): a short play phase.
 
 Limitation, said plainly: the scripted `--agent` playthrough in [tools/agent](../tools/agent/) drives a project folder through the Godot MCP bridge and cannot attach to an exported build, so step 3 stands in for it. Nothing here opens the real window, renders a frame with a GPU (headless uses the dummy renderer) or listens to audio; those stay manual checks in [playtest.md](playtest.md). The Credits page itself is a scene built from `credits.tsv`; the smoke test checks the data and the packaged files, not the pixels (the page was looked at in the editor build).
