@@ -105,6 +105,9 @@ public partial class FitLabel : Label
 
     private float CurrentWidth() => FitWidth > 0f ? FitWidth : Size.X;
 
+    /// <summary>Makes the next <see cref="SetFit"/> fit again, after the limits (lines or font sizes) changed.</summary>
+    public void Invalidate() => _fitW = -1f;
+
     private void Refit()
     {
         float w = CurrentWidth();

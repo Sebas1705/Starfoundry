@@ -111,34 +111,4 @@ public class ComputerLayoutTests
     [InlineData(208f, 100f, 8f, 2)]
     [InlineData(207f, 100f, 8f, 1)]
     public void ColumnsFitTheWidth(float width, float cell, float gap, int expected) => Assert.Equal(expected, ComputerLayout.Columns(width, cell, gap));
-
-    [Fact]
-    public void ABandThatDoesNotFitStartsANewGroup()
-    {
-        var w = ResearchTreeLayout.Wrap(new float[] { 300f, 200f, 150f, 100f }, 8f, 600f, 3);
-        Assert.Equal(new[] { 0, 0, 1, 1 }, w.Bands.Select(b => b.Group));
-        Assert.Equal(2, w.Groups);
-        Assert.Equal(8f, w.Bands[0].Y);
-        Assert.Equal(8f, w.Bands[2].Y); // a new group starts at the top again
-        Assert.Equal(508f, w.Height, 0.01);
-    }
-
-    [Fact]
-    public void TheBandsStayInOneGroupWhenTheyFitOrWhenThereIsNoRoomToTheSide()
-    {
-        var bands = new float[] { 300f, 200f, 150f, 100f };
-        Assert.Equal(1, ResearchTreeLayout.Wrap(bands, 8f, 2000f, 3).Groups);
-        var tall = ResearchTreeLayout.Wrap(bands, 8f, 400f, 1);
-        Assert.Equal(1, tall.Groups);
-        Assert.Equal(758f, tall.Height, 0.01);
-        Assert.Equal(1, ResearchTreeLayout.Wrap(bands, 8f, 320f, 2).Groups); // it would need more groups than fit: it scrolls instead
-    }
-
-    [Fact]
-    public void ABandTallerThanTheRoomStillGetsItsOwnGroup()
-    {
-        var w = ResearchTreeLayout.Wrap(new float[] { 900f, 100f }, 8f, 500f, 3);
-        Assert.Equal(0, w.Bands[0].Group);
-        Assert.Equal(1, w.Bands[1].Group);
-    }
 }

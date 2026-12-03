@@ -28,7 +28,8 @@ public partial class BlueprintEditor : Control
     private SubViewport _viewport = null!;
     private PanelContainer _topBar = null!, _palettePanel = null!, _sidePanel = null!, _footBar = null!, _costPanel = null!, _statsPanel = null!, _validationPanel = null!;
     private FitLabel _title = null!, _status = null!, _legend = null!, _deckLabel = null!, _selectionLabel = null!, _costSummary = null!, _costMissing = null!, _valSummary = null!;
-    private VBoxContainer _paletteList = null!, _statsList = null!, _valList = null!;
+    private ModulePaletteView _modules = null!;
+    private VBoxContainer _statsList = null!, _valList = null!;
     private GridContainer _costGrid = null!;
     private HSlider _deck = null!;
     private Button _apply = null!, _revert = null!, _save = null!, _load = null!, _close = null!, _undo = null!, _redo = null!, _paste = null!, _upgrade = null!, _frameAll = null!;
@@ -36,7 +37,6 @@ public partial class BlueprintEditor : Control
     private readonly Dictionary<int, Button> _shapeButtons = new();
     private HFlowContainer? _shapeRow;
     private readonly Dictionary<PlanView, Button> _viewButtons = new();
-    private readonly List<(ModuleKind Kind, Button Button)> _palette = new();
     private IconRect _statusIcon = null!;
     private Vector2 _lastSize;
     private bool _refresh = true, _sceneDirty = true, _discardArmed;
@@ -198,18 +198,16 @@ public partial class BlueprintEditor : Control
         Tool(BlueprintTool.Move, "tool:move", "bp.tool.move", "bpMove");
         Tool(BlueprintTool.Rotate, "tool:rotate", "bp.tool.rotate", "bpRotate");
         Tool(BlueprintTool.Delete, "tool:demolish", "bp.tool.delete", "bpDelete");
-        if (_s.Draft.UsesPieces) // ADR 0047: the dock is a small collar on a module face; each click turns it to the next face and then takes it off
-        {
-            var collar = IconButton("tool:dock", Loc.T("bp.tool.collar") + " - " + Loc.T("bp.tool.collar.hint"), () => SetTool(BlueprintTool.Collar), "ToolCollar", toggle: true);
-            _toolButtons[BlueprintTool.Collar] = collar;
-            tools.AddChild(collar);
-        }
-        // ADR 0061 (built before the first Open, shown only when the world uses shapes): a family palette follows the tool; each click on a module walks the four turns of the family, then takes the shape off
-        {
-            var shape = IconButton("tool:shape", Loc.T("bp.tool.shape") + " - " + Loc.T("bp.tool.shape.hint"), () => SetTool(BlueprintTool.Shape), "ToolShape", toggle: true);
-            _toolButtons[BlueprintTool.Shape] = shape;
-            tools.AddChild(shape);
-        }
+        // The panels are built before the first Open, when the draft knows nothing of the world: the tools that depend on it are always built and shown by RefreshPanels.
+        // ADR 0047: the dock is a small collar on a module face; each click turns it to the next face and then takes it off
+        var collar = IconButton("tool:dock", Loc.T("bp.tool.collar") + " - " + Loc.T("bp.tool.collar.hint"), () => SetTool(BlueprintTool.Collar), "ToolCollar", toggle: true);
+        _toolButtons[BlueprintTool.Collar] = collar;
+        tools.AddChild(collar);
+        // ADR 0061: a family palette follows the shape tool; each click on a module walks the four turns of the family, then takes the shape off
+        var shape = IconButton("tool:shape", Loc.T("bp.tool.shape") + " - " + Loc.T("bp.tool.shape.hint"), () => SetTool(BlueprintTool.Shape), "ToolShape", toggle: true);
+        _toolButtons[BlueprintTool.Shape] = shape;
+        tools.AddChild(shape);
+        collar.Visible = shape.Visible = false;
         tools.AddChild(IconButton("tool:mirror", Loc.T("bp.tool.mirror") + " (" + Cap("bpMirror") + ")", () => Mirror(), "ToolMirror"));
         tools.AddChild(IconButton("tool:copy", Loc.T("bp.tool.copy") + " (" + Cap("bpCopy") + ")", () => Copy(), "ToolCopy"));
         _paste = IconButton("tool:paste", Loc.T("bp.tool.paste") + " (" + Cap("bpPaste") + ")", () => Paste(), "ToolPaste");
@@ -239,69 +237,26 @@ public partial class BlueprintEditor : Control
 
         var palTitle = Label("PaletteTitle", 1, UiTheme.Body, UiTheme.Small, Muted); palTitle.SetFit(Loc.T("bp.palette"));
         col.AddChild(palTitle);
-        _paletteList = new VBoxContainer { Name = "PaletteList", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _paletteList.AddThemeConstantOverride("separation", 3);
+        _modules = new ModulePaletteView(_content, "Modules");
+        _modules.Picked += e => PickKind(e.Kind, e.Size);
         FillPalette();
-        col.AddChild(new ScrollWithHint(_paletteList) { Name = "PaletteScroll" });
+        col.AddChild(_modules);
     }
 
-    /// <summary>Fills the palette with the kinds the structure being edited may hold (a ship's catalogue, or a station's).</summary>
-    private readonly List<(ModuleKind Kind, int Size, Button Button)> _largePalette = new();
-
+    /// <summary>Fills the palette with the kinds the structure being edited may hold (a ship's catalogue, or a station's), then their large sizes (ADR 0051).</summary>
     private void FillPalette()
     {
-        foreach (var c in _paletteList.GetChildren()) { _paletteList.RemoveChild(c); c.QueueFree(); }
-        _palette.Clear();
-        foreach (var kind in _s.Draft.Catalogue(_content))
+        var items = new List<PaletteItem>();
+        foreach (var entry in ModulePaletteModel.Entries(_s.Draft.Catalogue(_content), _s.Draft.MaxSpan))
         {
-            var k = kind;
-            // one full-width tile per kind: the icon, the name on top and the cost icons under it (a long name no longer fights the costs for the row)
-            var row = new HBoxContainer { Name = "PaletteRow_" + k, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            var b = new Button { Name = "Palette_" + k, ToggleMode = true, ExpandIcon = false, FocusMode = FocusModeEnum.All, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 44) };
-            UiTheme.StyleButton(b);
-            b.Pressed += () => PickKind(k);
-            b.TooltipText = Loc.T("module." + k.ToString().ToLowerInvariant() + ".purpose") + (_content.Structures is { } sc && sc.ModuleCost(k).Length > 0 ? "\n" + _stacks(sc.ModuleCost(k)) : "");
-            row.AddChild(b);
-            var inner = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-            inner.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-            inner.OffsetLeft = 8; inner.OffsetRight = -6;
-            inner.AddThemeConstantOverride("separation", 8);
-            b.AddChild(inner);
-            inner.AddChild(new IconRect(IconCatalog.ForModule(k), 26, ModuleModels.RoleColour(k).Lightened(0.3f), tooltip: false) { MouseFilter = MouseFilterEnum.Ignore });
-            var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
-            text.AddThemeConstantOverride("separation", 1);
-            inner.AddChild(text);
-            text.AddChild(Cell(KindName(k), Colors.White, 13, HorizontalAlignment.Left, "PaletteName_" + k));
-            var costs = new HBoxContainer { Name = "Cost_" + k, MouseFilter = MouseFilterEnum.Ignore };
-            costs.AddThemeConstantOverride("separation", 8);
-            text.AddChild(costs);
-            if (_content.Structures is { } kinds)
-                foreach (var st in kinds.ModuleCost(k))
-                {
-                    var ic = new IconCount(IconCatalog.ForItem(_content.Items[st.Item].Id), 16, UiTheme.Caption);
-                    ic.SetText(IconCatalog.ForItem(_content.Items[st.Item].Id), st.Count.ToString(), Muted);
-                    ic.Card = new ItemCardSpec(CardScope.Need, st.Count);
-                    costs.AddChild(ic);
-                }
-            _paletteList.AddChild(row);
-            _palette.Add((k, b));
+            var (k, n) = (entry.Kind, entry.Size);
+            var cost = _content.Structures is { } sc ? sc.ModuleCost(k) : Array.Empty<ItemStack>();
+            if (n > 1) cost = cost.Select(c => new ItemStack(c.Item, c.Count * n * n * ModuleKindIds.SpanPricePercent / 100)).ToArray();
+            string tip = n > 1 ? Loc.T("bp.large.size", KindName(k), n) + "\n" + Loc.T("bp.tool.large.hint") : KindName(k) + "\n" + Loc.T("module." + k.ToString().ToLowerInvariant() + ".purpose");
+            if (cost.Length > 0) tip += "\n" + _stacks(cost);
+            items.Add(new PaletteItem(entry, n > 1 ? $"PaletteLarge_{k}_{n}" : "Palette_" + k, n > 1 ? Loc.T("bp.large.size", KindName(k), n) : KindName(k), tip, cost));
         }
-        // ADR 0051: the large modules, under the single kinds: one tile per kind and size
-        _largePalette.Clear();
-        foreach (var kind in _s.Draft.Catalogue(_content))
-            for (int size = 2; size <= _s.Draft.MaxSpan(kind); size++)
-            {
-                var k = kind; int n = size;
-                var b = new Button { Name = $"PaletteLarge_{k}_{n}", ToggleMode = true, ExpandIcon = false, FocusMode = FocusModeEnum.All, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 36), Text = Loc.T("bp.large.size", KindName(k), n), Alignment = HorizontalAlignment.Left };
-                UiTheme.StyleButton(b);
-                b.AddThemeFontSizeOverride("font_size", 13);
-                b.Icon = Icons.Get(IconCatalog.ForModule(k), 22);
-                b.AddThemeConstantOverride("icon_max_width", 22);
-                b.Pressed += () => PickKind(k, n);
-                b.TooltipText = Loc.T("bp.tool.large.hint") + (_content.Structures is { } sc2 && sc2.ModuleCost(k).Length > 0 ? "\n" + _stacks(sc2.ModuleCost(k).Select(c => new ItemStack(c.Item, c.Count * n * n * ModuleKindIds.SpanPricePercent / 100)).ToArray()) : "");
-                _paletteList.AddChild(b);
-                _largePalette.Add((k, n, b));
-            }
+        _modules.Fill(items);
     }
 
     private PanelContainer SideSection(string name, string titleKey, string titleIcon, out VBoxContainer body, float ratio)
@@ -383,6 +338,7 @@ public partial class BlueprintEditor : Control
         _designSelected = _designActive = null;
         _structure = structure;
         _s.Open(structure);
+        _modules.ClearSearch();
         FillPalette();
         _floorShown = false;
         _hoverCell = null;

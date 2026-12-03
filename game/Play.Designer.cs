@@ -54,6 +54,7 @@ public partial class Play
     {
         if (!DesignerOpen) return;
         if (!ShipyardDocked && !_uiAudit) { CloseDesigner(); return; }
+        _designer!.Page = DockRect(GetViewport().GetVisibleRect().Size);
         if (_designerAwait && _world.PendingCommands == 0)
         {
             _designerAwait = false;
@@ -142,8 +143,9 @@ public partial class Play
                     break;
                 case 2:
                     if (Wait(60)) break;
-                    _designer!.Open();
-                    _designer.PickKind(ModuleKind.MiningLaser);
+                    _auditClassicDesigner = true; // the picture is of the classic designer, whatever the settings say
+                    OpenComputer(ComputerTab.Designer);
+                    _designer!.PickKind(ModuleKind.MiningLaser);
                     _designer.ClickCell((1, 1, 0));
                     _designer.PickKind(ModuleKind.GunMk2);
                     _designer.ClickCell((-1, 1, 0));

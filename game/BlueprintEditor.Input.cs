@@ -22,6 +22,7 @@ public partial class BlueprintEditor
         switch (e)
         {
             case InputEventMouseButton mb:
+                if (mb.Pressed) _modules.ReleaseSearch();
                 _lastMouse = mb.Position;
                 if (mb.ButtonIndex == MouseButton.Right) _orbiting = mb.Pressed;
                 else if (mb.ButtonIndex == MouseButton.Middle) _panning = mb.Pressed;
@@ -98,6 +99,7 @@ public partial class BlueprintEditor
     {
         if (!Visible || e is not InputEventKey { Pressed: true, Echo: false } k || KeyBindingsPage.Capturing) return;
         if (DesignsOpen) { if (k.Keycode == Key.Escape) { CloseDesigns(); GetViewport().SetInputAsHandled(); } return; } // the design list owns the keyboard (its fields take text)
+        if (_modules.Searching) { if (k.Keycode == Key.Escape) { _modules.ClearSearch(); GetViewport().SetInputAsHandled(); } return; } // so does the module search while it is being typed in
         string key = KeyName(k);
         if (key.Length == 0 || InputActions.Find(key, InputContext.Blueprint) is not { } action) return;
         if (action.Id is "help" or "fullscreen" || (action.Id == "cancel" && HelpOpen?.Invoke() == true)) return; // the game's own keys

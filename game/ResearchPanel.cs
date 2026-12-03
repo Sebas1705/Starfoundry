@@ -70,10 +70,13 @@ public partial class ResearchPanel : Control
 
         var head = new HBoxContainer();
         head.AddThemeConstantOverride("separation", 8);
-        head.AddChild(new IconRect("tool:research", 26, UiTheme.Gold, tooltip: false));
-        _title = UiKit.Text(UiTheme.Title, Colors.White);
-        _title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        head.AddChild(new IconRect("tool:research", 24, UiTheme.Gold, tooltip: false));
+        _title = UiKit.Text(UiTheme.Title - 2, Colors.White);
         head.AddChild(_title);
+        // what the lab works on sits beside the title: the height it saves goes to the tree
+        _current = new IconLabel(UiTheme.Small + 1, 16, Gold) { ClipText = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        _current.SetIcon("status:research", Gold);
+        head.AddChild(_current);
         var close = UiKit.Button("", () => CloseRequested?.Invoke(), 13);
         close.Icon = Icons.Get("tool:close", 16);
         close.ExpandIcon = false;
@@ -83,9 +86,6 @@ public partial class ResearchPanel : Control
         head.AddChild(close);
         root.AddChild(head);
         root.AddChild(UiTheme.Rule());
-        _current = new IconLabel(UiTheme.Small + 1, 16, Gold) { ClipText = true };
-        _current.SetIcon("status:research", Gold);
-        root.AddChild(_current);
 
         // The tree and the selected node's details: side by side when the page is wide, the tree on top when it is narrow.
         _root = root;
@@ -97,6 +97,7 @@ public partial class ResearchPanel : Control
         _tree.NodeFocused += Select;
         _tree.NodeClicked += i => { Select(i); };
         _treeScroll.AddChild(_tree);
+        _treeScroll.Resized += () => _tree.SetRoom(_treeScroll.Size.X, _treeScroll.Size.Y); // the tree is placed for the box it really got
         _body.AddChild(_treeScroll);
         _detailCol = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         _detailCol.AddThemeConstantOverride("separation", 6);
@@ -194,29 +195,24 @@ public partial class ResearchPanel : Control
         _panel.Size = _dock.Size;
         bool side = ComputerLayout.SideBySide(_dock.Size.X);
         _body.Vertical = !side;
-        float bodyHeight = Math.Max(100f, _dock.Size.Y - 160f); // under the title, the current line and the rules, over the delivery hint
         // The delivery hint is a long paragraph: on a wide page it runs under both columns, so the details beside the tree do not scroll.
         Node howParent = side ? _root : _detailBox;
         if (_howText.GetParent() != howParent) { _howText.GetParent().RemoveChild(_howText); howParent.AddChild(_howText); }
         if (side)
         {
-            float detailW = Math.Clamp(_dock.Size.X * 0.38f, 360f, 600f);
-            _detailCol.CustomMinimumSize = new Vector2(detailW, 0);
+            _detailCol.CustomMinimumSize = new Vector2(ComputerLayout.ResearchDetailWidth(_dock.Size.X), 0);
             _detailCol.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
-            _treeScroll.CustomMinimumSize = new Vector2(0, 0);
-            _tree.SetRoom(_dock.Size.X - detailW - 60f, bodyHeight);
+            _treeScroll.CustomMinimumSize = Vector2.Zero;
         }
         else
         {
-            float treeH = Math.Clamp(_dock.Size.Y * 0.46f, 130f, 420f);
             _detailCol.CustomMinimumSize = Vector2.Zero;
             _detailCol.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            _treeScroll.CustomMinimumSize = new Vector2(0, treeH);
-            _tree.SetRoom(_dock.Size.X - 30f, treeH);
+            _treeScroll.CustomMinimumSize = new Vector2(0, Math.Clamp(_dock.Size.Y * 0.46f, 130f, 420f));
         }
         int bump = side ? 2 : 0; // the page is the focus: the details read bigger
         _desc.AddThemeFontSizeOverride("font_size", UiTheme.Body + bump);
-        _howText.AddThemeFontSizeOverride("font_size", UiTheme.Small + bump / 2);
+        _howText.AddThemeFontSizeOverride("font_size", UiTheme.Small);
         _name.AddThemeFontSizeOverride("font_size", UiTheme.Heading + 2 + bump);
     }
 

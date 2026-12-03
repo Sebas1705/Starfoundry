@@ -360,6 +360,10 @@ public partial class Play
         Check("editor opens docked at a shipyard", ed.IsOpen && BlueprintOpen);
         foreach (var n in new[] { "PlanView", "PlanViewport", "TopBar", "PalettePanel", "SidePanel", "FootBar", "CostPanel", "StatsPanel", "ValidationPanel", "ApplyButton", "RevertButton", "SaveButton", "CloseButton", "DeckSlider", "ToolSelect", "ToolPlace", "ToolMove", "ToolRotate", "ToolDelete", "ToolMirror", "ToolUndo", "ToolRedo", "ViewOrbit", "ViewTop", "ViewSection", "Palette_MiningLaser", "Palette_Cargo", "PlanCamera" })
             Check("node " + n, ed.FindChild(n, true, false) is not null);
+        ed.LayoutProblems(new Vector2(1280, 720)); // refreshes the panels: the tools that depend on the world show
+        Check("collar: a world with docking collars shows the collar tool", ed.FindChild("ToolCollar", true, false) is Button collarButton && collarButton.Visible == s.Draft.UsesPieces, $"pieces={s.Draft.UsesPieces}");
+        Check("shape: a world with hull shapes shows the shape tool", ed.FindChild("ToolShape", true, false) is Button shapeButton && shapeButton.Visible == s.Draft.UsesShapes, $"shapes={s.Draft.UsesShapes}");
+        PaletteChecks(ed);
         Check("the unchanged ship has nothing to apply", !s.Dirty && !s.CanApply && s.Validation.Entries.Any(e => e.Code == "unchanged"));
         var d0 = ed.Describe();
         Check("the real structure is drawn (modules and docking collars)", d0.Contains($"realNodes={s.Draft.Original.Count + s.Draft.OriginalPieces.Count()} "), d0);
@@ -383,6 +387,31 @@ public partial class Play
         ed.ClickCell(_bpSpot);
         Check("a placed module makes the draft dirty", s.Dirty && s.Draft.Modules.ContainsKey(_bpSpot));
         _bpFar = (s.Draft.Modules.Keys.Max(k => k.Mx) + 4, 0, 0);
+    }
+
+    /// <summary>The module palette: a tab per group, a search over all of them, and the tab follows the module in hand.</summary>
+    private void PaletteChecks(BlueprintEditor ed)
+    {
+        var view = (ModulePaletteView)ed.FindChild("Modules", true, false)!;
+        bool Shown(string tile) => ed.FindChild(tile, true, false) is Button { Visible: true };
+        view.ShowGroup(ModuleGroup.Weapons);
+        Check("palette: a tab shows its group only", Shown("Palette_MiningLaser") && Shown("Palette_Gun") && !Shown("Palette_Cargo"));
+        var original = Loc.Lang;
+        Loc.Lang = Language.Es;
+        ed.Open();
+        view.Search("laser");
+        Check("palette: the search crosses the tabs and ignores accents", Shown("Palette_MiningLaser") && Shown("Palette_MiningLaserMk2") && !Shown("Palette_Gun") && !Shown("Palette_Cargo"));
+        view.Search("zzz");
+        Check("palette: nothing matches nonsense", view.Entries.All(e => ed.FindChild("Palette_" + e.Kind, true, false) is Button { Visible: false } || e.Size > 1));
+        view.ClearSearch();
+        Loc.Lang = original;
+        ed.Open();
+        view.ShowGroup(ModuleGroup.Systems);
+        ed.PickKind(ModuleKind.Cargo);
+        ed.LayoutProblems(new Vector2(1280, 720));
+        Check("palette: the tab follows the module in hand", view.Group == ModuleGroup.Hull && ed.FindChild("Palette_Cargo", true, false) is Button { Visible: true, ButtonPressed: true });
+        ed.SetTool(BlueprintTool.Select);
+        view.ShowGroup(ModuleGroup.Systems);
     }
 
     private void BlueprintCheckEdited()

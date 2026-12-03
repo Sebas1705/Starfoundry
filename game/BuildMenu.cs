@@ -196,13 +196,17 @@ public partial class BuildMenu : Control
         _dRow.Vertical = Wide;
         _dPane.SizeFlagsVertical = Wide ? SizeFlags.ExpandFill : SizeFlags.ShrinkBegin;
         int bump = Wide ? 4 : 0;
-        _dPreview.CustomMinimumSize = Wide ? new Vector2(150, 150) : new Vector2(104, 104);
+        bool tall = _dock.Size.Y >= TallFrom; // a short page keeps the details inside it: a smaller preview and fewer lines
+        _dPreview.CustomMinimumSize = !Wide ? new Vector2(104, 104) : tall ? new Vector2(150, 150) : new Vector2(120, 120);
         _dName.MaxFont = UiTheme.Heading + 2 + bump;
         _dRole.MaxFont = UiTheme.Small + bump;
-        _dDesc.MaxFont = UiTheme.Small + 1 + bump; _dDesc.MaxLines = Wide ? 6 : 3;
+        _dDesc.MaxFont = UiTheme.Small + 1 + bump; _dDesc.MaxLines = !Wide ? 3 : tall ? 6 : 4;
         _dStatus.MaxFont = UiTheme.Small + 1 + bump;
+        foreach (var label in new[] { _dName, _dRole, _dDesc, _dStatus }) label.Invalidate(); // or the fit of a taller page stays
         _dPane.CustomMinimumSize = Wide ? new Vector2(DetailWidth, 0) : new Vector2(0, 118);
     }
+
+    private const float TallFrom = 600f;
 
     private bool Wide => ComputerLayout.SideBySide(_dock.Size.X);
 
@@ -274,6 +278,8 @@ public partial class BuildMenu : Control
     public void Refresh(Vector2 viewport)
     {
         if (!Visible) return;
+        // a first layout pass of the wrapping texts may stretch the panel past the page, and a panel nothing lays out does not shrink again on its own
+        if (_panel.Size != _dock.Size) _panel.Size = _dock.Size;
         var all = _entries();
         var categories = BuildCatalog.Categories.Where(c => all.Any(e => e.Category == c)).ToList();
         if (categories.Count > 0 && !categories.Contains(_tab)) _tab = categories[0];

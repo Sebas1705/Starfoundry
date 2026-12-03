@@ -63,6 +63,20 @@ public static class ComputerLayout
     /// <summary>True when a page of this width splits into columns.</summary>
     public static bool SideBySide(float pageWidth) => pageWidth >= SideBySideFrom;
 
+    /// <summary>The width of the details beside the research tree on a wide page: the tree gets the rest.</summary>
+    public static float ResearchDetailWidth(float pageWidth) => Math.Clamp(pageWidth * 0.32f, 340f, 560f);
+
+    /// <summary>The largest and the smallest side of a cell of the classic designer's grid.</summary>
+    public const float MaxCell = 46f, MinCell = 24f;
+
+    /// <summary>The side of the square cells of a grid of <paramref name="columns"/> by <paramref name="rows"/> that fits an area, between <see cref="MinCell"/> (a larger grid then scrolls) and <see cref="MaxCell"/>.</summary>
+    public static float GridCell(float width, float height, int columns, int rows, float gap)
+    {
+        float w = (width - gap * Math.Max(0, columns - 1)) / Math.Max(1, columns);
+        float h = (height - gap * Math.Max(0, rows - 1)) / Math.Max(1, rows);
+        return Math.Clamp(MathF.Floor(Math.Min(w, h)), MinCell, MaxCell);
+    }
+
     /// <summary>How many columns of <paramref name="cell"/>-wide cells fit in <paramref name="width"/> with <paramref name="gap"/> between them (at least one).</summary>
     public static int Columns(float width, float cell, float gap) => Math.Max(1, (int)((width + gap) / (cell + gap)));
 }

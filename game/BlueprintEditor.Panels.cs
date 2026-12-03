@@ -81,9 +81,10 @@ public partial class BlueprintEditor
 
         // tools, palette and view
         foreach (var (t, b) in _toolButtons) b.SetPressedNoSignal(s.Tool == t);
-        if (_shapeRow is not null) { _shapeRow.Visible = s.Draft.UsesShapes && s.Tool == BlueprintTool.Shape; if (_toolButtons.TryGetValue(BlueprintTool.Shape, out var shapeTool)) shapeTool.Visible = s.Draft.UsesShapes; foreach (var (f, b) in _shapeButtons) b.SetPressedNoSignal(s.ShapeFamily == f); }
-        foreach (var (k, b) in _palette) b.SetPressedNoSignal(s.Tool == BlueprintTool.Place && s.Kind == k && s.LargeSize == 1);
-        foreach (var (k, n, b) in _largePalette) b.SetPressedNoSignal(s.Tool == BlueprintTool.Place && s.Kind == k && s.LargeSize == n);
+        _toolButtons[BlueprintTool.Collar].Visible = s.Draft.UsesPieces;
+        _toolButtons[BlueprintTool.Shape].Visible = s.Draft.UsesShapes;
+        if (_shapeRow is not null) { _shapeRow.Visible = s.Draft.UsesShapes && s.Tool == BlueprintTool.Shape; foreach (var (f, b) in _shapeButtons) b.SetPressedNoSignal(s.ShapeFamily == f); }
+        _modules.SetPicked(s.Tool == BlueprintTool.Place && s.Kind is { } held ? new PaletteEntry(held, s.LargeSize) : null);
         SyncViewButtons();
         _undo.Disabled = !(s.FloorModule is not null ? s.Interior.CanUndo : s.Draft.CanUndo);
         _redo.Disabled = !(s.FloorModule is not null ? s.Interior.CanRedo : s.Draft.CanRedo);

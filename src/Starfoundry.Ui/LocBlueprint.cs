@@ -12,6 +12,13 @@ public static partial class Loc
         ["bp.open"] = ("Abrir el plano 3D", "Open the 3D plan"),
         ["bp.palette"] = ("Módulos", "Modules"),
         ["bp.tools"] = ("Herramientas", "Tools"),
+        ["bp.palette.search"] = ("Buscar módulo", "Search modules"),
+        ["bp.palette.none"] = ("Ningún módulo coincide", "No module matches"),
+        ["bp.palette.group.systems"] = ("Sistemas", "Systems"),
+        ["bp.palette.group.hull"] = ("Casco", "Hull"),
+        ["bp.palette.group.weapons"] = ("Armas", "Weapons"),
+        ["bp.palette.group.support"] = ("Apoyo", "Support"),
+        ["bp.palette.group.large"] = ("Grandes", "Large"),
         ["bp.view"] = ("Vista", "View"),
 
         // tools
