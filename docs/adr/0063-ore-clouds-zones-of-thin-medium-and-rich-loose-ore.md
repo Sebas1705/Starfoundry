@@ -69,3 +69,13 @@ No seed lacks a rock in scanner range at the start. At random points, 0.0 percen
 - **A bigger or richer cluster only.** Rejected: clusters are far apart by design (ADR 0053); the dead stretch between them is the complaint.
 - **Move the start anchor next to a cluster.** Rejected: it fixes one start; every system anchor needs the same.
 - **Make thin zones weak clusters.** Rejected: a cluster has an edge and a core the nav screen can name; a zone is a field, and it should not look like a target.
+
+## Addendum: the ore zone layer of the map (client only)
+
+The zones are drawn on the Map page of the ship computer. This settles the haze this ADR left open; the scanner mode that reads a zone stays open.
+
+- **A layer, off by default.** A button in the top right corner of the map (`Ore zones` / `Zonas de mineral`, saved as `ore_zones`) swaps the galaxy or system map for a top-down chart of a horizontal slice through the field at the ship's height. Pressing it again brings the map back. Dragging and the arrows turn the chart, the wheel zooms.
+- **What it tells, and no more.** Only the zone class (thin, medium, rich) and where the field ends. It names no ore of a region, marks no rock and no cluster, and reaches only as far as the navigation range (150 km on the starter ship, farther with antennas), the horizon within which the navigation page already charts clusters from the seed. Beyond it the chart is blank. The scanner circle is drawn for scale; finding rocks is still the scanner's job.
+- **Legend** in es and en: the three zones, "no rocks" beyond the field radius of every anchor, the zone the ship is in, and that the chart is a slice and no zone is empty.
+- **Deterministic and cheap.** `OreZoneChart` (engine-free) samples 96 by 96 points on a lattice of the world (whole squares, about 3 km at the base range), one square short of the range so that the rounding of the centre never shows anything beyond it. `OreZoneCache` samples again only when the ship crosses a square, the range changes or the world changes, and only while the layer is on and the map open; the result is one texture, drawn in one call.
+- No simulation change, no log version, no replay impact. `OreZoneChartTests` covers the lattice, the range limit at the worst rounding, the cache, determinism and agreement with `OreZoneAt` on the shipped content, and the setting. `--ore-shot=path` saves the captures and prints the sampling cost.

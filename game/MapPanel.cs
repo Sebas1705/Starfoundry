@@ -108,6 +108,7 @@ public partial class MapPanel : Control
         DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.02f, 0.03f, 0.06f, 0.9f));
         DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.4f, 0.5f, 0.7f, 0.6f), filled: false, width: 1f);
         _hits.Clear();
+        if (OreView) { DrawOreZones(); return; }
         if (SystemView) { DrawSystem(); return; }
         if (_galaxy is null) return;
         var font = ThemeDB.FallbackFont;

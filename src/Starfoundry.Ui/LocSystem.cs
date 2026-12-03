@@ -22,6 +22,21 @@ public static partial class Loc
         ["map.fromStar"] = ("a {0} de la estrella", "{0} from the star"),
         ["map.away"] = ("a {0}", "{0} away"),
 
+        ["map.ore"] = ("Zonas de mineral", "Ore zones"),
+        ["map.oreTip"] = ("Muestra u oculta las zonas de roca suelta (escasa, media y rica) alrededor de la nave, hasta el alcance de navegación.", "Shows or hides the zones of loose rock (thin, medium and rich) round the ship, up to the navigation range."),
+        ["map.ore.title"] = ("Densidad de roca suelta", "Loose rock density"),
+        ["map.ore.thin"] = ("Escasa", "Thin"),
+        ["map.ore.medium"] = ("Media", "Medium"),
+        ["map.ore.rich"] = ("Rica", "Rich"),
+        ["map.ore.noField"] = ("Sin rocas", "No rocks"),
+        ["map.ore.note"] = ("Corte a tu altura. Ninguna zona está vacía.", "Slice at your height. No zone is empty."),
+        ["map.ore.hereThin"] = ("Estás en una zona escasa", "You are in a thin zone"),
+        ["map.ore.hereMedium"] = ("Estás en una zona media", "You are in a medium zone"),
+        ["map.ore.hereRich"] = ("Estás en una zona rica", "You are in a rich zone"),
+        ["map.ore.hereNone"] = ("Estás fuera del campo de rocas", "You are outside the rock field"),
+        ["map.ore.nav"] = ("Navegación {0}", "Nav range {0}"),
+        ["map.ore.scan"] = ("Escáner {0}", "Scanner {0}"),
+
         ["scan.void"] = ("El escáner no encuentra nada: en el vacío entre sistemas solo alcanzas a {0}.", "The scanner finds nothing: in the void between the systems it only reaches {0}."),
         ["nav.rangeVoid"] = ("Alcance de navegación: {0}. Más allá, ve hacia el ancla con el mapa.", "Navigation range: {0}. Beyond it, head for an anchor using the map."),
 

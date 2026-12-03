@@ -124,7 +124,7 @@ public partial class Play
             float dist = (View.FromCells(p.X, p.Y, p.Z) - ship).LengthSquared();
             if (dist < bestD) { bestD = dist; best = d; }
         }
-        if (best < 0) return;
+        if (best < 0 || !DepositMarkInReach(best)) return; // ice a system away is no step to take from here
         var q = Net.DepositPosition(best);
         add(L("mark.ice"), new Color(0.55f, 0.9f, 1f), View.FromCells(q.X, q.Y, q.Z), 6f, best);
     }

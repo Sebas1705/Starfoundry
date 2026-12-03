@@ -31,7 +31,7 @@ public partial class MapPanel
     {
         _sys = data;
         EnsureViewButton();
-        _viewButton!.Visible = data is not null;
+        _viewButton!.Visible = data is not null && !OreView; // the ore zone layer has its own chart: the galaxy and system switch waits behind it
         _viewButton.Text = _systemView ? Loc.T("map.galaxyView") : Loc.T("map.systemView");
         _viewButton.TooltipText = Loc.T("map.systemViewTip");
         QueueRedraw();

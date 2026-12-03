@@ -16,6 +16,9 @@ public partial class MarkerLayer : Control
     private const int FontSize = 12;
     private Item[] _items = Array.Empty<Item>();
 
+    /// <summary>The marks of the last frame (the captures print them).</summary>
+    public IReadOnlyList<Item> Current => _items;
+
     /// <summary>Labels stay left of this x (the build and research panels dock at the right and would hide them); 0 means the whole width.</summary>
     public float RightLimit;
 

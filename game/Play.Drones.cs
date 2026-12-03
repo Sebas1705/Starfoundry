@@ -144,7 +144,7 @@ public partial class Play
         foreach (int id in _droneStructs)
         {
             int dep = Net.AssignedDeposit(id);
-            if (RockMarksNow && dep >= 0 && dep != _selectedDeposit && Net.IsDepositRevealed(dep))
+            if (RockMarksNow && dep >= 0 && dep != _selectedDeposit && Net.IsDepositRevealed(dep) && DepositMarkInReach(dep))
             {
                 var p = Net.DepositPosition(dep);
                 add($"{ItemName(Net.DepositItem(dep))} - {L("mark.drones")}", new Color(1f, 0.72f, 0.2f), View.FromCells(p.X, p.Y, p.Z), 6f, dep);
@@ -164,7 +164,7 @@ public partial class Play
                 float dist = (View.FromCells(p.X, p.Y, p.Z) - eye).LengthSquared();
                 if (dist < bestD) { bestD = dist; best = d; }
             }
-            if (best < 0) continue;
+            if (best < 0 || !DepositMarkInReach(best)) continue;
             var q = Net.DepositPosition(best);
             add(L("mark.droneTarget"), new Color(1f, 0.72f, 0.2f), View.FromCells(q.X, q.Y, q.Z), 6f, best);
             break;
