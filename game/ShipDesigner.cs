@@ -24,12 +24,13 @@ public partial class ShipDesigner : Control
     private readonly Func<ItemStack[], string> _stacks;
     private readonly ShipDesignEditor _editor = new();
     private readonly Dictionary<(int, int, int), Button> _cells = new();
-    private readonly List<(ModuleKind Kind, Button Button)> _palette = new();
+    private ModulePaletteView _modules = null!;
+    private ScrollContainer _gridScroll = null!;
 
     private GridContainer _grid = null!;
     private HFlowContainer _costFlow = null!;
     private IconLabel _status = null!;
-    private Label _layerLabel = null!, _selected = null!, _cost = null!, _weapons = null!, _hint = null!;
+    private Label _layerLabel = null!, _selected = null!, _cost = null!, _weapons = null!;
     private Button _remove = null!, _move = null!, _upgrade = null!, _apply = null!, _revert = null!;
     private SubViewport _view = null!;
     private Node3D _shipRoot = null!, _pivot = null!;
@@ -62,7 +63,7 @@ public partial class ShipDesigner : Control
         _stacks = stacks;
         Visible = false;
         UiFx.Present(this); // fades and grows in instead of popping
-        MouseFilter = MouseFilterEnum.Stop;
+        MouseFilter = MouseFilterEnum.Ignore; // the root only hosts the page: the strip of the computer and the HUD around it stay clickable
     }
 
     public ShipDesignEditor Editor => _editor;
@@ -81,155 +82,151 @@ public partial class ShipDesigner : Control
     };
 
     private PanelContainer? _frame;
-    private float _topInset;
+    private Rect2 _page = new(77, 68, 1126, 494);
 
-    /// <summary>Extra space above the window (the tab strip of the ship computer sits there).</summary>
-    public float TopInset
+    /// <summary>The rectangle the designer fills: the page of the ship computer, set by the game from the viewport (it leaves the key panel free).</summary>
+    public Rect2 Page
     {
-        get => _topInset;
+        get => _page;
         set
         {
-            _topInset = value;
-            if (_frame is not null) _frame.OffsetTop = 24 + value;
+            if (_page == value) return;
+            _page = value;
+            ApplyPage();
         }
+    }
+
+    /// <summary>The panel on screen (what the layout audit measures against the key panel).</summary>
+    public Control? Frame => _frame;
+
+    private void ApplyPage()
+    {
+        if (_frame is null) return;
+        _frame.CustomMinimumSize = _page.Size;
+        _frame.Position = _page.Position;
+        _frame.Size = _page.Size;
     }
 
     public override void _Ready()
     {
         Theme = UiTheme.Create();
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var dim = new ColorRect { Color = new Color(0f, 0f, 0.02f, 0.72f), MouseFilter = MouseFilterEnum.Stop };
-        dim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(dim);
 
-        var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
+        var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Stop, Name = "DesignerFrame" };
         _frame = panel;
         panel.AddThemeStyleboxOverride("panel", UiTheme.Dock());
-        panel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        panel.OffsetLeft = 36; panel.OffsetRight = -36; panel.OffsetTop = 24 + _topInset; panel.OffsetBottom = -24;
         AddChild(panel);
 
         var root = new VBoxContainer();
-        root.AddThemeConstantOverride("separation", 8);
+        root.AddThemeConstantOverride("separation", 6);
         panel.AddChild(root);
 
         var head = new HBoxContainer();
-        var titles = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        var title = UiKit.Text(24, Colors.White); title.Text = Loc.T("designer.title"); title.Name = "Title";
-        head.AddChild(new IconRect("tool:designer", 30, UiTheme.Gold, tooltip: false));
-        var sub = UiKit.Text(13, Muted); sub.Text = Loc.T("designer.subtitle");
-        titles.AddChild(title); titles.AddChild(sub);
-        head.AddChild(titles);
-        var plan = UiKit.Button(Loc.T("bp.classic.openPlan"), () => PlanRequested?.Invoke(), 14); plan.Name = "OpenPlanButton";
+        head.AddThemeConstantOverride("separation", 8);
+        head.AddChild(new IconRect("tool:designer", 26, UiTheme.Gold, tooltip: false));
+        var title = UiKit.Text(UiTheme.Title, Colors.White); title.Text = Loc.T("designer.title"); title.Name = "Title";
+        head.AddChild(title);
+        var sub = UiKit.Text(12, Muted); sub.Text = Loc.T("designer.subtitle"); sub.TooltipText = sub.Text; sub.MouseFilter = MouseFilterEnum.Pass;
+        sub.SizeFlagsHorizontal = SizeFlags.ExpandFill; sub.ClipText = true; sub.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; sub.VerticalAlignment = VerticalAlignment.Center;
+        head.AddChild(sub);
+        var plan = UiKit.Button(Loc.T("bp.classic.openPlan"), () => PlanRequested?.Invoke(), 13); plan.Name = "OpenPlanButton";
         head.AddChild(plan);
-        head.AddChild(UiKit.Button(Loc.T("designer.close"), () => CloseRequested?.Invoke(), 14));
+        head.AddChild(UiKit.Button(Loc.T("designer.close"), () => CloseRequested?.Invoke(), 13));
         root.AddChild(head);
 
         var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        body.AddThemeConstantOverride("separation", 14);
+        body.AddThemeConstantOverride("separation", 12);
         root.AddChild(body);
 
         // left: the 3D preview and what the layout adds up to
-        var left = new VBoxContainer { CustomMinimumSize = new Vector2(360, 0) };
-        left.AddThemeConstantOverride("separation", 6);
-        var previewTitle = UiKit.Text(15, Muted); previewTitle.Text = Loc.T("designer.preview");
-        left.AddChild(previewTitle);
-        var container = new SubViewportContainer { Stretch = true, CustomMinimumSize = new Vector2(360, 300), MouseFilter = MouseFilterEnum.Stop, Name = "Preview" };
+        var left = new VBoxContainer { CustomMinimumSize = new Vector2(290, 0) };
+        left.AddThemeConstantOverride("separation", 4);
+        var container = new SubViewportContainer { Stretch = true, CustomMinimumSize = new Vector2(290, 110), SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Stop, Name = "Preview", TooltipText = Loc.T("designer.preview") };
         container.GuiInput += OnPreviewInput;
-        _view = new SubViewport { OwnWorld3D = true, TransparentBg = false, Msaa3D = Viewport.Msaa.Msaa2X, Size = new Vector2I(360, 300), RenderTargetUpdateMode = SubViewport.UpdateMode.Always };
+        _view = new SubViewport { OwnWorld3D = true, TransparentBg = false, Msaa3D = Viewport.Msaa.Msaa2X, Size = new Vector2I(290, 200), RenderTargetUpdateMode = SubViewport.UpdateMode.Always };
         container.AddChild(_view);
         left.AddChild(container);
         BuildPreviewScene();
-        _weapons = UiKit.Text(14, Colors.White); _weapons.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _weapons = UiKit.Text(12, Colors.White); _weapons.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         left.AddChild(_weapons);
-        _hint = UiKit.Text(12, Muted); _hint.AutowrapMode = TextServer.AutowrapMode.WordSmart; _hint.Text = Loc.T("designer.hardpointHint");
-        left.AddChild(_hint);
+        var hint = UiKit.Text(11, Muted); hint.AutowrapMode = TextServer.AutowrapMode.WordSmart; hint.Text = Loc.T("designer.hardpointHint");
+        left.AddChild(hint);
         body.AddChild(left);
 
-        // centre: the layer of the grid
+        // centre: the layer of the grid, its cells sized to the room so a ship of ordinary size needs no scrolling
         var centre = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        centre.AddThemeConstantOverride("separation", 6);
-        var bar = new HBoxContainer();
+        centre.AddThemeConstantOverride("separation", 3);
+        var bar = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         bar.AddChild(UiKit.Button(Loc.T("designer.layerDown"), () => { _layer--; _signature = ""; }, 13, 80));
-        _layerLabel = UiKit.Text(15, Colors.White); _layerLabel.CustomMinimumSize = new Vector2(170, 0); _layerLabel.HorizontalAlignment = HorizontalAlignment.Center;
+        _layerLabel = UiKit.Text(14, Colors.White); _layerLabel.CustomMinimumSize = new Vector2(170, 0); _layerLabel.HorizontalAlignment = HorizontalAlignment.Center;
         bar.AddChild(_layerLabel);
         bar.AddChild(UiKit.Button(Loc.T("designer.layerUp"), () => { _layer++; _signature = ""; }, 13, 80));
         centre.AddChild(bar);
-        var bow = UiKit.Text(12, Muted); bow.Text = "^ " + Loc.T("designer.front"); bow.HorizontalAlignment = HorizontalAlignment.Center;
+        var bow = UiKit.Text(11, Muted); bow.Text = "^ " + Loc.T("designer.front"); bow.HorizontalAlignment = HorizontalAlignment.Center;
         centre.AddChild(bow);
-        var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, Name = "GridScroll" };
+        _gridScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, Name = "GridScroll" };
+        _gridScroll.Resized += () => _signature = "";
+        var middle = new CenterContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
         _grid = new GridContainer();
-        _grid.AddThemeConstantOverride("h_separation", 3);
-        _grid.AddThemeConstantOverride("v_separation", 3);
-        scroll.AddChild(_grid);
-        centre.AddChild(scroll);
-        var stern = UiKit.Text(12, Muted); stern.Text = "v " + Loc.T("designer.back"); stern.HorizontalAlignment = HorizontalAlignment.Center;
+        _grid.AddThemeConstantOverride("h_separation", (int)CellGap);
+        _grid.AddThemeConstantOverride("v_separation", (int)CellGap);
+        middle.AddChild(_grid);
+        _gridScroll.AddChild(middle);
+        centre.AddChild(_gridScroll);
+        var stern = UiKit.Text(11, Muted); stern.Text = "v " + Loc.T("designer.back"); stern.HorizontalAlignment = HorizontalAlignment.Center;
         centre.AddChild(stern);
         body.AddChild(centre);
 
-        // right: the module list and the selected module
-        var right = new VBoxContainer { CustomMinimumSize = new Vector2(400, 0) };
+        // right: the module palette (the same tabs, tiles and search as the 3D plan) and the selected module
+        var right = new VBoxContainer { CustomMinimumSize = new Vector2(340, 0) };
         right.AddThemeConstantOverride("separation", 4);
-        var palTitle = UiKit.Text(15, Muted); palTitle.Text = Loc.T("designer.palette");
-        right.AddChild(palTitle);
-        var palScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        var pal = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill }; // two columns, so the whole module list shows without scrolling
-        pal.AddThemeConstantOverride("v_separation", 2);
-        pal.AddThemeConstantOverride("h_separation", 4);
-        foreach (var kind in ShipDesignEditor.Catalogue(_content).Where(k => k != ModuleKind.Dock || !_world().Network.DockPieceRules)) // ADR 0047: no dock module in a world with docking collars
-        {
-            var k = kind;
-            var b = UiKit.Button(KindName(k), () => PickKind(k), 13);
-            b.Alignment = HorizontalAlignment.Left;
-            b.Icon = Icons.Get(IconCatalog.ForModule(k), 24);
-            b.ExpandIcon = false;
-            b.AddThemeConstantOverride("icon_max_width", 20);
-            b.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            b.CustomMinimumSize = new Vector2(0, 29);
-            b.AddThemeConstantOverride("h_separation", 8);
-            b.AddThemeColorOverride("icon_normal_color", ModuleModels.RoleColour(k).Lightened(0.3f));
-            b.AddThemeColorOverride("icon_hover_color", Colors.White);
-            b.AddThemeColorOverride("icon_pressed_color", Colors.White);
-            b.AddThemeColorOverride("icon_hover_pressed_color", Colors.White);
-            b.TooltipText = Loc.T("module." + k.ToString().ToLowerInvariant() + ".purpose");
-            b.ToggleMode = true;
-            pal.AddChild(b);
-            UiTheme.StyleButton(b);
-            foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" }) // tighter rows than the theme's buttons
-                if (b.GetThemeStylebox(state).Duplicate() is StyleBox sb) { sb.ContentMarginTop = sb.ContentMarginBottom = 2f; sb.ContentMarginLeft = sb.ContentMarginRight = 6f; b.AddThemeStyleboxOverride(state, sb); }
-            _palette.Add((k, b));
-        }
-        palScroll.AddChild(pal);
-        palScroll.CustomMinimumSize = new Vector2(0, 120);
-        right.AddChild(palScroll);
-        right.AddChild(new HSeparator { CustomMinimumSize = new Vector2(0, 10) }); // keeps the selection text off the clipped end of the list
-        _selected = UiKit.Text(14, Colors.White); _selected.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _modules = new ModulePaletteView(_content, "Modules");
+        _modules.Picked += e => PickKind(e.Kind);
+        right.AddChild(_modules);
+        _selected = UiKit.Text(13, Colors.White); _selected.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         right.AddChild(_selected);
         var row = new HBoxContainer();
-        _remove = UiKit.Button(Loc.T("designer.remove"), RemoveSelected, 13);
-        _move = UiKit.Button(Loc.T("designer.move"), StartMove, 13);
-        row.AddChild(_remove); row.AddChild(_move);
+        row.AddThemeConstantOverride("separation", 6);
+        _remove = UiKit.Button(Loc.T("designer.remove"), RemoveSelected, 12);
+        _move = UiKit.Button(Loc.T("designer.move"), StartMove, 12);
+        _upgrade = UiKit.Button("", UpgradeSelected, 12);
+        _upgrade.SizeFlagsHorizontal = SizeFlags.ExpandFill; _upgrade.ClipText = true; _upgrade.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        row.AddChild(_remove); row.AddChild(_move); row.AddChild(_upgrade);
         right.AddChild(row);
-        _upgrade = UiKit.Button("", UpgradeSelected, 13);
-        right.AddChild(_upgrade);
         body.AddChild(right);
 
-        // bottom: the verdict, the price and the buttons
+        // bottom: the verdict, the price (or, with nothing staged, how to use the grid) and the buttons
         var foot = new HBoxContainer();
-        foot.AddThemeConstantOverride("separation", 12);
+        foot.AddThemeConstantOverride("separation", 10);
         var texts = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _status = new IconLabel(15, 18, Colors.White); _status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        texts.AddThemeConstantOverride("separation", 2);
+        _status = new IconLabel(14, 16, Colors.White); _status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _costFlow = new HFlowContainer { MouseFilter = MouseFilterEnum.Pass };
         _costFlow.AddThemeConstantOverride("h_separation", 12);
-        _cost = UiKit.Text(13, Muted); _cost.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _cost = UiKit.Text(12, Muted); _cost.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         texts.AddChild(_status); texts.AddChild(_cost); texts.AddChild(_costFlow);
         foot.AddChild(texts);
-        _revert = UiKit.Button(Loc.T("designer.revert"), () => { _editor.Revert(); _sel = null; _moving = false; _signature = ""; }, 14);
-        _apply = UiKit.Button(Loc.T("designer.apply"), () => ApplyRequested?.Invoke(_editor.ToCommand()), 16, 170);
+        _revert = UiKit.Button(Loc.T("designer.revert"), () => { _editor.Revert(); _sel = null; _moving = false; _signature = ""; }, 13);
+        _apply = UiKit.Button(Loc.T("designer.apply"), () => ApplyRequested?.Invoke(_editor.ToCommand()), 15, 150);
+        _revert.SizeFlagsVertical = _apply.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         foot.AddChild(_revert); foot.AddChild(_apply);
         root.AddChild(foot);
-        var legend = UiKit.Text(12, Muted); legend.Text = Loc.T("designer.hint"); legend.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        root.AddChild(legend);
+        ApplyPage();
+    }
+
+    private const float CellGap = 3f;
+
+    /// <summary>The module tiles of the kinds a ship may hold (ADR 0047: no dock module in a world with docking collars).</summary>
+    private void FillModules()
+    {
+        var items = new List<PaletteItem>();
+        foreach (var kind in ShipDesignEditor.Catalogue(_content).Where(k => k != ModuleKind.Dock || !_world().Network.DockPieceRules))
+        {
+            var cost = _content.Structures is { } sc ? sc.ModuleCost(kind) : Array.Empty<ItemStack>();
+            string tip = KindName(kind) + "\n" + Loc.T("module." + kind.ToString().ToLowerInvariant() + ".purpose") + (cost.Length > 0 ? "\n" + _stacks(cost) : "");
+            items.Add(new PaletteItem(new PaletteEntry(kind), "Designer_" + kind, KindName(kind), tip, cost));
+        }
+        _modules.Fill(items);
     }
 
     // ---- state ---------------------------------------------------------------------------------------------
@@ -237,6 +234,8 @@ public partial class ShipDesigner : Control
     /// <summary>Opens the designer on the ship's current layout.</summary>
     public void Open()
     {
+        _modules.ClearSearch();
+        FillModules();
         Reload();
         UiFx.Cancel(this);
         Visible = true;
@@ -260,13 +259,14 @@ public partial class ShipDesigner : Control
     {
         _kind = kind;
         _moving = false;
-        foreach (var (k, b) in _palette) b.SetPressedNoSignal(k == kind);
+        _modules.SetPicked(new PaletteEntry(kind));
         _signature = "";
     }
 
     /// <summary>Clicks a cell of the grid (also what the buttons do): add the chosen kind to a free cell, select a module, or drop a module being moved.</summary>
     public void ClickCell((int Mx, int My, int Mz) key)
     {
+        _modules.ReleaseSearch();
         if (_moving && _sel is { } from)
         {
             Report(_editor.Move(from, key));
@@ -319,6 +319,8 @@ public partial class ShipDesigner : Control
     public override void _Process(double delta)
     {
         if (!Visible) return;
+        // the first layout pass of the wrapping labels may stretch the panel past the page, and a panel nothing lays out does not shrink again on its own
+        if (_frame is not null && _frame.Size != _page.Size) ApplyPage();
         _time += delta;
         if (!_dragging) _yaw += (float)delta * 0.35f;
         _pivot.Rotation = new Vector3(0f, _yaw, 0f);
@@ -334,6 +336,7 @@ public partial class ShipDesigner : Control
         var (min, max) = _editor.Bounds(1);
         _layerLabel.Text = Loc.T("designer.layer", _layer);
         _grid.Columns = max.X - min.X + 1;
+        _cellSide = ComputerLayout.GridCell(_gridScroll.Size.X, _gridScroll.Size.Y, max.X - min.X + 1, max.Z - min.Z + 1, CellGap);
         foreach (var c in _grid.GetChildren()) { _grid.RemoveChild(c); c.QueueFree(); }
         _cells.Clear();
         for (int z = min.Z; z <= max.Z; z++)
@@ -343,7 +346,7 @@ public partial class ShipDesigner : Control
                 _grid.AddChild(MakeCell(key));
             }
 
-        for (int i = 0; i < _palette.Count; i++) _palette[i].Button.SetPressedNoSignal(_palette[i].Kind == _kind);
+        _modules.SetPicked(_kind is { } held ? new PaletteEntry(held) : null);
 
         // the selected module
         if (_sel is { } s && _editor.Modules.TryGetValue(s, out var sk))
@@ -374,7 +377,7 @@ public partial class ShipDesigner : Control
         {
             _status.Text = Loc.T("designer.unchanged"); _status.AddThemeColorOverride("font_color", Muted);
             _status.SetIcon("tool:info", Muted);
-            _cost.Text = "";
+            _cost.Text = Loc.T("designer.hint");
             _apply.Disabled = true;
         }
         else
@@ -412,9 +415,12 @@ public partial class ShipDesigner : Control
         RebuildPreview();
     }
 
+    private float _cellSide = ComputerLayout.MaxCell;
+
     private Button MakeCell((int Mx, int My, int Mz) key)
     {
-        var b = new Button { CustomMinimumSize = new Vector2(46, 40), FocusMode = FocusModeEnum.None };
+        var b = new Button { CustomMinimumSize = new Vector2(_cellSide, _cellSide), FocusMode = FocusModeEnum.None, ExpandIcon = false, IconAlignment = HorizontalAlignment.Center };
+        int icon = (int)MathF.Min(24f, _cellSide - 8f);
         b.AddThemeFontSizeOverride("font_size", 13);
         Color fill, border = new Color(0.2f, 0.25f, 0.35f);
         int bw = 1;
@@ -423,8 +429,7 @@ public partial class ShipDesigner : Control
             var role = ModuleModels.RoleColour(kind);
             fill = new Color(role.R * 0.45f, role.G * 0.45f, role.B * 0.45f, 0.95f);
             b.Icon = Icons.Get(IconCatalog.ForModule(kind), 24);
-            b.ExpandIcon = false;
-            b.AddThemeConstantOverride("icon_max_width", 24);
+            b.AddThemeConstantOverride("icon_max_width", icon);
             b.AddThemeColorOverride("icon_normal_color", role.Lightened(0.35f));
             b.AddThemeColorOverride("icon_hover_color", Colors.White);
             b.AddThemeColorOverride("icon_pressed_color", Colors.White);

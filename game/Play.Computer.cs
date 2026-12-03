@@ -271,7 +271,7 @@ public partial class Play
                 if (_designer is not null)
                 {
                     SetLaser(false);
-                    _designer.TopInset = DesignerTopInset();
+                    _designer.Page = DockRect(GetViewport().GetVisibleRect().Size);
                     _designer.Open();
                 }
                 break;
@@ -358,9 +358,6 @@ public partial class Play
         }
     }
 
-    /// <summary>The designer takes the whole view under the strip.</summary>
-    private float DesignerTopInset() => ComputerFrameFor(GetViewport().GetVisibleRect().Size).Strip.Bottom + 4f;
-
     /// <summary>Lays the strip, the dimming and the pages that are not panels of their own in the centred frame (<see cref="ComputerLayout"/>).</summary>
     private void UpdateComputer(Vector2 size)
     {
@@ -372,7 +369,7 @@ public partial class Play
         var page = DockRect(size);
         // The strip keeps one width and place whatever tab is open: tabs that move under the cursor when one is chosen make the next click land on another tab.
         _computerBar.Set(new Vector2(frame.Strip.X, frame.Strip.Y), _computerTab, ComputerAvail);
-        _computerDim.Visible = _computerTab != ComputerTab.Designer;
+        _computerDim.Visible = true;
         bool cards = _computerTab is ComputerTab.Info or ComputerTab.Map;
         _computerBack.Visible = cards;
         if (cards) { _computerBack.Position = page.Position; _computerBack.Size = page.Size; }
@@ -384,7 +381,6 @@ public partial class Play
             _sysColumns.Vertical = !ComputerLayout.SideBySide(page.Size.X);
             if (++_computerFrame % 6 == 0) RefreshSystemsPage();
         }
-        if (_computerTab == ComputerTab.Designer && _designer is not null) _designer.TopInset = DesignerTopInset();
     }
 
     /// <summary>The wheel: the weapon group in flight, the build entries with a tool in hand.</summary>

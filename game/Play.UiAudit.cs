@@ -102,6 +102,16 @@ public partial class Play
         }
         s.Add(("computer.map.ore", () => { CloseAllPanels(); _oreZonesShot = true; OpenComputer(ComputerTab.Map); }));
         s.Add(("computer.designer.classic", () => { CloseAllPanels(); _auditClassicDesigner = true; OpenComputer(ComputerTab.Designer); }));
+        // The module palette of the 3D plan, tab by tab, with the shape families out and with a search typed.
+        foreach (var group in Enum.GetValues<ModuleGroup>().Where(g => g != ModuleGroup.Large))
+        {
+            var g = group;
+            s.Add(("blueprint." + g.ToString().ToLowerInvariant(), () => { CloseAllPanels(); OpenBlueprint(); PaletteOf(_blueprint)?.ShowGroup(g); }));
+        }
+        s.Add(("blueprint.shape", () => { CloseAllPanels(); OpenBlueprint(); _blueprint?.SetTool(BlueprintTool.Shape); }));
+        s.Add(("blueprint.search", () => { CloseAllPanels(); OpenBlueprint(); PaletteOf(_blueprint)?.Search("a"); }));
+        s.Add(("computer.designer.classic.weapons", () => { CloseAllPanels(); _auditClassicDesigner = true; OpenComputer(ComputerTab.Designer); PaletteOf(_designer)?.ShowGroup(ModuleGroup.Weapons); }));
+        s.Add(("computer.designer.classic.staged", () => { CloseAllPanels(); _auditClassicDesigner = true; OpenComputer(ComputerTab.Designer); _designer?.PickKind(ModuleKind.MiningLaser); _designer?.ClickCell((1, 0, 0)); _designer?.ClickCell((1, 0, 0)); }));
         s.Add(("computer.settings.keys", () => { CloseAllPanels(); OpenComputer(ComputerTab.Settings); _settingsPage.Open(MenuScreen.Page.Controls); }));
         foreach (var node in new[] { "core:rapid_loader", "core:repair_drones", "core:advanced_logistics" })
         {
@@ -120,7 +130,6 @@ public partial class Play
             _inventory?.Open(ContainerRef.Hold);
             if (_inventory?.FindSlot(ContainerRef.Person, _content.ItemIndex("core:iron_ore")) is { } slot) _inventory.AskBinFor(slot);
         }));
-        s.Add(("designer", () => { CloseAllPanels(); _designer?.Open(); }));
         // The Save/Load screen (ADR 0049) on the fixture saves: the list with every kind of row, the detail of a damaged file, of other content, of a checkpoint,
         // the filters, and each dialog (load, delete, rename). Opened from the game, so the save-as-new row and the Overwrite button are there.
         s.Add(("saves.save", () => { CloseAllPanels(); OpenSaves(SavesReturn.Game); }));
@@ -167,6 +176,35 @@ public partial class Play
         }));
         s.Add(("hud.detail.detailed.walking", () => { CloseAllPanels(); _hudDetailShot = HudDetail.Detailed; if (_seated) StandUp(); Toasts(); }));
         s.Add(("done", () => { CloseAllPanels(); if (!_seated) { _body = StandSpot; Sit(); } })); // seated again for the next window size
+    }
+
+    private static ModulePaletteView? PaletteOf(Node? editor) => editor?.FindChild("Modules", true, false) as ModulePaletteView;
+
+    /// <summary>
+    /// The pages of the ship computer that are on screen and cover the key panel (bottom right). The computer frame keeps it free by policy
+    /// (<see cref="ComputerLayout.KeyReserve"/>); this measures the panels themselves, the classic designer included, with or without the computer around it.
+    /// </summary>
+    private IEnumerable<UiAudit.Finding> PagesOverKeys()
+    {
+        if (_keyRect.Size.X <= 1f || _keyRect.Size.Y <= 1f || BlueprintOpen) yield break;
+        var pages = new (string Name, Node? Root)[] { ("Designer", _designer), ("Research", _researchPanel), ("Build", _buildMenu), ("Inventory", _inventory), ("Settings", _settingsPage), ("Systems", _systemsPage), ("Back", _computerBack), ("Strip", _computerBar) };
+        foreach (var (name, root) in pages)
+        {
+            if (root is not Control { Visible: true } page) continue;
+            foreach (var panel in page.FindChildren("*", "PanelContainer", true, false).OfType<PanelContainer>().Prepend(page as PanelContainer).OfType<PanelContainer>())
+            {
+                var r = panel.GetGlobalRect();
+                if (!panel.IsVisibleInTree() || !r.Intersects(_keyRect) || InScrollBox(panel, page)) continue; // a row scrolled out of its box is not drawn there
+                yield return new UiAudit.Finding("PAGE_OVER_KEYS", name, "", $"panel [{r.Position.X:0},{r.Position.Y:0} {r.Size.X:0}x{r.Size.Y:0}] over the key panel [{_keyRect.Position.X:0},{_keyRect.Position.Y:0} {_keyRect.Size.X:0}x{_keyRect.Size.Y:0}]", true);
+                break;
+            }
+        }
+    }
+
+    private static bool InScrollBox(Node node, Node root)
+    {
+        for (var p = node.GetParent(); p is not null && p != root; p = p.GetParent()) if (p is ScrollContainer) return true;
+        return false;
     }
 
     // ---- the timing pass -----------------------------------------------------------------------------------
@@ -273,6 +311,7 @@ public partial class Play
                 if (new Rect2(frame.X, frame.Y, frame.Width, frame.Height).Intersects(_keyRect))
                     findings.Add(new UiAudit.Finding("COMPUTER_OVER_KEYS", "ShipComputer", "", $"frame [{frame.X:0},{frame.Y:0} {frame.Width:0}x{frame.Height:0}] over the key panel [{_keyRect.Position.X:0},{_keyRect.Position.Y:0} {_keyRect.Size.X:0}x{_keyRect.Size.Y:0}]", true));
             }
+            findings.AddRange(PagesOverKeys());
             if (_auditShots is not null) { System.IO.Directory.CreateDirectory(_auditShots); GetViewport().GetTexture().GetImage().SavePng(System.IO.Path.Combine(_auditShots, ctx.Replace("/", "_").Replace(":", "_") + ".png")); }
             int errors = UiAudit.Report(ctx, findings);
             _auditErrors += errors + PerfEnd(ctx, _auditSizes[_auditSize]);

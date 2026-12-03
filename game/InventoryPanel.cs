@@ -279,7 +279,7 @@ public partial class InventoryPanel : Control
         bool legacy = net.Rules.LegacyInventory || !net.HasPlayer(Me);
         _legacy.Visible = legacy;
         _body.Visible = !legacy;
-        _hint.Visible = !legacy;
+        _hint.Visible = !legacy && _binPending is null;
         if (legacy)
         {
             _legacy.SetFit(Loc.T("inv.legacy"));
@@ -687,6 +687,7 @@ public partial class InventoryPanel : Control
     private void UpdateHint()
     {
         _confirm.Visible = _binPending is not null;
+        _hint.Visible = _binPending is null; // the question takes the hint's place, so the window does not grow over the key panel
         if (_binPending is { } b)
         {
             _confirmText.Text = Loc.T("inv.bin.confirm", b.Count, Capitalise(Loc.Name("item", ItemIdOf(b.Item))));
