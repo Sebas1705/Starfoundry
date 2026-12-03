@@ -134,14 +134,14 @@ public static class InputActions
     };
 
     private static readonly Dictionary<string, InputAction> ById = All.ToDictionary(a => a.Id);
-    private static IReadOnlyDictionary<string, string[]> _overrides = new Dictionary<string, string[]>();
+    internal static readonly Ambient<IReadOnlyDictionary<string, string[]>> Overrides = new(new Dictionary<string, string[]>());
 
     public static InputAction Get(string id) => ById[id];
 
     public static bool Has(string id) => ById.ContainsKey(id);
 
     /// <summary>The keys of an action: the player's override when there is one, else the default.</summary>
-    public static string[] KeysOf(string id) => _overrides.TryGetValue(id, out var keys) && keys.Length > 0 ? keys : ById[id].Keys;
+    public static string[] KeysOf(string id) => Overrides.Value.TryGetValue(id, out var keys) && keys.Length > 0 ? keys : ById[id].Keys;
 
     /// <summary>The first key of an action, the one the key panel shows and a click on its row presses.</summary>
     public static string Primary(string id) => KeysOf(id)[0];
@@ -151,7 +151,7 @@ public static class InputActions
 
     /// <summary>Replaces the keys of some actions (the player's rebinding, see <see cref="KeyBindingEditor"/>); an unknown action or a wrong key count is ignored.</summary>
     public static void SetOverrides(IReadOnlyDictionary<string, string[]>? overrides) =>
-        _overrides = overrides is null ? new Dictionary<string, string[]>() : overrides.Where(p => ById.TryGetValue(p.Key, out var a) && p.Value.Length == a.Keys.Length).ToDictionary(p => p.Key, p => p.Value);
+        Overrides.Value = overrides is null ? new Dictionary<string, string[]>() : overrides.Where(p => ById.TryGetValue(p.Key, out var a) && p.Value.Length == a.Keys.Length).ToDictionary(p => p.Key, p => p.Value);
 
     /// <summary>The slot (position in the key list) a key has in an action, or -1. Actions with several keys (roll, tabs, the map arrows) read it to know which one was pressed.</summary>
     public static int SlotOf(string id, string key) => Array.IndexOf(KeysOf(id), key);

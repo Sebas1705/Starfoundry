@@ -4,7 +4,6 @@ using Xunit;
 namespace Starfoundry.Sim.Tests;
 
 /// <summary>The engine-free half of the item hover card (ADR 0065): rows, units, shares of the hold and the on-screen placement.</summary>
-[Collection("LocalisedText")]
 public class ItemCardTests
 {
     private static ItemCard Card(Language lang, int count = 180, int cell = -1, int stack = 100, int cap = 800, bool mass = true, bool take = false, string? hint = null)

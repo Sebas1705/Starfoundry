@@ -15,7 +15,9 @@ public enum Language
 /// </summary>
 public static partial class Loc
 {
-    public static Language Lang { get; set; } = Language.En;
+    internal static readonly Ambient<Language> Settings = new(Language.En);
+
+    public static Language Lang { get => Settings.Value; set => Settings.Value = value; }
 
     /// <summary>Culture for number formatting in the current language (decimal comma in Spanish).</summary>
     public static CultureInfo Culture => CultureInfo.GetCultureInfo(Lang == Language.Es ? "es-ES" : "en-US");

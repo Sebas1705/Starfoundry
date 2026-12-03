@@ -4,7 +4,6 @@ using Xunit;
 namespace Starfoundry.Sim.Tests;
 
 /// <summary>ADR 0046: the words the client uses for clusters exist in both languages and take their arguments.</summary>
-[Collection("LocalisedText")]
 public class ClusterWordsTests
 {
     [Fact]
