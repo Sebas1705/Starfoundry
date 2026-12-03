@@ -17,6 +17,7 @@ public static class SettingsStore
     private const string Section = "settings";
 
     private static GameSettings? _current;
+    private static Language? _pinned; // --ui-lang: this run's language, never stored
 
     /// <summary>Raised after a change has been stored and applied.</summary>
     public static event Action? Changed;
@@ -40,6 +41,7 @@ public static class SettingsStore
         // A test flag, not stored: --quality=low|medium|high renders one run at that level (shots, measurements) without touching the settings file.
         foreach (string a in OS.GetCmdlineUserArgs())
             if (a.StartsWith("--quality=", StringComparison.Ordinal) && GraphicsQualities.TryParse(a["--quality=".Length..], out var forced)) _current = _current with { Graphics = forced };
+        _pinned = LaunchFlags.UiLanguage(OS.GetCmdlineUserArgs());
         Apply(_current);
     }
 
@@ -68,6 +70,7 @@ public static class SettingsStore
         EnsureLoaded();
         var s = settings.Clamped();
         if (s == _current) return;
+        if (s.Language != _current!.Language) _pinned = null; // the player chose a language: the launch flag no longer speaks
         _current = s;
         Apply(s);
         Save(s);
@@ -87,7 +90,7 @@ public static class SettingsStore
     /// <summary>The settings that reach the engine: language, master bus volume and the window mode.</summary>
     private static void Apply(GameSettings s)
     {
-        Loc.Lang = s.Language;
+        Loc.Lang = _pinned ?? s.Language;
         KeyBindingStore.Sync(s);
         AudioServer.SetBusVolumeDb(0, s.MasterVolume <= 0.001f ? -80f : Mathf.LinearToDb(s.MasterVolume));
         AudioManager.ApplyBusVolumes(s);

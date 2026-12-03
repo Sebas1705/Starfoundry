@@ -30,9 +30,9 @@ public partial class Play
         void Plan(int gap, Action a) { at += gap; _invShotPlan.Add((at, a)); }
         void Shot(string size, string lang, string name) => Plan(14, () =>
         {
-            string file = $"{path}.{size}.{lang}.{name}.png";
-            GetViewport().GetTexture().GetImage().SavePng(file);
-            GD.Print("INVSHOT saved " + file + " " + GetViewport().GetVisibleRect().Size);
+            ShotFile.Save(GetViewport(), $"{path}.{size}.{lang}.{name}.png", "INVSHOT");
+            var wanted = size.Split('x');
+            if (ShotFile.WrongSize(GetViewport(), int.Parse(wanted[0]), int.Parse(wanted[1]))) GD.PushError($"INVSHOT {name}: the picture is not {size}");
         });
         void Size(int w, int h) => Plan(2, () => SetWindowSize(GetWindow(), w, h));
         void Lang(Language l) => Plan(2, () => Loc.Lang = l);

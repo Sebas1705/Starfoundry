@@ -48,4 +48,13 @@ public class LaunchFlagsTests
 
     [Fact]
     public void ViewOriginWithoutAValueIsAbsent() => Assert.False(LaunchFlags.TryViewOrigin(new[] { "--view-origin" }, out _));
+
+    [Fact]
+    public void TheLanguageFlagPinsTheRunAndTheLastOneWins()
+    {
+        Assert.Null(Starfoundry.Ui.LaunchFlags.UiLanguage(new[] { "--demo" }));
+        Assert.Null(Starfoundry.Ui.LaunchFlags.UiLanguage(new[] { "--ui-lang=fr" }));
+        Assert.Equal(Starfoundry.Ui.Language.Es, Starfoundry.Ui.LaunchFlags.UiLanguage(new[] { "--demo", "--ui-lang=es" }));
+        Assert.Equal(Starfoundry.Ui.Language.En, Starfoundry.Ui.LaunchFlags.UiLanguage(new[] { "--ui-lang=es", "--ui-lang=en" }));
+    }
 }

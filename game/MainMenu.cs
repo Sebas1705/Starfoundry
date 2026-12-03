@@ -201,5 +201,5 @@ public partial class MainMenu : Control
         if (_frame == 100) { Save(path + ".sandbox.png"); GetTree().Quit(); }
     }
 
-    private void Save(string path) => GetViewport().GetTexture().GetImage().SavePng(path);
+    private void Save(string path) => ShotFile.Save(GetViewport(), path, "SHOT");
 }

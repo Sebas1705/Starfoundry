@@ -10,6 +10,22 @@ public static class LaunchFlags
         && !arg.StartsWith("--ui-lang=", System.StringComparison.Ordinal)
         && !arg.StartsWith(ContentLocator.ContentFlag, System.StringComparison.Ordinal);
 
+    /// <summary>The flag that pins the interface language of one run.</summary>
+    public const string UiLanguageFlag = "--ui-lang=";
+
+    /// <summary>
+    /// The language <c>--ui-lang=es|en</c> pins for this run, or null (no flag, or a value that is neither). It outranks the language of the
+    /// settings file, whenever that is loaded, until the player changes the language. With both flags the last one wins.
+    /// </summary>
+    public static Language? UiLanguage(System.Collections.Generic.IReadOnlyList<string> args)
+    {
+        Language? pinned = null;
+        foreach (string a in args)
+            if (a == UiLanguageFlag + "es") pinned = Language.Es;
+            else if (a == UiLanguageFlag + "en") pinned = Language.En;
+        return pinned;
+    }
+
     /// <summary>The debug flag that starts the client view at a far origin: <c>--view-origin=x,y,z</c> or <c>--view-origin x,y,z</c> (cells; ADR 0053).</summary>
     public const string ViewOriginFlag = "--view-origin";
 
