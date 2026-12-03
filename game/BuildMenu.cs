@@ -202,6 +202,7 @@ public partial class BuildMenu : Control
         _dRole.MaxFont = UiTheme.Small + bump;
         _dDesc.MaxFont = UiTheme.Small + 1 + bump; _dDesc.MaxLines = !Wide ? 3 : tall ? 6 : 4;
         _dStatus.MaxFont = UiTheme.Small + 1 + bump;
+        foreach (var label in new[] { _dName, _dRole, _dDesc, _dStatus }) label.Invalidate(); // or the fit of a taller page stays
         _dPane.CustomMinimumSize = Wide ? new Vector2(DetailWidth, 0) : new Vector2(0, 118);
     }
 
