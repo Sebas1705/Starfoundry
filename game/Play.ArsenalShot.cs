@@ -39,9 +39,6 @@ public partial class Play
                 for (int i = 0; i < kinds.Length && i < free.Count; i++) Net.AddStructureModuleUnchecked(ship, free[i].Item1, free[i].Item2, free[i].Item3, kinds[i]);
                 _weaponGroup = WeaponGroup.Laser;
                 _arsenalFitClock = 99.0;
-                var userArgs = OS.GetCmdlineUserArgs();
-                if (userArgs.Contains("--ui-lang=en")) Loc.Lang = Language.En; // the settings apply their language after the setup: pin it again here
-                if (userArgs.Contains("--ui-lang=es")) Loc.Lang = Language.Es;
                 _hudModeShot = HudMode.Full;
                 _hudDetailShot = HudDetail.Standard;
                 _yaw = 0f; _pitch = 0f;

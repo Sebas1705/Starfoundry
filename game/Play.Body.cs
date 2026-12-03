@@ -293,7 +293,6 @@ public partial class Play
                 Save(_walkShotPath + ".wall.png");
                 break;
             case 251: // the workbench (ADR 0031): plates, standing in the hull module and aiming at the bench with no tool in hand
-                if (OS.GetCmdlineUserArgs().Contains("--ui-lang=en")) Loc.Lang = Language.En;
                 _tool = ToolMode.Pointer;
                 Net.GiveItems(Player, _content.ItemIndex("core:iron_ingot"), 20);
                 Net.GiveItems(Player, _content.ItemIndex("core:iron_ore"), 20);

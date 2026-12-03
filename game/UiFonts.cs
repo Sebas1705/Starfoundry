@@ -4,8 +4,9 @@ namespace Starfoundry.Game;
 
 /// <summary>
 /// The bundled fonts (see ASSETS.md and ADR 0037): Inter for body text, Rajdhani SemiBold for titles and headers, JetBrains Mono for
-/// numeric readouts. They are read as raw bytes from <c>res://assets/fonts</c> (no import step, so a fresh checkout needs no editor
-/// pass); when a file is missing the engine's default font is used and nothing throws.
+/// numeric readouts. In a checkout they are read as raw bytes from <c>res://assets/fonts</c> (no import step, so a fresh checkout needs no
+/// editor pass); an exported pack holds only the imported copy, which is loaded then. When neither is there the engine's default font is
+/// used and nothing throws.
 /// </summary>
 public static class UiFonts
 {
@@ -30,11 +31,17 @@ public static class UiFonts
         _mono = Read("res://assets/fonts/jetbrains-mono/JetBrainsMono-Regular.ttf");
     }
 
+    /// <summary>True when the game gets a font from this path, raw or imported (the self-check).</summary>
+    public static bool Loads(string path) => Read(path) is not null;
+
     private static Font? Read(string path)
     {
-        byte[] data = FileAccess.GetFileAsBytes(path);
-        if (data == null || data.Length == 0) return null;
-        var f = new FontFile { Data = data, Antialiasing = TextServer.FontAntialiasing.Gray, SubpixelPositioning = TextServer.SubpixelPositioning.Auto };
+        byte[] data = FileAccess.FileExists(path) ? FileAccess.GetFileAsBytes(path) : null;
+        FontFile? f = data is { Length: > 0 } ? new FontFile { Data = data }
+            : ResourceLoader.Exists(path) ? ResourceLoader.Load<FontFile>(path)?.Duplicate() as FontFile : null;
+        if (f is null) return null;
+        f.Antialiasing = TextServer.FontAntialiasing.Gray;
+        f.SubpixelPositioning = TextServer.SubpixelPositioning.Auto;
         f.GenerateMipmaps = false;
         return f;
     }

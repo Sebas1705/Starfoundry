@@ -24,7 +24,7 @@ public partial class Play
     private void HoldShotFrame()
     {
         if (_holdShotPath is null || !_structuresOn || ShipStruct < 0) return;
-        void Save(string p) { GetViewport().GetTexture().GetImage().SavePng(p); GD.Print("SHOT saved " + p); }
+        void Save(string p) => ShotFile.Save(GetViewport(), p, "SHOT");
         _holdWait++;
         int ship = ShipStruct;
         var st = Net.Structures().First(s => s.Id == ship);
@@ -104,7 +104,6 @@ public partial class Play
             case 10: // and on a smaller one (circuits)
                 {
                     int slot = _holdPhase - 9;
-                    if (OS.GetCmdlineUserArgs().Contains("--ui-lang=en")) Loc.Lang = Language.En; // the settings apply their language after the setup
                     int item = _content.ItemIndex(slot == 0 ? "core:iron_ore" : "core:circuit");
                     if (_holdDisplay.PileCentre(item) is not { } target) break;
                     var local = root.ToLocal(target) - origin;

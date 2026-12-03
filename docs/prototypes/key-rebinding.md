@@ -23,7 +23,7 @@ Phase 4 of the [controls redesign](../superpowers/specs/2026-11-25-controls-rede
 
 ## Checking it
 - `dotnet test` (`KeyBindingsTests`, `InputActionsTests`).
-- `godot --path game --resolution 1280x720 -- --rebind-shot=/abs/dir/rb` saves `rb.es.png`, `.en.png`, `.capture.png`, `.conflict.png`, `.reserved.png`, `.scrolled.png`. Use an absolute path.
+- `godot --path game --resolution 1280x720 -- --rebind-shot=/abs/dir/rb` saves `rb.es.png`, `.en.png`, `.capture.png`, `.conflict.png`, `.reserved.png`, `.scrolled.png` (`.es` and `.en` are always Spanish and English; the other four follow `--ui-lang=`, English without it). Use an absolute path.
 - `--ui-audit-menu` (page *Controls* from the main menu) and `--ui-audit` (`pause.controls`, `computer.settings.keys`) in es and en are clean.
 
 ## Not covered

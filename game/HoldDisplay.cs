@@ -45,6 +45,14 @@ public partial class HoldDisplay : Node3D
     public int ShelvesDrawn { get; private set; }
     public int CellsDrawn => _cells.Count;
 
+    /// <summary>The piles and shelf tiles of each cargo cell as last drawn, in cell order (for the headless checks).</summary>
+    public IReadOnlyList<(int Piles, int Tiles)> PerCell => _perCell;
+    private readonly List<(int Piles, int Tiles)> _perCell = new();
+
+    /// <summary>The world positions of the piles with the item and count on each, per cargo cell (for the headless checks).</summary>
+    public IEnumerable<(int Cell, int Item, int Count, Vector3 Centre)> DrawnPiles() =>
+        _picks.Where(p => IsInstanceValid(p.Cell) && p.Cell.IsInsideTree()).Select(p => (_cells.IndexOf(p.Cell), p.Item, p.Count, p.Cell.ToGlobal(p.Local)));
+
     /// <summary>
     /// Brings the display up to date with the hold of <paramref name="player"/>: call it every frame, it only works when the stamp changed. The display hangs
     /// from the root of the ship's structure (so it moves and turns with the ship).
@@ -120,6 +128,7 @@ public partial class HoldDisplay : Node3D
         foreach (var n in _cells) if (IsInstanceValid(n)) n.QueueFree();
         _cells.Clear();
         _picks.Clear();
+        _perCell.Clear();
         PiecesDrawn = 0; ChipsDrawn = 0; ShelvesDrawn = 0;
     }
 
@@ -140,6 +149,7 @@ public partial class HoldDisplay : Node3D
             _host!.AddChild(node);
             _cells.Add(node);
             roots.Add(node);
+            _perCell.Add((plan.Piles.Count(p => p.Cell == c), HoldLayout.TilesUsed(plan, c)));
         }
         foreach (var cell in plan.Piles.GroupBy(p => p.Cell))
         {

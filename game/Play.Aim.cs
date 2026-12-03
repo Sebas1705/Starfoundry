@@ -19,7 +19,7 @@ public partial class Play
     private (int S, int Mx, int My, int Mz)? _structModuleAim;
     private (long X, long Y, long Z)? _foundAim;
 
-    private bool AimActive => _mouseLook || _cockpitShotPath is not null || _turnShotPath is not null || _stationDemo || _structuresShot || _walkShot || _flightShot || _dockShot || _keysShotPath is not null || _holdAim;
+    private bool AimActive => _mouseLook || _cockpitShotPath is not null || _turnShotPath is not null || _stationDemo || _structuresShot || _walkShot || _flightShot || _dockShot || _keysShotPath is not null || _holdAim; // the hold and panel captures aim without a mouse
 
     private bool StationSelected => _tool == ToolMode.Build && _palette[_selected].IsStation;
 

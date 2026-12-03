@@ -177,9 +177,10 @@ public partial class Play : Node3D
         ViewOriginCheckSetup(args);
         FeelShotSetup(args);
         HoldShotSetup(args);
+        PanelShotSetup(args);
         SystemShotSetup(args);
         ArsenalShotSetup(args);
-        bool threats = !(args.Contains("--demo") || _exploreDemo) && _stressMachines == 0 && !((_structuresShot || _walkShot || _dockShot || _flightShot || _designerShotPath is not null || _laserShotPath is not null || BlueprintScripted || args.Any(a => a.StartsWith("--gun-shot=") || a.StartsWith("--arsenal-shot=") || a.StartsWith("--overflow-shot=") || a.StartsWith("--drop-shot="))) && !args.Contains("--threats") && _defenceShotPath is null && _endShotPath is null);
+        bool threats = !(args.Contains("--demo") || _exploreDemo) && _stressMachines == 0 && !((_structuresShot || _walkShot || _dockShot || _flightShot || _designerShotPath is not null || _laserShotPath is not null || BlueprintScripted || args.Any(a => a.StartsWith("--gun-shot=") || a.StartsWith("--arsenal-shot=") || a.StartsWith("--panel-shot=") || a.StartsWith("--overflow-shot=") || a.StartsWith("--drop-shot="))) && !args.Contains("--threats") && _defenceShotPath is null && _endShotPath is null);
         _stationDemo = args.Contains("--station-demo");
         // --station-demo: a sandbox world with the station rules on and a scripted station, for screenshots of the build rules.
         _gameMode = _exploreDemo || _threatDemo || _stressMachines > 0 || (_stationDemo && !args.Contains("--station-campaign")) || args.Contains("--structure-demo")
@@ -227,7 +228,7 @@ public partial class Play : Node3D
         BuildDroneVisuals();
         RebuildGeometry();
         if (_stationDemo) StationDemoSelect(args);
-        if (!_demo && !_stationDemo && !_structuresShot && Launch.MenuShotPath is null && _uiShotPath is null && !_uiAudit && _layoutShotPath is null && _keysShotPath is null && _cockpitShotPath is null && _turnShotPath is null && _inventoryShotPath is null && !args.Any(a => a.StartsWith("--hud-sweep="))) StartPlayLog();
+        if (!_demo && !_stationDemo && !_structuresShot && Launch.MenuShotPath is null && _uiShotPath is null && !_uiAudit && _layoutShotPath is null && _keysShotPath is null && _cockpitShotPath is null && _turnShotPath is null && _inventoryShotPath is null && _holdShotPath is null && _panelShotPath is null && !args.Any(a => a.StartsWith("--hud-sweep="))) StartPlayLog();
         if (_uiShotPath is not null || _uiAudit) UiShotSetup(args);
         if (_uiAudit) UiAuditSetup(args);
         if (_layoutShotPath is not null) LayoutShotSetup(args);
@@ -1276,6 +1277,7 @@ void fragment() {
         if (_designerShotPath is not null || _laserShotPath is not null) DesignerShotFrame();
         if (FeelShotOn) FeelShotFrame();
         if (_holdShotPath is not null) HoldShotFrame();
+        if (_panelShotPath is not null) PanelShotFrame();
         if (_systemShotPath is not null) SystemShotFrame();
         if (_arsenalShotPath is not null) ArsenalShotFrame();
         if (BlueprintScripted) BlueprintShotFrame();

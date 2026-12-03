@@ -53,7 +53,17 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Test simulation (fast tier)
-        run: dotnet test -c Release --filter "Tier!=Slow"
+        run: dotnet test -c Release --filter "Tier!=Slow" --logger "trx;LogFileName=fast.trx" --results-directory test-results
+
+      # An intermittent failure keeps its name, message and timings.
+      - name: Keep the fast test results of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-fast
+          path: test-results/*.trx
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Build Godot project
         run: dotnet build game -c Debug
@@ -75,7 +85,17 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Test simulation (slow tier)
-        run: dotnet test -c Release --filter "Tier=Slow"
+        run: dotnet test -c Release --filter "Tier=Slow" --logger "trx;LogFileName=slow.trx" --results-directory test-results
+
+      # An intermittent failure keeps its name, message and timings.
+      - name: Keep the slow test results of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-slow
+          path: test-results/*.trx
+          if-no-files-found: ignore
+          retention-days: 14
 
   # The required status check (branch protection): passes only when both tiers pass (fast is skipped on the nightly run).
   build-and-test:
