@@ -437,6 +437,7 @@ public sealed partial class SimWorld
                 if (!Network.IsDeposit(sm.Deposit)) return Reject.UnknownDeposit;
                 if (!Network.IsDepositRevealed(sm.Deposit)) return Reject.NotDiscovered;
                 if (Network.DepositRemaining(sm.Deposit) <= 0) return Reject.Depleted;
+                if (Network.IsShipRebuilding(player)) return Reject.Busy; // ADR 0068
                 if (!Network.HasMiningLaser(player)) return Reject.NoLaser; // ADR 0032: a ship mines with its laser modules
                 if (!Network.InMineRange(player, sm.Deposit)) return Reject.OutOfRange;
                 Network.StartMining(player, sm.Deposit);
@@ -466,7 +467,7 @@ public sealed partial class SimWorld
                 if (galaxy is null) return Reject.NoGalaxy;
                 if (!Network.IsSystem(j.System)) return Reject.UnknownSystem;
                 if (Campaign && !Network.HasAbility(Ability.Jump)) return Reject.Locked;
-                if (Network.JumpRemaining(player) > 0) return Reject.Busy;
+                if (Network.JumpRemaining(player) > 0 || Network.IsShipRebuilding(player)) return Reject.Busy;
                 int current = Network.CurrentSystem(player);
                 if (current < 0) return Reject.NotInASystem;
                 if (Network.IsDocked(player)) return Reject.Docked;
@@ -683,6 +684,7 @@ public sealed partial class SimWorld
 
             case DockAt da:
             {
+                if (Network.IsShipRebuilding(player)) return Reject.Busy;
                 var r = Network.CheckDock(player, da, out var candidate, out var pose);
                 if (r != Reject.None) return r;
                 Network.ApplyDock(player, da, candidate, pose);

@@ -210,7 +210,7 @@ public class FlightFeelTests
         Assert.Equal((0, 0, 0), Vel(w));
         w.ValidateInvariants();
 
-        var lost = World(Clean);
+        var lost = World(Clean, new WorldRules().WithHardcore(true));
         int s = Ship(lost);
         lost.Submit(0, new SetThrust(0, 0, PlayerRules.ThrustScale));
         lost.Step(40);
@@ -291,7 +291,7 @@ public class FlightFeelTests
         var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, recorded.Log, C.Hash, GameMode.Sandbox, Seed, threats: false, structures: true);
         byte[] bytes = ms.ToArray();
-        Assert.Equal(39, bytes[4]);
+        Assert.Equal(40, bytes[4]);
         var empty = new MemoryStream();
         CommandCodec.WriteLog(empty, new List<LoggedCommand>(), C.Hash, GameMode.Sandbox, Seed, threats: false, structures: true);
         CommandCodec.ReadLog(new MemoryStream(bytes), out _, out _, out _, out _, out _, out _, out var current);

@@ -117,7 +117,9 @@ void fragment() {
 
         // The wave: a big countdown while the warning runs, the enemy count while it is fought.
         string banner = "";
-        if (_auditFirstWave is { } shot) ShowFirstWave(shot);
+        if (_auditDeath is { } fake) ShowRecovery(fake.Rebuild, fake.Repair);
+        else if (_auditFirstWave is { } shot) ShowFirstWave(shot);
+        else if (structures && Net.HasPlayer(Player) && Net.IsShipRebuilding(Player)) ShowRecovery(Net.GetPlayerInfo(Player).RespawnRemaining, -1);
         else if (Net.ThreatActive && !_demo && Net.HasPlayer(Player))
         {
             var th = Net.GetSystemThreat(Math.Max(0, Net.CurrentSystem(Player)));
@@ -125,12 +127,24 @@ void fragment() {
             else if (th.Enemies > 0) banner = L("hud.banner.fight", Net.WavesSpawned, th.Enemies);
             _waveBanner.SetIcon(th.WarningRemaining >= 0 ? "status:alert" : "status:enemy", ToastThreatColor);
             _waveBanner.AddThemeColorOverride("font_color", ToastThreatColor);
+            if (banner.Length == 0 && Net.StrandedRepairRemaining(Player) is >= 0 and var repair) ShowRecovery(-1, repair);
             if (banner.Length == 0) ShowFirstWave(Net.GetFirstWave(Math.Max(0, Net.CurrentSystem(Player))));
         }
+        else if (structures && Net.HasPlayer(Player) && Net.StrandedRepairRemaining(Player) is >= 0 and var drift) ShowRecovery(-1, drift);
         _waveBanner.Text = banner;
         _waveBanner.Visible = banner.Length > 0;
 
         UpdateModuleAim(structures);
+
+        // A lost ship being rebuilt, or a crippled one waiting for its repair (ADR 0068). The repair line gives way to the pages like the countdown below.
+        void ShowRecovery(int rebuild, int repair)
+        {
+            bool lost = rebuild >= 0;
+            if (!lost && (repair < 0 || _detailsOpen || PanelOpen())) return;
+            banner = lost ? L("hud.rebuilding", Seconds(rebuild)) : L("hud.banner.repair", Seconds(repair));
+            _waveBanner.SetIcon("status:alert", lost ? ToastThreatColor : WornColor);
+            _waveBanner.AddThemeColorOverride("font_color", lost ? ToastThreatColor : WornColor);
+        }
 
         // Before the first wave the banner counts down to it, quietly, and says what a held wave is waiting for (ADR 0066).
         void ShowFirstWave(FirstWaveInfo first)
@@ -145,6 +159,63 @@ void fragment() {
 
     private string FirstWaveText(FirstWaveInfo first) => L(first.Phase == FirstWavePhase.Held ? "hud.banner.firstWaveHeld" : "hud.banner.firstWave",
         GoalsView.Clock((int)Math.Ceiling(first.TicksRemaining / (double)Units.TicksPerSecond)));
+
+    private static string Seconds(int ticks) => Math.Ceiling(ticks / (double)Units.TicksPerSecond).ToString("F0", Loc.Culture);
+
+    /// <summary>A made-up rebuild or repair countdown (ticks, -1 for none) for the UI audit.</summary>
+    private (int Rebuild, int Repair)? _auditDeath;
+
+    /// <summary>The ships rebuilt or repaired in the last tick, and the body that has to be back in the seat while there is no cockpit (ADR 0068).</summary>
+    private void DeathEvents()
+    {
+        if (!_structuresOn || !Net.HasPlayer(Player)) return;
+        if (Net.IsShipRebuilding(Player))
+        {
+            Sit();
+            _waypoint = null;
+        }
+        foreach (var e in Net.Respawns)
+        {
+            if (e.Player != Player) continue;
+            ToastThreat(L(e.InPlace ? "toast.shipRepaired" : e.AtStation ? "toast.shipRebuiltStation" : "toast.shipRebuiltAnchor", e.ItemsPaid), 10.0);
+            if (e.InPlace) continue;
+            Sit();
+            _waypoint = null;
+            _attitudeSynced = false;
+            _attitudeThrottle.Reset(); // the rebuilt ship comes back level: adopt that instead of sending the old attitude back
+            _throttle.Invalidate();
+        }
+    }
+
+    // ---- salvage (ADR 0068) ----------------------------------------------------------------------
+
+    private const int SalvageHeapCells = 24;
+
+    /// <summary>One navigation row per heap of salvage: the stacks of a lost station lie within a few cells of each other.</summary>
+    private void AddSalvageNav(List<NavTarget> list, Vector3 ship, CameraBasis shipCam)
+    {
+        var heaps = new List<(Vector3 At, int Id, int Items)>();
+        foreach (var k in Net.Pickups())
+        {
+            if (!k.Salvage) continue;
+            var at = View.Cells(k.X, k.Y, k.Z);
+            int i = heaps.FindIndex(h => h.At.DistanceTo(at) <= SalvageHeapCells);
+            if (i < 0) heaps.Add((at, k.Id, k.Count));
+            else heaps[i] = (heaps[i].At, heaps[i].Id, heaps[i].Items + k.Count);
+        }
+        foreach (var h in heaps)
+        {
+            var v = h.At - ship;
+            list.Add(new NavTarget(NavKind.Salvage, h.Id, L("cp.nav.salvage") + " (" + h.Items.ToString(Loc.Culture) + ")", v.Length(), NavFrame.TurnDegrees(V(v), shipCam), "status:cargo", false, ShipLocal(v)));
+        }
+    }
+
+    private Vector3? SalvageAt(int id)
+    {
+        foreach (var k in Net.Pickups())
+            if (k.Id == id) return View.Cells(k.X, k.Y, k.Z);
+        return null;
+    }
 
     /// <summary>A made-up first wave countdown for the UI audit, which has no loud base of its own.</summary>
     private FirstWaveInfo? _auditFirstWave;
@@ -209,6 +280,7 @@ void fragment() {
         var ms = _modulePanel.GetCombinedMinimumSize();
         _modulePanel.Position = AvoidKeyPanel(new Vector2(Math.Clamp(centre.X + 28, 8, Math.Max(8, size.X - ms.X - 8)), Math.Clamp(centre.Y - 28 - ms.Y, 8, Math.Max(8, size.Y - ms.Y - 8))), ms);
         _waveBanner.ResetSize();
+        _waveBanner.Size += new Vector2(_waveBanner.IconRoom, 0f); // the minimum width leaves no room for the icon beside centred text
         // Below the flight readout, and below the boost and hazard lines that hang there when they are on.
         float below = _flightPanel.Position.Y + _flightPanel.Size.Y;
         float top = below + (_boostLabel is { Visible: true } ? 34f : 6f);
@@ -266,12 +338,12 @@ void fragment() {
             var at = CentreOfLost(e);
             if (e.StationLost)
             {
-                ToastThreat(L("toast.stationLost"), 9.0);
+                ToastThreat(L(Net.RespawnActive && Net.Pickups().Any(k => k.Salvage) ? "toast.stationLostSalvage" : "toast.stationLost"), 9.0);
                 if (at is { } c) CollapseStation(e.Structure, c);
             }
             else
             {
-                if (!e.ShipLost) ToastThreat(L("toast.moduleDestroyed", KindName(e.Kind)));
+                if (!e.ShipLost && !e.ShipWrecked) ToastThreat(L("toast.moduleDestroyed", KindName(e.Kind)));
                 if (at is { } c) Explode(c, 6f, 0f);
                 _hitBars.Remove((e.Structure, e.Mx, e.My, e.Mz));
             }

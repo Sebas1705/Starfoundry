@@ -15,8 +15,9 @@ public static class DefenceRules
 /// <param name="Destroyed">The module is gone.</param>
 /// <param name="StationLost">The module was a station core: the whole station is gone.</param>
 /// <param name="ShipLost">The module was the ship's last cockpit: the ship is lost.</param>
+/// <param name="ShipWrecked">The module was the ship's last cockpit in a world with respawn: the ship will be rebuilt (ADR 0068).</param>
 public readonly record struct ModuleHitEvent(
-    int Structure, int Mx, int My, int Mz, ModuleKind Kind, int Damage, int Hp, bool Destroyed, bool StationLost, bool ShipLost);
+    int Structure, int Mx, int My, int Mz, ModuleKind Kind, int Damage, int Hp, bool Destroyed, bool StationLost, bool ShipLost, bool ShipWrecked = false);
 
 /// <summary>A belt segment that was destroyed together with its module. <see cref="SimWorld"/> uses it to free the segment's cells.</summary>
 public readonly record struct DestroyedSegment(int Id, int Structure, int OriginX, int OriginY, int OriginZ, int DirX, int DirY, int DirZ, int LengthCells);
@@ -44,7 +45,7 @@ public sealed partial class BeltNetwork
         return copy;
     }
 
-    /// <summary>True once the player's ship structure lost its last cockpit (structure worlds only). There is no respawn.</summary>
+    /// <summary>True once the player's ship structure lost its last cockpit for good (hardcore worlds and logs older than ADR 0068).</summary>
     public bool ShipLost(int player) => _players.TryGetValue(player, out var p) && p.ShipLost;
 
     /// <summary>Maximum hit points of a module of this kind (0 without structure content).</summary>
@@ -119,7 +120,7 @@ public sealed partial class BeltNetwork
         bool found = false;
         foreach (var p in _players.Values)
         {
-            if (p.ShipStructure < 0 || !_structures.TryGetValue(p.ShipStructure, out var s)) continue;
+            if (IsOutOfPlay(p) || p.ShipStructure < 0 || !_structures.TryGetValue(p.ShipStructure, out var s)) continue;
             foreach (var k in s.ModuleMap.Keys)
             {
                 var c = ModuleWorldCentre(s.Id, k.Mx, k.My, k.Mz);
@@ -140,6 +141,7 @@ public sealed partial class BeltNetwork
         foreach (var s in _structures.Values)
         {
             if (s.Kind != StructureKind.Ship && !withMachines.Contains(s.Id)) continue;
+            if (IsOutOfPlay(s)) continue;
             foreach (var k in s.ModuleMap.Keys)
             {
                 var c = ModuleWorldCentre(s.Id, k.Mx, k.My, k.Mz);
@@ -165,6 +167,7 @@ public sealed partial class BeltNetwork
     private void DamageModule(int structure, (int Mx, int My, int Mz) key, int damage)
     {
         if (!_structures.TryGetValue(structure, out var s) || !s.ModuleMap.TryGetValue(key, out var kind) || damage <= 0) return;
+        if (IsOutOfPlay(s)) return; // ADR 0068: a ship being rebuilt, or just rebuilt, takes no damage
         damage = AfterShields(s, key, damage);
         int hp = (s.ModuleDamage.TryGetValue(key, out int cur) ? cur : ModuleMaxHp(kind)) - damage;
         if (hp > 0)
@@ -185,6 +188,7 @@ public sealed partial class BeltNetwork
             foreach (var lostKind in s.ModuleMap.Values) CountModuleLost(lostKind);
             StationsLost++;
             _moduleHits.Add(new ModuleHitEvent(s.Id, key.Mx, key.My, key.Mz, kind, damage, 0, true, true, false));
+            if (RespawnActive) LeaveSalvage(s, key);
             DestroyStation(s);
             return;
         }
@@ -194,14 +198,17 @@ public sealed partial class BeltNetwork
         DestroyContents(s.Id, key);
         RemoveStructureModuleUnchecked(s.Id, key.Mx, key.My, key.Mz);
 
-        bool shipLost = false;
-        if (kind == ModuleKind.Cockpit && s.Kind == StructureKind.Ship && ModuleCount(s, ModuleKind.Cockpit) == 0
-            && _players.TryGetValue(s.Owner, out var p) && p.ShipStructure == s.Id && !p.ShipLost)
+        bool shipLost = false, wrecked = false;
+        if (s.Kind == StructureKind.Ship && _players.TryGetValue(s.Owner, out var p) && p.ShipStructure == s.Id && !p.ShipLost)
         {
-            LoseShip(p);
-            shipLost = true;
+            if (RespawnActive) RememberLostPart(p, s, key, kind);
+            if (kind == ModuleKind.Cockpit && ModuleCount(s, ModuleKind.Cockpit) == 0)
+            {
+                if (RespawnActive) { WreckShip(p); wrecked = true; }
+                else { LoseShip(p); shipLost = true; }
+            }
         }
-        _moduleHits.Add(new ModuleHitEvent(s.Id, key.Mx, key.My, key.Mz, kind, damage, 0, true, false, shipLost));
+        _moduleHits.Add(new ModuleHitEvent(s.Id, key.Mx, key.My, key.Mz, kind, damage, 0, true, false, shipLost, wrecked));
     }
 
     /// <summary>Removes a whole station: every machine and belt segment in it, then the structure itself.</summary>

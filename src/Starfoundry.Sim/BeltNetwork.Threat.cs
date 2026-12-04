@@ -376,7 +376,7 @@ public sealed partial class BeltNetwork
         // Players that are being rebuilt count down.
         foreach (var p in _players.Values)
         {
-            if (p.RespawnRemaining > 0 && --p.RespawnRemaining == 0) p.Hull = ShipMaxHull;
+            if (!RespawnActive && p.RespawnRemaining > 0 && --p.RespawnRemaining == 0) p.Hull = ShipMaxHull; // with respawn, StepRespawn rebuilds the ship (ADR 0068)
             if (p.WeaponCooldown > 0) p.WeaponCooldown--;
         }
 
@@ -800,7 +800,7 @@ public sealed partial class BeltNetwork
         foreach (var p in _players.Values)
         {
             if (p.Hull < 0 || p.Hull > ShipMaxHull) Fail($"player {p.Id} hull {p.Hull} out of range");
-            if (p.RespawnRemaining < 0 || p.RespawnRemaining > rules.RespawnTicks) Fail($"player {p.Id} respawn time out of range");
+            if (p.RespawnRemaining < 0 || p.RespawnRemaining > RespawnDelayTicks) Fail($"player {p.Id} respawn time out of range");
             if ((p.RespawnRemaining > 0) != (p.Hull == 0)) Fail($"player {p.Id} hull and respawn disagree");
             if (p.WeaponCooldown < 0 || p.WeaponCooldown > rules.ShipWeaponIntervalTicks) Fail($"player {p.Id} weapon cooldown out of range");
         }

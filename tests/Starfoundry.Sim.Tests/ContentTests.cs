@@ -5,8 +5,8 @@ namespace Starfoundry.Sim.Tests;
 
 internal static class TestContent
 {
-    /// <summary>Rules of a world made before ADR 0039: a ship may hold machines, belts, turrets, walls and bays, and the workbench repeats a recipe (the older structure tests build on the ship).</summary>
-    public static readonly WorldRules LegacyShip = new WorldRules().WithLegacyShipAutomation(true).WithLegacyBlueprint(true).WithLegacyInterior(true).WithLegacyDockPieces(true);
+    /// <summary>Rules of a world made before ADR 0039: a ship may hold machines, belts, turrets, walls and bays, and the workbench repeats a recipe (the older structure tests build on the ship). It also loses the ship for good, as before ADR 0068.</summary>
+    public static readonly WorldRules LegacyShip = new WorldRules().WithLegacyShipAutomation(true).WithLegacyBlueprint(true).WithLegacyInterior(true).WithLegacyDockPieces(true).WithLegacyDeath(true);
     /// <summary>Default rules with <see cref="WorldRules.LegacyDock"/> on: the worlds of before ADR 0041, where the core and the cockpit are docking ports and no template carries a dock module.</summary>
     public static WorldRules OldDock => new WorldRules().WithLegacyDock(true).WithLegacyBlueprint(true).WithLegacyInterior(true).WithLegacyDockPieces(true);
 

@@ -26,6 +26,8 @@ public sealed record SandboxSettings
     };
 
     public bool FreeBuild { get; init; } = true;
+    /// <summary>One ship only: losing it ends the game and a lost station leaves nothing (ADR 0068).</summary>
+    public bool Hardcore { get; init; }
     public bool Threats { get; init; }
     public int EnemyDamagePercent { get; init; } = 100;
     public int EnemyHpPercent { get; init; } = 100;
@@ -88,7 +90,7 @@ public sealed record SandboxSettings
             WaveIntervalPercent = s.WaveIntervalPercent, FirstWaveGraceSeconds = s.FirstWaveGraceSeconds,
             DepositRichnessPercent = s.DepositRichnessPercent, PowerOutputPercent = s.PowerOutputPercent, GoalWaves = s.GoalWaves,
             ThreatsEnabled = s.Threats, FreeBuild = s.FreeBuild, StartingItems = stacks,
-        }.Clamped(content);
+        }.WithHardcore(s.Hardcore).Clamped(content);
     }
 
     /// <summary>The scenario this form starts from.</summary>
@@ -153,6 +155,7 @@ public sealed class SandboxPresets
             sb.Append("name=").Append(CfgText.Quote(p.Name)).Append('\n');
             void Int(string key, long v) => sb.Append(key).Append('=').Append(v.ToString(CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("free_build=").Append(s.FreeBuild ? "true" : "false").Append('\n');
+            sb.Append("hardcore=").Append(s.Hardcore ? "true" : "false").Append('\n');
             sb.Append("threats=").Append(s.Threats ? "true" : "false").Append('\n');
             Int("enemy_damage", s.EnemyDamagePercent); Int("enemy_hp", s.EnemyHpPercent); Int("wave_size", s.WaveSizePercent);
             Int("wave_interval", s.WaveIntervalPercent); Int("first_wave_grace", s.FirstWaveGraceSeconds);
@@ -183,7 +186,7 @@ public sealed class SandboxPresets
             var d = new SandboxSettings();
             var settings = new SandboxSettings
             {
-                FreeBuild = B("free_build", d.FreeBuild), Threats = B("threats", d.Threats),
+                FreeBuild = B("free_build", d.FreeBuild), Threats = B("threats", d.Threats), Hardcore = B("hardcore", d.Hardcore),
                 EnemyDamagePercent = I("enemy_damage", 100), EnemyHpPercent = I("enemy_hp", 100), WaveSizePercent = I("wave_size", 100),
                 WaveIntervalPercent = I("wave_interval", 100), FirstWaveGraceSeconds = I("first_wave_grace", WorldRules.ContentGrace),
                 DepositRichnessPercent = I("richness", 100), PowerOutputPercent = I("power", 100), GoalWaves = I("goal_waves", 10),

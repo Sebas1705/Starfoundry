@@ -424,6 +424,7 @@ public partial class CockpitScreenView : Control
         NavKind.Port => Cyan,
         NavKind.Planet => new Color(0.55f, 0.72f, 1f),
         NavKind.Anchor => Amber,
+        NavKind.Salvage => Amber,
         _ => selected ? UiTheme.Gold : Green,
     };
 
@@ -474,7 +475,7 @@ public partial class CockpitScreenView : Control
     {
         var s = Snapshot;
         var cur = CurrentTarget();
-        bool canAuto = s.Autopilot || (cur is { Kind: NavKind.Deposit or NavKind.Port });
+        bool canAuto = s.Autopilot || (cur is { Kind: NavKind.Deposit or NavKind.Port or NavKind.Salvage });
         int n = 3;
         float gap = 6f;
         for (int i = 0; i < n; i++)

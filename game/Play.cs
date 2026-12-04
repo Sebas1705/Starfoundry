@@ -1520,7 +1520,12 @@ void fragment() {
             if (!(_structuresOn && Net.ModuleHits.Any(h => h.Destroyed))) ToastThreat(L("toast.machineLost", Net.MachinesLost));
             _lastLost = Net.MachinesLost;
         }
-        if (Net.ShipsLost > _lastShipsLost) { ToastThreat(L(_structuresOn ? "toast.shipLostCockpit" : "toast.shipLost"), 10.0); _lastShipsLost = Net.ShipsLost; }
+        if (Net.ShipsLost > _lastShipsLost)
+        {
+            ToastThreat(Net.RespawnActive ? L("toast.shipWrecked", Seconds(Net.RespawnDelayTicks)) : L(_structuresOn ? "toast.shipLostCockpit" : "toast.shipLost"), 10.0);
+            _lastShipsLost = Net.ShipsLost;
+        }
+        DeathEvents();
     }
 
     private void ToggleWeapons() => CycleWeaponGroup(); // ADR 0036: V and the weapons button switch the weapon in hand too

@@ -287,6 +287,9 @@ public static partial class Loc
         ["hud.enemies"] = ("{0} enemigos atacando", "{0} enemies attacking"),
         ["hud.waveIncoming"] = ("OLEADA {0} en {1} s", "WAVE {0} in {1} s"),
         ["hud.rebuilding"] = ("RECONSTRUYENDO LA NAVE {0} s", "REBUILDING THE SHIP {0} s"),
+        ["hud.banner.repair"] = ("Reparación de emergencia en {0} s", "Emergency repair in {0} s"),
+        ["hud.flightRebuilding"] = ("se está reconstruyendo", "being rebuilt"),
+        ["hud.flightRepair"] = ("no puede volar: reparación de emergencia en {0} s", "cannot fly: emergency repair in {0} s"),
         ["hud.hull"] = ("casco {0}/{1}", "hull {0}/{1}"),
         ["hud.threat"] = ("Amenaza: ruido {0} (calma hasta {1})   {2}   |   {3}", "Threat: noise {0} (calm up to {1})   {2}   |   {3}"),
 
@@ -386,6 +389,11 @@ public static partial class Loc
         ["toast.shipLost"] = ("Han destruido tu nave. Se reconstruye en el ancla...", "Your ship was destroyed. Rebuilding at the anchor..."),
         ["toast.moduleDestroyed"] = ("Han destruido un módulo ({0}). Lo que había dentro se ha perdido.", "A module was destroyed ({0}). Everything inside it is lost."),
         ["toast.stationLost"] = ("Han destruido el núcleo de tu estación: la estación entera se ha perdido.", "Your station core was destroyed: the whole station is lost."),
+        ["toast.shipWrecked"] = ("Han destruido tu nave: pierdes la cuarta parte de la bodega. Se reconstruye en {0} s.", "Your ship was destroyed: a quarter of the hold is lost. It is rebuilt in {0} s."),
+        ["toast.shipRebuiltStation"] = ("Nave reconstruida junto a tu estación. Piezas pagadas de la bodega: {0}.", "Ship rebuilt beside your station. Parts paid from the hold: {0} items."),
+        ["toast.shipRebuiltAnchor"] = ("Nave reconstruida en el ancla del sistema. Piezas pagadas de la bodega: {0}.", "Ship rebuilt at the system anchor. Parts paid from the hold: {0} items."),
+        ["toast.shipRepaired"] = ("Reparación de emergencia terminada. Piezas pagadas de la bodega: {0}.", "Emergency repair done. Parts paid from the hold: {0} items."),
+        ["toast.stationLostSalvage"] = ("Han destruido el núcleo de tu estación. La mitad de lo que valía flota donde estaba: recógelo con la nave antes de 30 minutos.", "Your station core was destroyed. Half of what it was worth floats where it stood: collect it with the ship within 30 minutes."),
         ["toast.shipLostCockpit"] = ("Han destruido la cabina de tu nave: ya no puedes pilotarla.", "Your ship's cockpit was destroyed: you can no longer fly it."),
 
         // ---- defence feedback, goal and end screens ----
@@ -749,6 +757,8 @@ public static partial class Loc
                              "Each level unlocks when the one before is completed. Click a card to pick it and again to start."),
         ["ng.sandbox.intro"] = ("Sin objetivos: tú pones las reglas. Con construcción libre todo está desbloqueado y es gratis; sin ella cuestan los materiales y hay que investigar.",
                                 "No goals: you set the rules. With free build everything is unlocked and free; without it materials cost and research applies."),
+        ["ng.hardcore"] = ("Extremo: una sola nave", "Hardcore: one ship only"),
+        ["ng.hardcore.tip"] = ("Perder la cabina termina la partida y una estación destruida no deja restos. Apagado: la nave se reconstruye pagando una penalización y la estación deja la mitad flotando.", "Losing the cockpit ends the game and a destroyed station leaves nothing. Off: the ship is rebuilt at a price and a lost station leaves half of itself floating."),
         ["ng.sb.free"] = ("Construcción libre", "Free build"),
         ["ng.sb.free.tip"] = ("Todo desbloqueado y gratis. Apagado: cuestan los materiales y hay que investigar.", "Everything unlocked and free. Off: materials cost and research applies."),
         ["ng.sb.threats"] = ("Amenazas (oleadas)", "Threats (waves)"),

@@ -485,7 +485,8 @@ public partial class Play
         int ship = ShipStruct;
         if (ship >= 0)
         {
-            string flight = Net.IsDocked(Player) ? L("hud.flightDocked") : Net.CanFly(Player) ? L("hud.flightReady") : L("hud.flightNot");
+            string flight = Net.IsDocked(Player) ? L("hud.flightDocked") : Net.CanFly(Player) ? L("hud.flightReady")
+                : Net.IsShipRebuilding(Player) ? L("hud.flightRebuilding") : Net.StrandedRepairRemaining(Player) is >= 0 and var repair ? L("hud.flightRepair", Seconds(repair)) : L("hud.flightNot");
             sb.Append(L("hud.structure", L("structure.ship"), flight)).Append('\n');
             if (details) sb.Append(L("hud.modulesDetail", ModuleSummary(Net.GetStructure(ship)) + ", " + L("hud.integrity", Net.StructureHpFraction(ship) / 10))).Append('\n');
         }

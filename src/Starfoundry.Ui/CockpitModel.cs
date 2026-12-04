@@ -121,6 +121,8 @@ public enum NavKind
     Planet,
     /// <summary>The anchor of another system (ADR 0056): the point a system's bubble is centred on.</summary>
     Anchor,
+    /// <summary>What a destroyed station left floating (ADR 0068). One row per heap, whatever the antennas see.</summary>
+    Salvage,
 }
 
 /// <summary>One row of the navigation list. <see cref="Id"/> is the game's id of the thing (a deposit or a system) or -1.</summary>
@@ -144,7 +146,7 @@ public static class NavList
     public static IReadOnlyList<NavTarget> Build(IEnumerable<NavTarget> all, int max)
     {
         var list = all.ToList();
-        static int Rank(NavTarget t) => t.Kind == NavKind.Enemy ? 0 : t.Selected ? 1 : t.Kind == NavKind.Gate ? 2 : t.Kind == NavKind.Port ? 3 : 4;
+        static int Rank(NavTarget t) => t.Kind == NavKind.Enemy ? 0 : t.Selected ? 1 : t.Kind == NavKind.Gate ? 2 : t.Kind is NavKind.Port or NavKind.Salvage ? 3 : 4;
         list = list.OrderBy(Rank).ThenBy(t => t.Distance).ToList();
         if (max <= 0) return Array.Empty<NavTarget>();
         if (list.Count <= max) return list;
@@ -158,7 +160,7 @@ public static class NavList
     /// and the selected row always stay, and so do the planets and the anchor of a system bubble (they are charted, ADR 0056); <see cref="long.MaxValue"/> (a world from before the antennas) keeps everything.
     /// </summary>
     public static IEnumerable<NavTarget> Within(IEnumerable<NavTarget> all, long reachCells) =>
-        reachCells == long.MaxValue ? all : all.Where(t => t.Kind is NavKind.Gate or NavKind.Port or NavKind.Planet or NavKind.Anchor || t.Selected || t.Distance <= reachCells);
+        reachCells == long.MaxValue ? all : all.Where(t => t.Kind is NavKind.Gate or NavKind.Port or NavKind.Planet or NavKind.Anchor or NavKind.Salvage || t.Selected || t.Distance <= reachCells);
 
     /// <summary>The id of the deposit <paramref name="step"/> places after the selected one among the selectable rows, wrapping round; the first one when none is selected, -1 when there are none.</summary>
     public static int Step(IReadOnlyList<NavTarget> rows, int selectedId, int step)

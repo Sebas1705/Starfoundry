@@ -123,7 +123,7 @@ public sealed partial class StructureBot
 
     private void MoreCargoUpTo(int total)
     {
-        int have = Net.GetStructure(_ship).Modules.Values.Count(k => k == ModuleKind.Cargo) - 1;
+        int have = Math.Max(0, Net.GetStructure(_ship).Modules.Values.Count(k => k == ModuleKind.Cargo) - 1); // a rebuilt ship may have fewer
         if (have >= total) return;
         Goal($"cargo modules up to {total} extra");
         for (int i = have; i < total && i < CargoSpots.Length; i++) PlaceModule(_ship, CargoSpots[i].X, CargoSpots[i].Y, CargoSpots[i].Z, ModuleKind.Cargo);

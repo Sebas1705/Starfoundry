@@ -421,9 +421,9 @@ public sealed partial class StructureBot
         {
             _report.End = e.Message;
         }
-        catch (ArgumentOutOfRangeException e) when (NoTurrets && e.Message.StartsWith("No such structure"))
+        catch (ArgumentOutOfRangeException e) when ((NoTurrets || Net.StationsLost > 0) && e.Message.StartsWith("No such structure"))
         {
-            // The fuzzed player (no turrets) lost the station and the scripted plan has nothing left to build on.
+            // The station was destroyed and the scripted plan has nothing left to build on (the bot does not found a second one).
             Stuck("the station was destroyed and the plan cannot continue");
             _report.End = "the station was destroyed";
         }

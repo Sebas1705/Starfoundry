@@ -13,7 +13,7 @@ public class CollisionTests
     private const int Cell = Units.CellUnits;
 
     private static SimWorld World(ulong seed = Seed) =>
-        SimWorld.CreateGalaxy(C, GameMode.Sandbox, seed, threats: false, stationRules: false, structures: true);
+        SimWorld.CreateGalaxy(C, GameMode.Sandbox, seed, threats: false, stationRules: false, structures: true, rules: WorldRules.Default.WithHardcore(true));
 
     /// <summary>A hand-built ship (cockpit, engine, workshop, cargo, reactor along +x) with hydrogen, at the origin.</summary>
     private static int Ship(SimWorld w) => PowerTests.Ship(w, 1, 30);
@@ -130,7 +130,7 @@ public class CollisionTests
         var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, new List<LoggedCommand> { new(0, 0, new Batch(new Command[] { new SetBoost(true) })) }, C.Hash, GameMode.Sandbox, Seed, structures: true);
         byte[] bytes = ms.ToArray();
-        Assert.Equal(39, bytes[4]);
+        Assert.Equal(40, bytes[4]);
         Assert.Single(CommandCodec.ReadLog(new MemoryStream(bytes)));
         bytes[4] = 9;
         Assert.Throws<InvalidDataException>(() => CommandCodec.ReadLog(new MemoryStream(bytes)));

@@ -38,6 +38,8 @@ Scan, mine, haul, place, connect, blueprint, research, design (ship/station), co
 - Threat waves never arrive before the player has a first weapon and a way to build a turret.
 
 ## Failure and recovery
+Implemented ([ADR 0068](../adr/0068-a-lost-ship-is-rebuilt-and-a-lost-station-leaves-salvage.md), new worlds): a ship that loses its last cockpit loses a quarter of its hold and is rebuilt after a few seconds beside the player's station, or at the anchor; a destroyed station core leaves half of the station's worth floating for 30 minutes. A Hardcore world rule keeps one ship and no salvage. The lines below are the original proposal; "machines go offline, never deleted" is not what is built.
+
 - Ship destroyed: respawn at the nearest anchor, lose cargo in transit only, ship wreck recoverable for 30 minutes.
 - Station damaged: machines go offline, never deleted; repair with materials.
 - No hard fail state. Difficulty settings scale threat frequency and resource richness.

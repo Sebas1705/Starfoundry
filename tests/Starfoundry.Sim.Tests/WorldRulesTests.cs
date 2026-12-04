@@ -531,7 +531,7 @@ public class WorldRulesTests
         byte[] plain = LogBytes(log, null);
         byte[] normal = LogBytes(log, WorldRules.Normal);
         Assert.Equal(plain, normal); // default rules write no block
-        Assert.Equal(39, plain[4]); // version 39 added overflow hit points and the held first wave (ADR 0066); version 38 added the roomy hold (ADR 0065); version 37 added ore clouds (ADR 0063); version 36 added real physics (ADR 0062); version 35 added hull shapes (ADR 0061); version 19 added drop and pick-up commands (ADR 0038); 18 added the personal inventory (a legacy flag, ADR 0035); the rules block is unchanged for every other rule set
+        Assert.Equal(40, plain[4]); // version 39 added overflow hit points and the held first wave (ADR 0066); version 38 added the roomy hold (ADR 0065); version 37 added ore clouds (ADR 0063); version 36 added real physics (ADR 0062); version 35 added hull shapes (ADR 0061); version 19 added drop and pick-up commands (ADR 0038); 18 added the personal inventory (a legacy flag, ADR 0035); the rules block is unchanged for every other rule set
         Assert.Equal(0, plain[4 + 1 + 8 + 1 + 8] & 8);
 
         byte[] hard = LogBytes(log, WorldRules.Hard);

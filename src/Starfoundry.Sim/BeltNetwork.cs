@@ -212,6 +212,7 @@ public sealed partial class BeltNetwork
     public void Step()
     {
         ClearFeelEvents(); // ADR 0036: the events of the last tick go before this one makes its own
+        StepRespawn(); // ADR 0068: before anything, so a ship that is being rebuilt neither moves nor mines this tick
         if (_dirty) RebuildOrder();
 
         StepPower(); // before anything works: reactors burn, satisfaction and work credits are set for this tick
