@@ -71,6 +71,7 @@ One decision per file, `NNNN-slug.md`. An accepted ADR is never rewritten; add a
 | [0065](0065-roomy-starting-hold-and-a-hold-you-can-see.md) | A roomy starting hold (800 lots) and a hold you can see; log version 38 | accepted | 2026-11-30 |
 | [0066](0066-wave-overflow-and-a-held-first-wave.md) | Waves never get weaker and the first one waits for a turret; log version 39 | accepted | 2026-12-04 |
 | [0067](0067-the-research-queue-lives-in-the-client.md) | The research queue lives in the client and picks research with the ordinary command; kept per save slot | accepted | 2026-12-04 |
+| [0068](0068-a-lost-ship-is-rebuilt-and-a-lost-station-leaves-salvage.md) | A lost ship is rebuilt and a lost station leaves salvage; log version 40 | accepted | 2026-12-04 |
 
 ## Template
 ```markdown

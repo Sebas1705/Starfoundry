@@ -36,8 +36,8 @@ public sealed record OutcomeStats(double PlaySeconds, int ModulesBuilt, int Stat
 public sealed record OutcomeResult(OutcomeKind Kind, OutcomeReason Reason, OutcomeStats Stats);
 
 /// <summary>
-/// Decides whether a played game is won or lost and gathers the end-screen numbers. Lost: the ship's last cockpit fell (structure
-/// worlds only: the older worlds rebuild the ship, so they never lose). Won: the goal's number of waves was cleared with the ship
+/// Decides whether a played game is won or lost and gathers the end-screen numbers. Lost: the ship's last cockpit fell for good
+/// (hardcore structure worlds and logs older than ADR 0068; every other world rebuilds the ship, so it is never lost). Won: the goal's number of waves was cleared with the ship
 /// alive and, in structure worlds, a station of the player standing and a jump completed (which needs the jump drive research). Pure logic over the simulation, tested without the engine.
 /// </summary>
 public static class GameOutcome
@@ -73,7 +73,7 @@ public static class GameOutcome
     public static int JumpsDone(BeltNetwork net) => Math.Min(net.JumpsCompleted, GoalSettings.JumpsToWin);
 
     private static bool ShipAlive(BeltNetwork net, int player) =>
-        net.StructureRules ? !net.ShipLost(player) : net.GetPlayerInfo(player).RespawnRemaining == 0;
+        !net.ShipLost(player) && net.GetPlayerInfo(player).RespawnRemaining == 0;
 
     public static OutcomeStats Stats(BeltNetwork net, int player)
     {

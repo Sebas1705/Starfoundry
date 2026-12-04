@@ -147,7 +147,7 @@ public sealed partial class BeltNetwork
     public bool CanFly(int player)
     {
         if (!_players.TryGetValue(player, out var p)) return true;
-        if (p.ShipLost) return false;
+        if (p.ShipLost || IsRebuilding(p)) return false;
         int fs = FlightStructure(p);
         return fs < 0 || CanFlyStructure(_structures[fs]);
     }

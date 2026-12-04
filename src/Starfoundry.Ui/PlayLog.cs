@@ -70,7 +70,7 @@ public sealed class PlayLog
             }
             if (net.MachinesLost > _machinesLost) { Add("Loss", $"{net.MachinesLost - _machinesLost} machine(s) destroyed ({net.MachinesLost} in total)"); _machinesLost = net.MachinesLost; }
             if (net.WallsLost > _wallsLost) { Add("Loss", $"{net.WallsLost - _wallsLost} wall(s) destroyed ({net.WallsLost} in total)"); _wallsLost = net.WallsLost; }
-            if (net.ShipsLost > _shipsLost) { Add("Loss", "the ship was destroyed"); _shipsLost = net.ShipsLost; }
+            if (net.ShipsLost > _shipsLost) { Add("Loss", net.RespawnActive ? "the ship was destroyed and is being rebuilt" : "the ship was destroyed"); _shipsLost = net.ShipsLost; }
             if (net.StationsLost > _stationsLost) { Add("Loss", $"{net.StationsLost - _stationsLost} station(s) lost with their core ({net.StationsLost} in total)"); _stationsLost = net.StationsLost; }
             if (net.ModulesLost > _modulesLost) { Add("Loss", $"{net.ModulesLost - _modulesLost} module(s) destroyed ({net.ModulesLost} in total)"); _modulesLost = net.ModulesLost; }
         }

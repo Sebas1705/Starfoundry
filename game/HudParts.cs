@@ -22,6 +22,9 @@ public partial class IconLabel : Label
         AddThemeStyleboxOverride("normal", pad);
     }
 
+    /// <summary>The width the icon and its gap take at the left.</summary>
+    public float IconRoom => _iconSize + 6;
+
     public void SetIcon(string icon, Color? tint = null)
     {
         if (_icon == icon && _tint == tint) return;

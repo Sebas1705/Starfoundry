@@ -73,6 +73,12 @@ See [the spec](../superpowers/specs/2026-11-27-hull-shapes-design.md) and [ADR 0
 - The module turn of the editor's rotate tool is still only kept on the client; a shape carries its own turn in the shape code, so a shaped module turns with it.
 - Scale: a deposit rock is smaller than one module (8 cells) and a ship is 40 cells long and 5 : 1; a bigger rock radius, a lower module height or a wider starter footprint are sim-level choices listed in the visual pass.
 
+## Losing a ship or a station (2026-12-04)
+See [ADR 0068](../adr/0068-a-lost-ship-is-rebuilt-and-a-lost-station-leaves-salvage.md).
+- Whether 25 percent of the hold, 5 s, a 20 s shield, 60 s for the drift repair and half as salvage feel right needs play.
+- A death is a cheap way home. Whether it should cost more far from a station is open.
+- Extra cargo modules and weapons are not rebuilt; rebuilding from a saved design could replace that.
+
 ## Wave strength and the first wave (2026-12-04)
 See [ADR 0066](../adr/0066-wave-overflow-and-a-held-first-wave.md).
 - Past the enemy cap waves grow without a ceiling, so an endless game ends once the defence cannot grow with it. Whether late growth should flatten, or the cap should rise, needs play.

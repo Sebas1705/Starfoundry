@@ -36,6 +36,7 @@ public partial class NewGameScreen : Control
 
     private Tab _tab = Tab.Campaign;
     private string _difficulty = "normal";
+    private bool _hardcore;
     private string _campaignSeed = "";
     private string _storySelected = "";
     private static SandboxSettings _sandbox = new();
@@ -171,7 +172,7 @@ public partial class NewGameScreen : Control
         switch (_tab)
         {
             case Tab.Campaign:
-                Started?.Invoke(new NewGameChoice(ScenarioKinds.CampaignId, (WorldRules.Preset(_difficulty) ?? WorldRules.Normal), ParseSeed(_campaignSeed)));
+                Started?.Invoke(new NewGameChoice(ScenarioKinds.CampaignId, (WorldRules.Preset(_difficulty) ?? WorldRules.Normal).WithHardcore(_hardcore), ParseSeed(_campaignSeed)));
                 break;
             case Tab.Story:
                 if (_storySelected.Length > 0 && StoryUnlocked(_storySelected)) Started?.Invoke(new NewGameChoice(_storySelected, null, 0));
@@ -291,6 +292,7 @@ public partial class NewGameScreen : Control
         var seedBox = new VBoxContainer();
         seedHolder.AddChild(seedBox);
         AddSeedRow(seedBox, _campaignSeed, t => _campaignSeed = t);
+        Check(seedBox, "ng.hardcore", _hardcore, on => _hardcore = on, "HardcoreCheck", "ng.hardcore.tip");
         _tabContent.AddChild(seedHolder);
     }
 
@@ -424,6 +426,7 @@ public partial class NewGameScreen : Control
         // Left: switches and the rule sliders.
         Check(left, "ng.sb.free", _sandbox.FreeBuild, on => _sandbox = _sandbox with { FreeBuild = on }, "FreeCheck", "ng.sb.free.tip");
         Check(left, "ng.sb.threats", _sandbox.Threats, on => _sandbox = _sandbox with { Threats = on }, "ThreatsCheck", "ng.sb.threats.tip");
+        Check(left, "ng.hardcore", _sandbox.Hardcore, on => _sandbox = _sandbox with { Hardcore = on }, "SandboxHardcoreCheck", "ng.hardcore.tip");
         Slider(left, "ng.sb.damage", _sandbox.EnemyDamagePercent, WorldRules.MinPercent, WorldRules.MaxPercent, 5, v => Percent((int)v), v => _sandbox = _sandbox with { EnemyDamagePercent = (int)v }, "DamageSlider");
         Slider(left, "ng.sb.hp", _sandbox.EnemyHpPercent, WorldRules.MinPercent, WorldRules.MaxPercent, 5, v => Percent((int)v), v => _sandbox = _sandbox with { EnemyHpPercent = (int)v }, "HpSlider");
         Slider(left, "ng.sb.size", _sandbox.WaveSizePercent, WorldRules.MinPercent, WorldRules.MaxPercent, 5, v => Percent((int)v), v => _sandbox = _sandbox with { WaveSizePercent = (int)v }, "SizeSlider");

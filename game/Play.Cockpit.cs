@@ -227,6 +227,7 @@ public partial class Play
             }
         }
         AddSystemNav(list, ship, shipCam);
+        AddSalvageNav(list, ship, shipCam);
         var enemies = new List<(float D2, EnemyInfo E)>();
         foreach (var en in Net.Enemies())
         {
@@ -336,6 +337,14 @@ public partial class Play
             var toPort = station - ship;
             float stopPort = DockRules.RangeCells * 0.8f;
             if (toPort.Length() > stopPort) _waypoint = ship + toPort.Normalized() * (toPort.Length() - stopPort);
+            return;
+        }
+        if (current is { Kind: NavKind.Salvage })
+        {
+            if (SalvageAt(current.Id) is not { } heap) return;
+            var toHeap = heap - ship;
+            float stopHeap = FeelRules.TractorRangeUnits / (float)Units.CellUnits * 0.6f;
+            if (toHeap.Length() > stopHeap) _waypoint = ship + toHeap.Normalized() * (toHeap.Length() - stopHeap);
             return;
         }
         if (current is { Kind: NavKind.Enemy or NavKind.Gate or NavKind.Cluster or NavKind.Planet or NavKind.Anchor } || !Net.IsDeposit(_selectedDeposit) || !Net.IsDepositRevealed(_selectedDeposit)) { ToastLogistics(L("cp.nav.noPick")); return; }

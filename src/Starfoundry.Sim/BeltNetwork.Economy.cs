@@ -131,6 +131,10 @@ internal sealed partial class Player
     /// <summary>Structure worlds: the ship lost its last cockpit, so this player can no longer fly. Never set in legacy worlds.</summary>
     public bool ShipLost;
 
+    /// <summary>Respawn worlds (ADR 0068): ticks of protection left after a rebuild, ticks a crippled ship has waited for its repair, and the modules it lost and had no other of. All mixed only when set.</summary>
+    public int Shield, Stranded;
+    public List<LostPart> Lost = new();
+
     /// <summary>Boost is on (ADR 0028): the engines run at the content's boost percent. Mixed only when set.</summary>
     public bool Boost;
 
@@ -206,7 +210,7 @@ internal sealed partial class Player
             VelX = VelX, VelY = VelY, VelZ = VelZ, VelRemX = VelRemX, VelRemY = VelRemY, VelRemZ = VelRemZ,
             ScanCooldown = ScanCooldown, JumpTarget = JumpTarget, JumpRemaining = JumpRemaining,
             Hull = Hull, Armed = Armed, WeaponCooldown = WeaponCooldown, RespawnRemaining = RespawnRemaining,
-            ShipStructure = ShipStructure, ShipLost = ShipLost,
+            ShipStructure = ShipStructure, ShipLost = ShipLost, Shield = Shield, Stranded = Stranded, Lost = new List<LostPart>(Lost),
         };
         Array.Copy(Hold, c.Hold, Hold.Length);
         c.BenchQueue.AddRange(BenchQueue);
@@ -1006,6 +1010,7 @@ public sealed partial class BeltNetwork
             mix(p.Id); mix(p.HoldTotal); mix(p.MiningDeposit); mix(p.MineProgress);
             if (p.ShipStructure >= 0) mix(p.ShipStructure);
             if (p.ShipLost) mix(-77);
+            MixRespawn(p, mix);
             if (p.LaserReleased) mix(-91); // mixed only when set and when non-zero: worlds that never touch the laser trigger hash as before
             if (p.LaserCredit != 0) mix(p.LaserCredit);
             if (p.Boost) mix(-93);
@@ -1081,6 +1086,7 @@ public sealed partial class BeltNetwork
         ValidateGalaxy();
         ValidateThreat();
         ValidateFeel();
+        ValidateRespawn();
 
         long extracted = 0;
         foreach (var d in _deposits)

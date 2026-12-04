@@ -43,6 +43,7 @@ public static partial class Loc
         ["cp.nav.scanWait"] = ("ESCANEO...", "SCANNING..."),
         ["cp.nav.system"] = ("SISTEMA", "SYSTEM"),
         ["cp.nav.port"] = ("Puerto", "Port"),
+        ["cp.nav.salvage"] = ("Restos de estación", "Station salvage"),
         ["cp.nav.enemy"] = ("Hostil", "Hostile"),
         ["cp.nav.noPick"] = ("Elige un yacimiento o un puerto", "Pick a deposit or a port"),
         ["cp.unit.cells"] = ("m", "m"),

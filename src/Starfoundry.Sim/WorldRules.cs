@@ -31,7 +31,7 @@ public sealed class WorldRules : IEquatable<WorldRules>
     /// <summary>The format that adds a fourth flags byte after the third one (bit 0 legacy storage). Written only when one of its flags is set.</summary>
     private const byte FormatVersionFourth = 4;
 
-    /// <summary>The format that adds a fifth flags byte after the fourth one (bit 0 legacy wave strength, bit 1 legacy first wave). Written only when one of its flags is set.</summary>
+    /// <summary>The format that adds a fifth flags byte after the fourth one (bit 0 legacy wave strength, bit 1 legacy first wave, bit 2 legacy death, bit 7 hardcore). Written only when one of them is set.</summary>
     private const byte FormatVersionFifth = 5;
 
     private readonly ItemStack[] _startingItems = Array.Empty<ItemStack>();
@@ -271,6 +271,16 @@ public sealed class WorldRules : IEquatable<WorldRules>
     public bool LegacyFirstWave { get; init; }
 
     /// <summary>
+    /// True: losing the last cockpit loses the ship for good and a destroyed station leaves nothing, as before ADR 0068. Off (the default): the ship is rebuilt and the station leaves salvage, unless the world is <see cref="Hardcore"/>. Logs older than version 40 read with this set. Bit 2 (value 4) of the fifth flags byte. Not a difficulty setting.
+    /// </summary>
+    public bool LegacyDeath { get; init; }
+
+    /// <summary>
+    /// True: one ship. Losing the last cockpit ends the run and a destroyed station leaves nothing (ADR 0068). A choice of the player, not a legacy flag: it is kept when legacy flags are cleared and it is part of the checksum. Bit 7 (value 128) of the fifth flags byte.
+    /// </summary>
+    public bool Hardcore { get; init; }
+
+    /// <summary>
     /// How many deposits the generated galaxy holds, in percent of the generator's base count (ADR 0036): 140 adds about 40 percent more deposits, richer ones
     /// near home and small ore-bearing rocks beside belts and clusters. 100 generates the base galaxy. Ignored with <see cref="LegacyResources"/>.
     /// </summary>
@@ -318,21 +328,22 @@ public sealed class WorldRules : IEquatable<WorldRules>
         return null;
     }
 
-    /// <summary>The id of the preset these rules equal, or null for custom rules.</summary>
+    /// <summary>The id of the preset these rules equal, or null for custom rules. <see cref="Hardcore"/> is a choice beside the difficulty and does not change it.</summary>
     public string? PresetId()
     {
+        var plain = Hardcore ? WithHardcore(false) : this;
         foreach (var (id, rules) in Presets)
-            if (Equals(rules)) return id;
+            if (plain.Equals(rules)) return id;
         return null;
     }
 
     /// <summary>True when these rules equal <see cref="Default"/>: the world then behaves and hashes as before the rules existed.</summary>
     public bool IsDefault => Equals(Default);
 
-    private WorldRules Flags(bool laser, bool galaxy, bool building, bool hardpoints, bool collisions, bool flight, bool? feel = null, bool? resources = null, bool? inventory = null, bool? field = null, bool? arms = null, bool? dock = null, bool? shipAutomation = null, bool? blueprint = null, bool? interior = null, bool? clusters = null, bool? dockPieces = null, bool? footprints = null, bool? largeModules = null, bool? worldScale = null, bool? rockScale = null, bool? bubbles = null, bool? storage = null, bool? ridingStacks = null, bool? massHold = null, bool? massFlight = null, bool? kinetic = null, bool? hullShapes = null, bool? oreClouds = null, bool? holdSize = null, bool? waveStrength = null, bool? firstWave = null) => new()
+    private WorldRules Flags(bool laser, bool galaxy, bool building, bool hardpoints, bool collisions, bool flight, bool? feel = null, bool? resources = null, bool? inventory = null, bool? field = null, bool? arms = null, bool? dock = null, bool? shipAutomation = null, bool? blueprint = null, bool? interior = null, bool? clusters = null, bool? dockPieces = null, bool? footprints = null, bool? largeModules = null, bool? worldScale = null, bool? rockScale = null, bool? bubbles = null, bool? storage = null, bool? ridingStacks = null, bool? massHold = null, bool? massFlight = null, bool? kinetic = null, bool? hullShapes = null, bool? oreClouds = null, bool? holdSize = null, bool? waveStrength = null, bool? firstWave = null, bool? death = null, bool? hardcore = null) => new()
     {
         LegacyShipAutomation = shipAutomation ?? LegacyShipAutomation,
-        LegacyInventory = inventory ?? LegacyInventory, LegacyField = field ?? LegacyField, LegacyArms = arms ?? LegacyArms, LegacyDock = dock ?? LegacyDock, LegacyBlueprint = blueprint ?? LegacyBlueprint, LegacyInterior = interior ?? LegacyInterior, LegacyRockClusters = clusters ?? LegacyRockClusters, LegacyDockPieces = dockPieces ?? LegacyDockPieces, LegacyFootprints = footprints ?? LegacyFootprints, LegacyLargeModules = largeModules ?? LegacyLargeModules, LegacyWorldScale = worldScale ?? LegacyWorldScale, LegacyRockScale = rockScale ?? LegacyRockScale, LegacySystemBubbles = bubbles ?? LegacySystemBubbles, LegacyStorage = storage ?? LegacyStorage, LegacyRidingStacks = ridingStacks ?? LegacyRidingStacks, LegacyHullShapes = hullShapes ?? LegacyHullShapes, LegacyMassHold = massHold ?? LegacyMassHold, LegacyMassFlight = massFlight ?? LegacyMassFlight, LegacyKineticDamage = kinetic ?? LegacyKineticDamage, LegacyOreClouds = oreClouds ?? LegacyOreClouds, LegacyHoldSize = holdSize ?? LegacyHoldSize, LegacyWaveStrength = waveStrength ?? LegacyWaveStrength, LegacyFirstWave = firstWave ?? LegacyFirstWave,
+        LegacyInventory = inventory ?? LegacyInventory, LegacyField = field ?? LegacyField, LegacyArms = arms ?? LegacyArms, LegacyDock = dock ?? LegacyDock, LegacyBlueprint = blueprint ?? LegacyBlueprint, LegacyInterior = interior ?? LegacyInterior, LegacyRockClusters = clusters ?? LegacyRockClusters, LegacyDockPieces = dockPieces ?? LegacyDockPieces, LegacyFootprints = footprints ?? LegacyFootprints, LegacyLargeModules = largeModules ?? LegacyLargeModules, LegacyWorldScale = worldScale ?? LegacyWorldScale, LegacyRockScale = rockScale ?? LegacyRockScale, LegacySystemBubbles = bubbles ?? LegacySystemBubbles, LegacyStorage = storage ?? LegacyStorage, LegacyRidingStacks = ridingStacks ?? LegacyRidingStacks, LegacyHullShapes = hullShapes ?? LegacyHullShapes, LegacyMassHold = massHold ?? LegacyMassHold, LegacyMassFlight = massFlight ?? LegacyMassFlight, LegacyKineticDamage = kinetic ?? LegacyKineticDamage, LegacyOreClouds = oreClouds ?? LegacyOreClouds, LegacyHoldSize = holdSize ?? LegacyHoldSize, LegacyWaveStrength = waveStrength ?? LegacyWaveStrength, LegacyFirstWave = firstWave ?? LegacyFirstWave, LegacyDeath = death ?? LegacyDeath, Hardcore = hardcore ?? Hardcore,
         LegacyFeel = feel ?? LegacyFeel, LegacyResources = resources ?? LegacyResources, ResourceDensityPercent = ResourceDensityPercent,
         EnemyDamagePercent = EnemyDamagePercent, EnemyHpPercent = EnemyHpPercent, WaveSizePercent = WaveSizePercent, WaveIntervalPercent = WaveIntervalPercent,
         FirstWaveGraceSeconds = FirstWaveGraceSeconds, DepositRichnessPercent = DepositRichnessPercent, PowerOutputPercent = PowerOutputPercent,
@@ -429,6 +440,12 @@ public sealed class WorldRules : IEquatable<WorldRules>
     /// <summary>A copy with <see cref="LegacyFirstWave"/> set to <paramref name="legacy"/>.</summary>
     public WorldRules WithLegacyFirstWave(bool legacy) => Flags(LegacyLaser, LegacyGalaxy, LegacyBuilding, LegacyHardpoints, LegacyCollisions, LegacyFlight, firstWave: legacy);
 
+    /// <summary>A copy with <see cref="LegacyDeath"/> set to <paramref name="legacy"/>.</summary>
+    public WorldRules WithLegacyDeath(bool legacy) => Flags(LegacyLaser, LegacyGalaxy, LegacyBuilding, LegacyHardpoints, LegacyCollisions, LegacyFlight, death: legacy);
+
+    /// <summary>A copy with <see cref="Hardcore"/> set to <paramref name="hardcore"/>.</summary>
+    public WorldRules WithHardcore(bool hardcore) => Flags(LegacyLaser, LegacyGalaxy, LegacyBuilding, LegacyHardpoints, LegacyCollisions, LegacyFlight, hardcore: hardcore);
+
     /// <summary>A copy with <see cref="LegacyRockScale"/> set to <paramref name="legacy"/>.</summary>
     public WorldRules WithLegacyRockScale(bool legacy) => Flags(LegacyLaser, LegacyGalaxy, LegacyBuilding, LegacyHardpoints, LegacyCollisions, LegacyFlight, rockScale: legacy);
 
@@ -447,15 +464,15 @@ public sealed class WorldRules : IEquatable<WorldRules>
         EnemyDamagePercent = EnemyDamagePercent, EnemyHpPercent = EnemyHpPercent, WaveSizePercent = WaveSizePercent, WaveIntervalPercent = WaveIntervalPercent,
         FirstWaveGraceSeconds = FirstWaveGraceSeconds, DepositRichnessPercent = DepositRichnessPercent, PowerOutputPercent = PowerOutputPercent,
         GoalWaves = GoalWaves, ThreatsEnabled = ThreatsEnabled, FreeBuild = FreeBuild, LegacyLaser = LegacyLaser, LegacyGalaxy = LegacyGalaxy, LegacyBuilding = LegacyBuilding,
-        LegacyHardpoints = LegacyHardpoints, LegacyCollisions = LegacyCollisions, LegacyFlight = LegacyFlight, LegacyFeel = LegacyFeel, LegacyResources = LegacyResources, LegacyInventory = LegacyInventory, LegacyField = LegacyField, LegacyArms = LegacyArms, LegacyDock = LegacyDock, LegacyShipAutomation = LegacyShipAutomation, LegacyBlueprint = LegacyBlueprint, LegacyInterior = LegacyInterior, LegacyRockClusters = LegacyRockClusters, LegacyDockPieces = LegacyDockPieces, LegacyFootprints = LegacyFootprints, LegacyLargeModules = LegacyLargeModules, LegacyWorldScale = LegacyWorldScale, LegacyRockScale = LegacyRockScale, LegacySystemBubbles = LegacySystemBubbles, LegacyStorage = LegacyStorage, LegacyRidingStacks = LegacyRidingStacks, LegacyHullShapes = LegacyHullShapes, LegacyMassHold = LegacyMassHold, LegacyMassFlight = LegacyMassFlight, LegacyKineticDamage = LegacyKineticDamage, LegacyOreClouds = LegacyOreClouds, LegacyHoldSize = LegacyHoldSize, LegacyWaveStrength = LegacyWaveStrength, LegacyFirstWave = LegacyFirstWave,
+        LegacyHardpoints = LegacyHardpoints, LegacyCollisions = LegacyCollisions, LegacyFlight = LegacyFlight, LegacyFeel = LegacyFeel, LegacyResources = LegacyResources, LegacyInventory = LegacyInventory, LegacyField = LegacyField, LegacyArms = LegacyArms, LegacyDock = LegacyDock, LegacyShipAutomation = LegacyShipAutomation, LegacyBlueprint = LegacyBlueprint, LegacyInterior = LegacyInterior, LegacyRockClusters = LegacyRockClusters, LegacyDockPieces = LegacyDockPieces, LegacyFootprints = LegacyFootprints, LegacyLargeModules = LegacyLargeModules, LegacyWorldScale = LegacyWorldScale, LegacyRockScale = LegacyRockScale, LegacySystemBubbles = LegacySystemBubbles, LegacyStorage = LegacyStorage, LegacyRidingStacks = LegacyRidingStacks, LegacyHullShapes = LegacyHullShapes, LegacyMassHold = LegacyMassHold, LegacyMassFlight = LegacyMassFlight, LegacyKineticDamage = LegacyKineticDamage, LegacyOreClouds = LegacyOreClouds, LegacyHoldSize = LegacyHoldSize, LegacyWaveStrength = LegacyWaveStrength, LegacyFirstWave = LegacyFirstWave, LegacyDeath = LegacyDeath, Hardcore = Hardcore,
         ResourceDensityPercent = percent, StartingItems = _startingItems,
     };
 
     /// <summary>A copy with every legacy flag cleared (the density is kept): what the world hashes as, so a log that only differs by them (versions before 9, 10, 13, 14, 15 or 17) hashes as default rules (see <see cref="HashesAsDefault"/>).</summary>
-    public WorldRules WithoutLegacyFlags() => Flags(false, false, false, false, false, false, false, false, false, field: false, arms: false, dock: false, shipAutomation: false, blueprint: false, interior: false, clusters: false, dockPieces: false, footprints: false, largeModules: false, worldScale: false, rockScale: false, bubbles: false, storage: false, ridingStacks: false, hullShapes: false, massHold: false, massFlight: false, kinetic: false, oreClouds: false, holdSize: false, waveStrength: false, firstWave: false);
+    public WorldRules WithoutLegacyFlags() => Flags(false, false, false, false, false, false, false, false, false, field: false, arms: false, dock: false, shipAutomation: false, blueprint: false, interior: false, clusters: false, dockPieces: false, footprints: false, largeModules: false, worldScale: false, rockScale: false, bubbles: false, storage: false, ridingStacks: false, hullShapes: false, massHold: false, massFlight: false, kinetic: false, oreClouds: false, holdSize: false, waveStrength: false, firstWave: false, death: false);
 
     /// <summary>True when any legacy flag is on.</summary>
-    public bool AnyLegacy => LegacyLaser || LegacyGalaxy || LegacyBuilding || LegacyHardpoints || LegacyCollisions || LegacyFlight || LegacyFeel || LegacyResources || LegacyInventory || LegacyField || LegacyArms || LegacyDock || LegacyShipAutomation || LegacyBlueprint || LegacyInterior || LegacyRockClusters || LegacyDockPieces || LegacyFootprints || LegacyLargeModules || LegacyWorldScale || LegacyRockScale || LegacySystemBubbles || LegacyStorage || LegacyRidingStacks || LegacyHullShapes || LegacyMassHold || LegacyMassFlight || LegacyKineticDamage || LegacyOreClouds || LegacyHoldSize || LegacyWaveStrength || LegacyFirstWave;
+    public bool AnyLegacy => LegacyLaser || LegacyGalaxy || LegacyBuilding || LegacyHardpoints || LegacyCollisions || LegacyFlight || LegacyFeel || LegacyResources || LegacyInventory || LegacyField || LegacyArms || LegacyDock || LegacyShipAutomation || LegacyBlueprint || LegacyInterior || LegacyRockClusters || LegacyDockPieces || LegacyFootprints || LegacyLargeModules || LegacyWorldScale || LegacyRockScale || LegacySystemBubbles || LegacyStorage || LegacyRidingStacks || LegacyHullShapes || LegacyMassHold || LegacyMassFlight || LegacyKineticDamage || LegacyOreClouds || LegacyHoldSize || LegacyWaveStrength || LegacyFirstWave || LegacyDeath;
 
     // ---- validation -----------------------------------------------------------------------------
 
@@ -498,7 +515,7 @@ public sealed class WorldRules : IEquatable<WorldRules>
         LegacyLaser = LegacyLaser,
         LegacyGalaxy = LegacyGalaxy,
         LegacyBuilding = LegacyBuilding, LegacyHardpoints = LegacyHardpoints, LegacyCollisions = LegacyCollisions, LegacyFlight = LegacyFlight,
-        LegacyFeel = LegacyFeel, LegacyResources = LegacyResources, LegacyInventory = LegacyInventory, LegacyField = LegacyField, LegacyArms = LegacyArms, LegacyDock = LegacyDock, LegacyShipAutomation = LegacyShipAutomation, LegacyBlueprint = LegacyBlueprint, LegacyInterior = LegacyInterior, LegacyRockClusters = LegacyRockClusters, LegacyDockPieces = LegacyDockPieces, LegacyFootprints = LegacyFootprints, LegacyLargeModules = LegacyLargeModules, LegacyWorldScale = LegacyWorldScale, LegacyRockScale = LegacyRockScale, LegacySystemBubbles = LegacySystemBubbles, LegacyStorage = LegacyStorage, LegacyRidingStacks = LegacyRidingStacks, LegacyHullShapes = LegacyHullShapes, LegacyMassHold = LegacyMassHold, LegacyMassFlight = LegacyMassFlight, LegacyKineticDamage = LegacyKineticDamage, LegacyOreClouds = LegacyOreClouds, LegacyHoldSize = LegacyHoldSize, LegacyWaveStrength = LegacyWaveStrength, LegacyFirstWave = LegacyFirstWave, ResourceDensityPercent = Math.Clamp(ResourceDensityPercent, MinDensityPercent, MaxDensityPercent),
+        LegacyFeel = LegacyFeel, LegacyResources = LegacyResources, LegacyInventory = LegacyInventory, LegacyField = LegacyField, LegacyArms = LegacyArms, LegacyDock = LegacyDock, LegacyShipAutomation = LegacyShipAutomation, LegacyBlueprint = LegacyBlueprint, LegacyInterior = LegacyInterior, LegacyRockClusters = LegacyRockClusters, LegacyDockPieces = LegacyDockPieces, LegacyFootprints = LegacyFootprints, LegacyLargeModules = LegacyLargeModules, LegacyWorldScale = LegacyWorldScale, LegacyRockScale = LegacyRockScale, LegacySystemBubbles = LegacySystemBubbles, LegacyStorage = LegacyStorage, LegacyRidingStacks = LegacyRidingStacks, LegacyHullShapes = LegacyHullShapes, LegacyMassHold = LegacyMassHold, LegacyMassFlight = LegacyMassFlight, LegacyKineticDamage = LegacyKineticDamage, LegacyOreClouds = LegacyOreClouds, LegacyHoldSize = LegacyHoldSize, LegacyWaveStrength = LegacyWaveStrength, LegacyFirstWave = LegacyFirstWave, LegacyDeath = LegacyDeath, Hardcore = Hardcore, ResourceDensityPercent = Math.Clamp(ResourceDensityPercent, MinDensityPercent, MaxDensityPercent),
         StartingItems = _startingItems
             .Where(s => s.Item >= 0 && (content is null || s.Item < content.Items.Count) && s.Count >= 1)
             .Select(s => new ItemStack(s.Item, Math.Min(s.Count, MaxStackCount)))
@@ -526,7 +543,7 @@ public sealed class WorldRules : IEquatable<WorldRules>
         using var ms = new MemoryStream();
         using (var w = new BinaryWriter(ms, Encoding.UTF8, leaveOpen: true))
         {
-            bool fifth = withDensity && (LegacyWaveStrength || LegacyFirstWave);
+            bool fifth = withDensity && (LegacyWaveStrength || LegacyFirstWave || LegacyDeath || Hardcore);
             bool fourth = withDensity && (fifth || LegacyStorage || LegacyRidingStacks || LegacyHullShapes || LegacyMassHold || LegacyMassFlight || LegacyKineticDamage || LegacyOreClouds || LegacyHoldSize);
             bool third = withDensity && (fourth || LegacyInterior || LegacyRockClusters || LegacyDockPieces || LegacyFootprints || LegacyLargeModules || LegacyWorldScale || LegacyRockScale || LegacySystemBubbles);
             bool extended = withDensity && (LegacyFeel || LegacyResources || LegacyInventory || LegacyField || LegacyArms || LegacyDock || LegacyShipAutomation || LegacyBlueprint || LegacyInterior || LegacyRockClusters || LegacyDockPieces || LegacyFootprints || LegacyLargeModules || LegacyWorldScale || LegacyRockScale || LegacySystemBubbles || fourth || ResourceDensityPercent != 100);
@@ -537,7 +554,7 @@ public sealed class WorldRules : IEquatable<WorldRules>
             if (extended) { w.Write((byte)((LegacyFeel ? 1 : 0) | (LegacyResources ? 2 : 0) | (LegacyInventory ? 4 : 0) | (LegacyField ? 16 : 0) | (LegacyArms ? 64 : 0) | (LegacyDock ? 32 : 0) | (LegacyShipAutomation ? 8 : 0) | (LegacyBlueprint ? 128 : 0)));
                 if (third) w.Write((byte)((LegacyInterior ? 1 : 0) | (LegacyRockClusters ? 2 : 0) | (LegacyDockPieces ? 4 : 0) | (LegacyFootprints ? 8 : 0) | (LegacyLargeModules ? 16 : 0) | (LegacyWorldScale ? 32 : 0) | (LegacyRockScale ? 64 : 0) | (LegacySystemBubbles ? 128 : 0)));
                 if (fourth) w.Write((byte)((LegacyStorage ? 1 : 0) | (LegacyRidingStacks ? 2 : 0) | (LegacyHullShapes ? 4 : 0) | (LegacyMassHold ? 8 : 0) | (LegacyMassFlight ? 16 : 0) | (LegacyKineticDamage ? 32 : 0) | (LegacyOreClouds ? 64 : 0) | (LegacyHoldSize ? 128 : 0)));
-                if (fifth) w.Write((byte)((LegacyWaveStrength ? 1 : 0) | (LegacyFirstWave ? 2 : 0)));
+                if (fifth) w.Write((byte)((LegacyWaveStrength ? 1 : 0) | (LegacyFirstWave ? 2 : 0) | (LegacyDeath ? 4 : 0) | (Hardcore ? 128 : 0)));
                 w.Write(ResourceDensityPercent); }
             w.Write(_startingItems.Length);
             foreach (var s in _startingItems) { w.Write(s.Item); w.Write(s.Count); }
@@ -575,7 +592,7 @@ public sealed class WorldRules : IEquatable<WorldRules>
                     if (version >= FormatVersionFifth)
                     {
                         flags5 = r.ReadByte();
-                        if ((flags5 & ~(1 | 2)) != 0) throw new InvalidDataException("Unknown world rules flags.");
+                        if ((flags5 & ~(1 | 2 | 4 | 128)) != 0) throw new InvalidDataException("Unknown world rules flags.");
                     }
                 }
                 density = r.ReadInt32();
@@ -591,7 +608,7 @@ public sealed class WorldRules : IEquatable<WorldRules>
                 EnemyDamagePercent = damage, EnemyHpPercent = hp, WaveSizePercent = size, WaveIntervalPercent = interval,
                 FirstWaveGraceSeconds = grace, DepositRichnessPercent = richness, PowerOutputPercent = power, GoalWaves = goal,
                 ThreatsEnabled = (flags & 1) != 0, FreeBuild = (flags & 2) != 0, LegacyLaser = (flags & 4) != 0, LegacyGalaxy = (flags & 8) != 0, LegacyBuilding = (flags & 16) != 0, LegacyHardpoints = (flags & 32) != 0, LegacyCollisions = (flags & 64) != 0, LegacyFlight = (flags & 128) != 0,
-                LegacyFeel = (flags2 & 1) != 0, LegacyResources = (flags2 & 2) != 0, LegacyInventory = (flags2 & 4) != 0, LegacyField = (flags2 & 16) != 0, LegacyArms = (flags2 & 64) != 0, LegacyDock = (flags2 & 32) != 0, LegacyShipAutomation = (flags2 & 8) != 0, LegacyBlueprint = (flags2 & 128) != 0, LegacyInterior = (flags3 & 1) != 0, LegacyRockClusters = (flags3 & 2) != 0, LegacyDockPieces = (flags3 & 4) != 0, LegacyFootprints = (flags3 & 8) != 0, LegacyLargeModules = (flags3 & 16) != 0, LegacyWorldScale = (flags3 & 32) != 0, LegacyRockScale = (flags3 & 64) != 0, LegacySystemBubbles = (flags3 & 128) != 0, LegacyStorage = (flags4 & 1) != 0, LegacyRidingStacks = (flags4 & 2) != 0, LegacyHullShapes = (flags4 & 4) != 0, LegacyMassHold = (flags4 & 8) != 0, LegacyMassFlight = (flags4 & 16) != 0, LegacyKineticDamage = (flags4 & 32) != 0, LegacyOreClouds = (flags4 & 64) != 0, LegacyHoldSize = (flags4 & 128) != 0, LegacyWaveStrength = (flags5 & 1) != 0, LegacyFirstWave = (flags5 & 2) != 0, ResourceDensityPercent = density, StartingItems = stacks,
+                LegacyFeel = (flags2 & 1) != 0, LegacyResources = (flags2 & 2) != 0, LegacyInventory = (flags2 & 4) != 0, LegacyField = (flags2 & 16) != 0, LegacyArms = (flags2 & 64) != 0, LegacyDock = (flags2 & 32) != 0, LegacyShipAutomation = (flags2 & 8) != 0, LegacyBlueprint = (flags2 & 128) != 0, LegacyInterior = (flags3 & 1) != 0, LegacyRockClusters = (flags3 & 2) != 0, LegacyDockPieces = (flags3 & 4) != 0, LegacyFootprints = (flags3 & 8) != 0, LegacyLargeModules = (flags3 & 16) != 0, LegacyWorldScale = (flags3 & 32) != 0, LegacyRockScale = (flags3 & 64) != 0, LegacySystemBubbles = (flags3 & 128) != 0, LegacyStorage = (flags4 & 1) != 0, LegacyRidingStacks = (flags4 & 2) != 0, LegacyHullShapes = (flags4 & 4) != 0, LegacyMassHold = (flags4 & 8) != 0, LegacyMassFlight = (flags4 & 16) != 0, LegacyKineticDamage = (flags4 & 32) != 0, LegacyOreClouds = (flags4 & 64) != 0, LegacyHoldSize = (flags4 & 128) != 0, LegacyWaveStrength = (flags5 & 1) != 0, LegacyFirstWave = (flags5 & 2) != 0, LegacyDeath = (flags5 & 4) != 0, Hardcore = (flags5 & 128) != 0, ResourceDensityPercent = density, StartingItems = stacks,
             };
             if (rules.Validate() is { } problem) throw new InvalidDataException("Invalid world rules: " + problem + ".");
             return rules;
@@ -608,7 +625,7 @@ public sealed class WorldRules : IEquatable<WorldRules>
         other is not null && EnemyDamagePercent == other.EnemyDamagePercent && EnemyHpPercent == other.EnemyHpPercent
         && WaveSizePercent == other.WaveSizePercent && WaveIntervalPercent == other.WaveIntervalPercent
         && FirstWaveGraceSeconds == other.FirstWaveGraceSeconds && DepositRichnessPercent == other.DepositRichnessPercent
-        && PowerOutputPercent == other.PowerOutputPercent && ThreatsEnabled == other.ThreatsEnabled && FreeBuild == other.FreeBuild && LegacyLaser == other.LegacyLaser && LegacyGalaxy == other.LegacyGalaxy && LegacyBuilding == other.LegacyBuilding && LegacyHardpoints == other.LegacyHardpoints && LegacyCollisions == other.LegacyCollisions && LegacyFlight == other.LegacyFlight && LegacyFeel == other.LegacyFeel && LegacyInventory == other.LegacyInventory && LegacyField == other.LegacyField && LegacyArms == other.LegacyArms && LegacyDock == other.LegacyDock && LegacyShipAutomation == other.LegacyShipAutomation && LegacyBlueprint == other.LegacyBlueprint && LegacyInterior == other.LegacyInterior && LegacyRockClusters == other.LegacyRockClusters && LegacyDockPieces == other.LegacyDockPieces && LegacyFootprints == other.LegacyFootprints && LegacyLargeModules == other.LegacyLargeModules && LegacyWorldScale == other.LegacyWorldScale && LegacyRockScale == other.LegacyRockScale && LegacySystemBubbles == other.LegacySystemBubbles && LegacyStorage == other.LegacyStorage && LegacyRidingStacks == other.LegacyRidingStacks && LegacyHullShapes == other.LegacyHullShapes && LegacyMassHold == other.LegacyMassHold && LegacyMassFlight == other.LegacyMassFlight && LegacyKineticDamage == other.LegacyKineticDamage && LegacyOreClouds == other.LegacyOreClouds && LegacyHoldSize == other.LegacyHoldSize && LegacyWaveStrength == other.LegacyWaveStrength && LegacyFirstWave == other.LegacyFirstWave && LegacyResources == other.LegacyResources && ResourceDensityPercent == other.ResourceDensityPercent
+        && PowerOutputPercent == other.PowerOutputPercent && ThreatsEnabled == other.ThreatsEnabled && FreeBuild == other.FreeBuild && LegacyLaser == other.LegacyLaser && LegacyGalaxy == other.LegacyGalaxy && LegacyBuilding == other.LegacyBuilding && LegacyHardpoints == other.LegacyHardpoints && LegacyCollisions == other.LegacyCollisions && LegacyFlight == other.LegacyFlight && LegacyFeel == other.LegacyFeel && LegacyInventory == other.LegacyInventory && LegacyField == other.LegacyField && LegacyArms == other.LegacyArms && LegacyDock == other.LegacyDock && LegacyShipAutomation == other.LegacyShipAutomation && LegacyBlueprint == other.LegacyBlueprint && LegacyInterior == other.LegacyInterior && LegacyRockClusters == other.LegacyRockClusters && LegacyDockPieces == other.LegacyDockPieces && LegacyFootprints == other.LegacyFootprints && LegacyLargeModules == other.LegacyLargeModules && LegacyWorldScale == other.LegacyWorldScale && LegacyRockScale == other.LegacyRockScale && LegacySystemBubbles == other.LegacySystemBubbles && LegacyStorage == other.LegacyStorage && LegacyRidingStacks == other.LegacyRidingStacks && LegacyHullShapes == other.LegacyHullShapes && LegacyMassHold == other.LegacyMassHold && LegacyMassFlight == other.LegacyMassFlight && LegacyKineticDamage == other.LegacyKineticDamage && LegacyOreClouds == other.LegacyOreClouds && LegacyHoldSize == other.LegacyHoldSize && LegacyWaveStrength == other.LegacyWaveStrength && LegacyFirstWave == other.LegacyFirstWave && LegacyDeath == other.LegacyDeath && Hardcore == other.Hardcore && LegacyResources == other.LegacyResources && ResourceDensityPercent == other.ResourceDensityPercent
         && GoalWaves == other.GoalWaves && _startingItems.AsSpan().SequenceEqual(other._startingItems);
 
     public override bool Equals(object? obj) => Equals(obj as WorldRules);
@@ -617,7 +634,7 @@ public sealed class WorldRules : IEquatable<WorldRules>
     {
         var h = new HashCode();
         h.Add(EnemyDamagePercent); h.Add(EnemyHpPercent); h.Add(WaveSizePercent); h.Add(WaveIntervalPercent); h.Add(FirstWaveGraceSeconds);
-        h.Add(DepositRichnessPercent); h.Add(PowerOutputPercent); h.Add(ThreatsEnabled); h.Add(FreeBuild); h.Add(LegacyLaser); h.Add(LegacyGalaxy); h.Add(LegacyBuilding); h.Add(LegacyHardpoints); h.Add(LegacyCollisions); h.Add(LegacyFlight); h.Add(LegacyFeel); h.Add(LegacyResources); h.Add(LegacyInventory); h.Add(LegacyField); h.Add(LegacyShipAutomation); h.Add(LegacyArms); h.Add(LegacyDock); h.Add(LegacyBlueprint); h.Add(LegacyInterior); h.Add(LegacyRockClusters); h.Add(LegacyDockPieces); h.Add(LegacyFootprints); h.Add(LegacyLargeModules); h.Add(LegacyWorldScale); h.Add(LegacyRockScale); h.Add(LegacySystemBubbles); h.Add(LegacyStorage); h.Add(LegacyRidingStacks); h.Add(LegacyHullShapes); h.Add(LegacyMassHold); h.Add(LegacyMassFlight); h.Add(LegacyKineticDamage); h.Add(LegacyOreClouds); h.Add(LegacyHoldSize); h.Add(LegacyWaveStrength); h.Add(LegacyFirstWave); h.Add(ResourceDensityPercent); h.Add(GoalWaves);
+        h.Add(DepositRichnessPercent); h.Add(PowerOutputPercent); h.Add(ThreatsEnabled); h.Add(FreeBuild); h.Add(LegacyLaser); h.Add(LegacyGalaxy); h.Add(LegacyBuilding); h.Add(LegacyHardpoints); h.Add(LegacyCollisions); h.Add(LegacyFlight); h.Add(LegacyFeel); h.Add(LegacyResources); h.Add(LegacyInventory); h.Add(LegacyField); h.Add(LegacyShipAutomation); h.Add(LegacyArms); h.Add(LegacyDock); h.Add(LegacyBlueprint); h.Add(LegacyInterior); h.Add(LegacyRockClusters); h.Add(LegacyDockPieces); h.Add(LegacyFootprints); h.Add(LegacyLargeModules); h.Add(LegacyWorldScale); h.Add(LegacyRockScale); h.Add(LegacySystemBubbles); h.Add(LegacyStorage); h.Add(LegacyRidingStacks); h.Add(LegacyHullShapes); h.Add(LegacyMassHold); h.Add(LegacyMassFlight); h.Add(LegacyKineticDamage); h.Add(LegacyOreClouds); h.Add(LegacyHoldSize); h.Add(LegacyWaveStrength); h.Add(LegacyFirstWave); h.Add(LegacyDeath); h.Add(Hardcore); h.Add(ResourceDensityPercent); h.Add(GoalWaves);
         foreach (var s in _startingItems) { h.Add(s.Item); h.Add(s.Count); }
         return h.ToHashCode();
     }
@@ -626,5 +643,5 @@ public sealed class WorldRules : IEquatable<WorldRules>
     public static bool operator !=(WorldRules? a, WorldRules? b) => !(a == b);
 
     public override string ToString() =>
-        PresetId() is { } id ? $"WorldRules({id})" : $"WorldRules(dmg {EnemyDamagePercent}%, hp {EnemyHpPercent}%, size {WaveSizePercent}%, interval {WaveIntervalPercent}%, grace {FirstWaveGraceSeconds}, richness {DepositRichnessPercent}%, power {PowerOutputPercent}%, goal {GoalWaves}, density {ResourceDensityPercent}%, threats {ThreatsEnabled}, free {FreeBuild}, items {_startingItems.Length})";
+        PresetId() is { } id ? $"WorldRules({id})" : $"WorldRules(dmg {EnemyDamagePercent}%, hp {EnemyHpPercent}%, size {WaveSizePercent}%, interval {WaveIntervalPercent}%, grace {FirstWaveGraceSeconds}, richness {DepositRichnessPercent}%, power {PowerOutputPercent}%, goal {GoalWaves}, density {ResourceDensityPercent}%, threats {ThreatsEnabled}, free {FreeBuild}, hardcore {Hardcore}, items {_startingItems.Length})";
 }

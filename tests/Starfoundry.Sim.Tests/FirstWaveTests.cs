@@ -146,7 +146,7 @@ public class FirstWaveTests
     [Fact]
     public void A_log_of_version_38_replays_byte_for_byte_without_the_hold()
     {
-        var rules = new WorldRules().WithLegacyFirstWave(true).WithLegacyWaveStrength(true);
+        var rules = new WorldRules().WithLegacyFirstWave(true).WithLegacyWaveStrength(true).WithLegacyDeath(true);
         var recorded = Loud(rules, out _);
         recorded.Submit(0, new SetThrust(0, 0, 0));
         recorded.Step(700 * Tps);

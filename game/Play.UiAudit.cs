@@ -55,6 +55,7 @@ public partial class Play
         BuildMenu.StressSuffix = null;
         _helpOpen = false;
         _auditFirstWave = null;
+        _auditDeath = null;
         _hudDetailShot = null;
         _detailsOpen = false;
         _mapOpen = false;
@@ -74,6 +75,9 @@ public partial class Play
         s.Add(("hud.firstwave", () => { CloseAllPanels(); _auditFirstWave = new FirstWaveInfo(FirstWavePhase.Counting, 754 * Units.TicksPerSecond); Toasts(); }));
         s.Add(("hud.firstwave.held", () => { CloseAllPanels(); _auditFirstWave = new FirstWaveInfo(FirstWavePhase.Held, 330 * Units.TicksPerSecond); Toasts(); }));
         s.Add(("hud.firstwave.info", () => { CloseAllPanels(); _auditFirstWave = new FirstWaveInfo(FirstWavePhase.Held, 330 * Units.TicksPerSecond); _hudDetailShot = HudDetail.Detailed; _detailsOpen = true; }));
+        // A lost ship being rebuilt and a crippled one waiting for its repair (ADR 0068).
+        s.Add(("hud.rebuilding", () => { CloseAllPanels(); _auditDeath = (4 * Units.TicksPerSecond, -1); Toasts(); }));
+        s.Add(("hud.repair", () => { CloseAllPanels(); _auditDeath = (-1, 47 * Units.TicksPerSecond); Toasts(); }));
         s.Add(("hud.help", () => { CloseAllPanels(); _helpOpen = true; }));
         // The three HUD detail levels (Shift+F3), seated and standing, with the busy toasts: nothing may overflow, overlap or reach the centre.
         foreach (var level in new[] { HudDetail.Minimal, HudDetail.Standard, HudDetail.Detailed })
