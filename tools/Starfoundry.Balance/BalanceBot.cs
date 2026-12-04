@@ -93,10 +93,10 @@ public sealed partial class BalanceBot
     /// <summary>When set, a status line is written every 30 simulated seconds.</summary>
     public TextWriter? Trace { get; init; }
 
-    public BalanceBot(ContentDb content, ulong galaxySeed = 20261120UL)
+    public BalanceBot(ContentDb content, ulong galaxySeed = 20261120UL, WorldRules? rules = null)
     {
         _c = content;
-        _w = SimWorld.CreateGalaxy(content, GameMode.Campaign, galaxySeed, threats: true);
+        _w = SimWorld.CreateGalaxy(content, GameMode.Campaign, galaxySeed, threats: true, rules: rules);
         _w.Network.EnsurePlayer(0);
         _objectives = new ObjectiveTracker(content);
     }

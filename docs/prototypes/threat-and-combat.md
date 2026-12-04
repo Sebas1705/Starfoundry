@@ -3,6 +3,7 @@
 Status: done (2026-11-20). Builds on the [galaxy](galaxy-exploration.md) and the [playable loop](playable-loop.md). Decision: [ADR 0008](../adr/0008-remnant-threat-as-signature-driven-waves.md) (proposed).
 
 ## What it adds
+- **Update (ADR 0066)**: the cap now counts one system, what does not fit becomes hit points of the heaviest enemies, and the first wave waits for a loaded turret up to a cap.
 - **Signature and alert**: machines carry a signature (smelter and assembler 3, lab 4, drills and the free extractor 2, depot 1, turret 0). A system's signature above the threshold (8) fills its alert meter by the excess every tick; at or below it the meter decays. A full meter schedules a wave with a 30 second warning.
 - **Waves and enemies**: a wave spawns about 70 cells from the system anchor at a seed-derived position. Enemy types (scout, striker and, from wave 4, the brute; see [the wave ramp](wave-ramp.md)) are in `content/core.json`; a wave line holds `base + per_wave * (waveNumber - from_wave)` enemies of a type from wave `from_wave` on (scouts 2, 3, 4 ...; strikers 0, 1, 2 ...), capped at the content cap (60 now, 24 when this was written). Enemies attack a ship within 15 cells, otherwise the loudest machine in the system.
 - **Damage and loss**: machines have hit points and are destroyed at zero (contents lost, belts detached, cell freed). A ship at zero hull is rebuilt at the system anchor after 5 seconds and keeps its hold.

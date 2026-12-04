@@ -2310,7 +2310,7 @@
     },
     "respawn_seconds": 5,
     "module_regen_seconds": 10,
-    "first_wave_grace_seconds": 480,
+    "first_wave_grace_seconds": 600,
     "structure_ship_damage_percent": 150
   },
   "enemies": [

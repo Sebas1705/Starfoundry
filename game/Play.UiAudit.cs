@@ -54,6 +54,7 @@ public partial class Play
         _storyDialog?.Hide();
         BuildMenu.StressSuffix = null;
         _helpOpen = false;
+        _auditFirstWave = null;
         _hudDetailShot = null;
         _detailsOpen = false;
         _mapOpen = false;
@@ -69,6 +70,10 @@ public partial class Play
         s.Add(("hud", () => { CloseAllPanels(); Toasts(); }));
         s.Add(("hud.arsenal", () => { CloseAllPanels(); _arsenalVis.Touch(); Toasts(); })); // the arsenal bar at the bottom centre with the busy toasts above it
         s.Add(("hud.details", () => { CloseAllPanels(); _detailsOpen = true; _mapOpen = true; }));
+        // The countdown to the first wave, counting and held, with the busy toasts and then with the detailed HUD.
+        s.Add(("hud.firstwave", () => { CloseAllPanels(); _auditFirstWave = new FirstWaveInfo(FirstWavePhase.Counting, 754 * Units.TicksPerSecond); Toasts(); }));
+        s.Add(("hud.firstwave.held", () => { CloseAllPanels(); _auditFirstWave = new FirstWaveInfo(FirstWavePhase.Held, 330 * Units.TicksPerSecond); Toasts(); }));
+        s.Add(("hud.firstwave.info", () => { CloseAllPanels(); _auditFirstWave = new FirstWaveInfo(FirstWavePhase.Held, 330 * Units.TicksPerSecond); _hudDetailShot = HudDetail.Detailed; _detailsOpen = true; }));
         s.Add(("hud.help", () => { CloseAllPanels(); _helpOpen = true; }));
         // The three HUD detail levels (Shift+F3), seated and standing, with the busy toasts: nothing may overflow, overlap or reach the centre.
         foreach (var level in new[] { HudDetail.Minimal, HudDetail.Standard, HudDetail.Detailed })

@@ -117,18 +117,37 @@ void fragment() {
 
         // The wave: a big countdown while the warning runs, the enemy count while it is fought.
         string banner = "";
-        if (Net.ThreatActive && !_demo && Net.HasPlayer(Player))
+        if (_auditFirstWave is { } shot) ShowFirstWave(shot);
+        else if (Net.ThreatActive && !_demo && Net.HasPlayer(Player))
         {
             var th = Net.GetSystemThreat(Math.Max(0, Net.CurrentSystem(Player)));
             if (th.WarningRemaining >= 0) banner = L("hud.banner.wave", th.Wave + 1, Math.Ceiling(th.WarningRemaining / (float)Units.TicksPerSecond).ToString("F0", Loc.Culture));
             else if (th.Enemies > 0) banner = L("hud.banner.fight", Net.WavesSpawned, th.Enemies);
             _waveBanner.SetIcon(th.WarningRemaining >= 0 ? "status:alert" : "status:enemy", ToastThreatColor);
+            _waveBanner.AddThemeColorOverride("font_color", ToastThreatColor);
+            if (banner.Length == 0) ShowFirstWave(Net.GetFirstWave(Math.Max(0, Net.CurrentSystem(Player))));
         }
         _waveBanner.Text = banner;
         _waveBanner.Visible = banner.Length > 0;
 
         UpdateModuleAim(structures);
+
+        // Before the first wave the banner counts down to it, quietly, and says what a held wave is waiting for (ADR 0066).
+        void ShowFirstWave(FirstWaveInfo first)
+        {
+            if (first.Phase == FirstWavePhase.None || _detailsOpen || PanelOpen()) return; // the info cards and the pages fill the top of the view; the status block has the same line
+            bool held = first.Phase == FirstWavePhase.Held;
+            banner = FirstWaveText(first);
+            _waveBanner.SetIcon(held ? "status:alert" : "status:enemy", WornColor);
+            _waveBanner.AddThemeColorOverride("font_color", WornColor);
+        }
     }
+
+    private string FirstWaveText(FirstWaveInfo first) => L(first.Phase == FirstWavePhase.Held ? "hud.banner.firstWaveHeld" : "hud.banner.firstWave",
+        GoalsView.Clock((int)Math.Ceiling(first.TicksRemaining / (double)Units.TicksPerSecond)));
+
+    /// <summary>A made-up first wave countdown for the UI audit, which has no loud base of its own.</summary>
+    private FirstWaveInfo? _auditFirstWave;
 
     /// <summary>The module of a structure whose cell the crosshair is on, or null.</summary>
     private (int S, (int Mx, int My, int Mz) Key, ModuleKind Kind)? AimedModule()
@@ -190,7 +209,11 @@ void fragment() {
         var ms = _modulePanel.GetCombinedMinimumSize();
         _modulePanel.Position = AvoidKeyPanel(new Vector2(Math.Clamp(centre.X + 28, 8, Math.Max(8, size.X - ms.X - 8)), Math.Clamp(centre.Y - 28 - ms.Y, 8, Math.Max(8, size.Y - ms.Y - 8))), ms);
         _waveBanner.ResetSize();
-        _waveBanner.Position = new Vector2((size.X - _waveBanner.Size.X) / 2f, _flightPanel.Position.Y + _flightPanel.Size.Y + 6f);
+        // Below the flight readout, and below the boost and hazard lines that hang there when they are on.
+        float below = _flightPanel.Position.Y + _flightPanel.Size.Y;
+        float top = below + (_boostLabel is { Visible: true } ? 34f : 6f);
+        if (_hazardLabel is { Visible: true } hazard) top = Math.Max(top, hazard.Position.Y + hazard.Size.Y + 4f);
+        _waveBanner.Position = new Vector2((size.X - _waveBanner.Size.X) / 2f, top);
     }
 
     // ---- the goal line -----------------------------------------------------------------------------------
