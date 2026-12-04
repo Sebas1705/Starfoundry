@@ -766,11 +766,12 @@ public partial class Play
             OreWarning(sb);
         }
 
-        if (Net.CurrentResearch >= 0)
+        if (Research.Current(Net) >= 0)
         {
-            var node = _content.Research[Net.CurrentResearch];
+            var node = _content.Research[Research.Current(Net)];
             sb.Append(L("hud.research", ResearchName(node, next: true),
                 string.Join(", ", Net.ResearchCost(node.Index).Select(c => $"{Net.ResearchProgress(node.Index, c.Item)}/{c.Count} {ItemName(c.Item)}")))).Append('\n');
+            sb.Append(ResearchQueueView.NextLine(_content, Research)).Append('\n');
         }
         else sb.Append(Net.ResearchedCount == 0 ? L("hud.researchNone") : L("hud.researchDone",
             string.Join(", ", _content.Research.Where(r => Net.IsResearched(r.Index)).Select(r => ResearchName(r, next: false))))).Append('\n');
@@ -795,6 +796,8 @@ public partial class Play
         // The hull has its own row in the card head and the wave its banner; the steps and goals live in the info panel (H).
         if (_stationRules) sb.Append(L("hud.modules", Net.ModuleCount(Player))).Append('\n');
         if (_structuresOn) StructureHud(sb, details: false);
+        if (CurrentHudDetail != HudDetail.Minimal)
+            foreach (string line in ResearchQueueView.HudLines(_content, Net, Research)) sb.Append(line).Append('\n'); // the research in progress and the next one (ADR 0067)
         if (MiningPausedByLimit) { sb.Append(L("hud.miningPaused")).Append('\n'); if (colour == Colors.White) colour = WornColor; }
         if (_demo) sb.Append(L("hud.speed", _demoSpeed));
         else if (_speed != 1 || _paused) sb.Append(_paused ? L("hud.paused") : L("hud.speed", _speed));

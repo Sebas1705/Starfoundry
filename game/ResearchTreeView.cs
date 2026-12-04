@@ -18,6 +18,8 @@ public partial class ResearchNode : Button
 
     public ResearchEntry Entry { get; set; } = null!;
     public bool IsSelected { get; set; }
+    /// <summary>The node's place in the research queue (1 is in progress), or 0 when it is not queued.</summary>
+    public int Place { get; set; }
     private bool _hover;
 
     public ResearchNode(float diameter)
@@ -62,6 +64,15 @@ public partial class ResearchNode : Button
         {
             var font = ThemeDB.FallbackFont;
             DrawString(font, new Vector2(1f, Diameter - 3f), e.Level.ToString(), HorizontalAlignment.Left, -1, 11, UiTheme.Text);
+        }
+
+        if (Place > 0)
+        {
+            float small = Math.Clamp(Diameter * 0.2f, 7f, 9f);
+            var at = new Vector2(small, small);
+            DrawCircle(at, small, new Color(0.03f, 0.04f, 0.07f, 0.95f));
+            DrawArc(at, small - 0.5f, 0f, MathF.Tau, 20, UiTheme.Gold with { A = 0.95f }, 1.2f, true);
+            DrawString(ThemeDB.FallbackFont, new Vector2(0f, small + 4f), Place.ToString(), HorizontalAlignment.Center, small * 2f, 10, UiTheme.Gold);
         }
 
         if (IsSelected) DrawArc(c, r + 3f, 0f, MathF.Tau, 56, new Color(1f, 1f, 1f, 0.55f), 1.5f, true);
@@ -115,6 +126,9 @@ public partial class ResearchTreeView : Control
         if (_entries.Count > 0) Rebuild();
     }
 
+    /// <summary>The place of a node in the research queue (0 when it is not queued), asked on every refresh.</summary>
+    public Func<int, int> PlaceOf { get; set; } = _ => 0;
+
     /// <summary>Shows the entries: rebuilds the layout when the node set or the language changed, otherwise only refreshes states and progress.</summary>
     public void Set(IReadOnlyList<ResearchEntry> entries)
     {
@@ -136,7 +150,9 @@ public partial class ResearchTreeView : Control
             if (!_nodes.TryGetValue(e.Index, out var n)) continue;
             n.Entry = e;
             n.IsSelected = e.Index == _selected;
-            n.TooltipText = ResearchView.Name(e) + "\n" + ResearchView.StateName(e.State) + (e.State == ResearchState.Locked ? "  -  " + ResearchView.LockedReason(e) : "");
+            n.Place = PlaceOf(e.Index);
+            n.TooltipText = ResearchView.Name(e) + "\n" + ResearchView.StateName(e.State) + (e.State == ResearchState.Locked ? "  -  " + ResearchView.LockedReason(e) : "")
+                + (n.Place > 0 ? "\n" + Loc.T("research.queue.place", n.Place) : "");
             n.QueueRedraw();
         }
         QueueRedraw();

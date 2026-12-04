@@ -114,6 +114,8 @@ public sealed record KeyState
     public bool HelpOpen { get; init; }
     public bool BuildOpen { get; init; }
     public bool ResearchOpen { get; init; }
+    /// <summary>The research tab shows the queue instead of the node details (ADR 0067).</summary>
+    public bool ResearchQueueView { get; init; }
     /// <summary>The personal inventory panel is open (ADR 0035).</summary>
     public bool InventoryOpen { get; init; }
     public bool MapOpen { get; init; }
@@ -532,7 +534,16 @@ public static class KeyHints
     private static IEnumerable<KeyRow> ResearchRows(KeyState s)
     {
         yield return Fixed("choose", "@arrows", "choose");
-        yield return Fixed("start", "@enter", "researchStart");
+        if (s.ResearchQueueView)
+        {
+            yield return new KeyRow("queueMove", new[] { "@shift", "↑", "↓" }, "key.researchMove", KeyRowState.Info);
+            yield return Fixed("queueRemove", "@del", "researchRemove");
+        }
+        else
+        {
+            yield return Fixed("start", "@enter", "researchStart");
+            yield return new KeyRow("queueAdd", new[] { "@shift", "@enter" }, "key.researchQueue", KeyRowState.Info);
+        }
         foreach (var row in ComputerTail()) yield return row;
     }
 

@@ -1182,6 +1182,7 @@ void fragment() {
             else if (_structuresShot) StructuresShotThink();
             _world.Step();
             CollectResults();
+            PumpResearch();
             WatchThreat();
             WatchFeel();
             WatchDefence();

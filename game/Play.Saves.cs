@@ -85,6 +85,7 @@ public partial class Play
             SavedAt = SaveStore.Now,
             ContentHash = SaveFile.ContentHashOf(payload),
             LogVersion = SaveFile.LogVersionOf(payload),
+            ResearchQueue = Research.Serialize(),
         };
         return new SaveParts(meta, thumbnail ?? Array.Empty<byte>(), goals, payload);
     }
@@ -223,6 +224,7 @@ public partial class Play
             _gameId = parts.Meta.GameId.Length > 0 ? parts.Meta.GameId : NewGameId();
             _playSeconds = parts.Meta.PlaySeconds;
             ResetAfterLoad();
+            RestoreResearchQueue(parts.Meta.ResearchQueue);
             _checkpoints.Reset(RealNow);
             SaveStore.Remember(id);
             Toast(L("toast.loaded", PlayLog.Format(info.Ticks / (double)Units.TicksPerSecond)));

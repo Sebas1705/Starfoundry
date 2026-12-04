@@ -140,6 +140,7 @@ public partial class Play
             case "tabPick" when digit >= 0:
                 if (ShipComputerTabs.FromNumber(digit + 1, ComputerAvail) is { } picked) SwitchComputerTab(picked);
                 break;
+            case "researchQueue" when _computerTab == ComputerTab.Research: _researchPanel?.ToggleQueueView(); break;
             case "mapChoose" when _computerTab == ComputerTab.Map: CycleSystem(slot == 0 ? -1 : 1); break;
             case "mapTurn" when _computerTab == ComputerTab.Map: _map.Orbit(slot == 0 ? -0.25f : 0.25f, 0f); break; // rotate the 3D map
             case "mapJump" when _computerTab == ComputerTab.Map: SendJump(); break;

@@ -210,6 +210,7 @@ public static class IconCatalog
         "mine" => "tool:mine", "mineFire" => "tool:mine", "module" => "tool:module", "pick" => "tool:pick", "place" => "tool:place",
         "quick" => "tool:quick", "recipe" => "tool:recipe", "refine" => "tool:refine", "repair" => "tool:repair", "research" => "tool:research",
         "resume" => "tool:resume", "roll" => "tool:rotate", "rotate" => "tool:rotate", "run" => "tool:run", "scan" => "tool:scan", "seat" => "tool:seat",
+        "queueAdd" => "tool:research", "queueMove" => "tool:move", "queueRemove" => "tool:demolish",
         "start" => "tool:start", "stock" => "tool:stock", "tab" => "tool:tab", "undock" => "tool:undock", "unload" => "tool:unload",
         "inventory" => "tool:inventory", "invDrag" => "tool:pick", "invQuick" => "tool:quick", "invKeys" => "tool:pick", "invClose" => "tool:close",
         "walk" => "tool:walk", "weapons" => "tool:weapons", "designer" => "tool:designer", "fireGuns" => "tool:fireGuns",

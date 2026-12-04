@@ -49,6 +49,8 @@ public sealed record SaveMeta
     public ulong ContentHash { get; init; }
     /// <summary>The command log version inside the file.</summary>
     public int LogVersion { get; init; }
+    /// <summary>The research queue of the game (<see cref="ResearchQueue.Serialize"/>, ADR 0067), or null in a save written without one.</summary>
+    public string? ResearchQueue { get; init; }
 }
 
 /// <summary>The <c>key=value</c> text form of <see cref="SaveMeta"/>. Unknown keys and bad values are ignored, so any text parses to something.</summary>
@@ -77,6 +79,7 @@ public static class SaveMetaText
         Put("saved", m.SavedAt.ToString(inv));
         Put("content", m.ContentHash.ToString("x16", inv));
         Put("log", m.LogVersion.ToString(inv));
+        if (m.ResearchQueue is not null) Put("queue", m.ResearchQueue);
         return sb.ToString();
     }
 
@@ -106,17 +109,18 @@ public static class SaveMetaText
                 case "saved": if (long.TryParse(value, NumberStyles.None, inv, out long saved)) m = m with { SavedAt = saved }; break;
                 case "content": if (ulong.TryParse(value, NumberStyles.AllowHexSpecifier, inv, out ulong hash)) m = m with { ContentHash = hash }; break;
                 case "log": if (int.TryParse(value, NumberStyles.None, inv, out int log)) m = m with { LogVersion = log }; break;
+                case "queue": m = m with { ResearchQueue = Clean(value, Starfoundry.Ui.ResearchQueue.MaxText) }; break;
             }
         }
         return m;
     }
 
     /// <summary>Control characters out and a sane length: what a damaged or edited file may not push into a list row.</summary>
-    private static string Clean(string s)
+    private static string Clean(string s, int max = SaveMeta.MaxNameLength * 2)
     {
         var sb = new StringBuilder(s.Length);
         foreach (char c in s) if (!char.IsControl(c)) sb.Append(c);
-        return sb.Length > SaveMeta.MaxNameLength * 2 ? sb.ToString(0, SaveMeta.MaxNameLength * 2) : sb.ToString();
+        return sb.Length > max ? sb.ToString(0, max) : sb.ToString();
     }
 
     private static string Escape(string s) => s.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal).Replace("\r", "\\r", StringComparison.Ordinal);

@@ -62,7 +62,7 @@ public static class KeyRules
     {
         "look", "assist", "cruise", "scan", "unload", "load", "weaponNext", "rotate", "recipe", "kind", "openBuild", "openInventory", "openMap",
         "openResearch", "openInfo", "openDesigner", "openSettings", "openSystems",
-        "mapReset", "hudDetail", "rockMarks", "quickSave", "quickLoad", "fullscreen",
+        "mapReset", "researchQueue", "hudDetail", "rockMarks", "quickSave", "quickLoad", "fullscreen",
     };
 
     private static readonly HashSet<string> Named = new()

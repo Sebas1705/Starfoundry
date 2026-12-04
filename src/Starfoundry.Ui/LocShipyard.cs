@@ -99,6 +99,7 @@ public static partial class Loc
         foreach (var (key, value) in ControlsTable) Table[key] = value;
         foreach (var (key, value) in StationTable) Table[key] = value;
         foreach (var (key, value) in SavesTable) Table[key] = value;
+        foreach (var (key, value) in ResearchQueueTable) Table[key] = value;
         foreach (var (key, value) in FootprintsTable) Table[key] = value;
         foreach (var (key, value) in ScaleTable) Table[key] = value;
         foreach (var (key, value) in SystemTable) Table[key] = value;

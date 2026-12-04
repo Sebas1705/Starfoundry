@@ -241,7 +241,8 @@ public class KeyHintsTests
         var busy = Flying() with { Tool = HintTool.Machine, Aim = HintAim.Machine, MapOpen = true };
         Assert.Equal(new[] { "choose", "pick", "tab", "tabs", "close", "esc" }, Ids(busy with { BuildOpen = true }));
         Assert.Equal(HintContext.BuildMenu, KeyHints.ContextOf(busy with { BuildOpen = true, ResearchOpen = true }));
-        Assert.Equal(new[] { "choose", "start", "tabs", "close", "esc" }, Ids(busy with { ResearchOpen = true }));
+        Assert.Equal(new[] { "choose", "start", "queueAdd", "tabs", "close", "esc" }, Ids(busy with { ResearchOpen = true }));
+        Assert.Equal(new[] { "choose", "queueMove", "queueRemove", "tabs", "close", "esc" }, Ids(busy with { ResearchOpen = true, ResearchQueueView = true }));
         var panel = busy with { MapOpen = false, ComputerOpen = true };
         Assert.Equal(new[] { "tabs", "close", "esc" }, Ids(panel));
         Assert.Equal(HintContext.Computer, KeyHints.ContextOf(panel));
