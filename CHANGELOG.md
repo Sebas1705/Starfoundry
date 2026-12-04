@@ -54,6 +54,8 @@ First public build: no version has been released yet (`VERSION` is 0.1.0). The l
 
 ### Changed
 
+- A shorter opening ([ADR 0069](docs/adr/0069-a-shorter-opening-fair-outliers-and-research-that-does-something.md)): the station core costs 8 ingots and 6 plates (was 12 and 8), the ship starts with 40 hydrogen (was 20) and the first-wave grace grows by 90 s on every preset. The content hash changes, so saves and replays written before are refused.
+- Balance ([ADR 0069](docs/adr/0069-a-shorter-opening-fair-outliers-and-research-that-does-something.md)): a large smelter now makes the metal of four small ones (iron 4/s, titanium 1/s, nickel 1.33/s, silicon 0.8/s), and the heavy cannon hits for 660 percent (was 450) with the same push per shot. Command logs move to version 41.
 - The first wave comes later and fairer (new worlds, [ADR 0066](docs/adr/0066-wave-overflow-and-a-held-first-wave.md)): the grace is 10 minutes (Relaxed 12, Hard 7, Brutal 4) and the warning is held while no turret holds ammunition, for at most half the grace. Saves made with earlier content are refused.
 - The research tree, the module palette of the ship editors and the classic ship designer fit the window instead of scrolling: the tree splits tall columns and shrinks its nodes to the room beside the details; the palette has a search box (accents and case ignored) and tabs (Systems, Hull, Weapons, Support, Large) over a grid of compact tiles; the classic designer sits inside the ship computer page, clear of the key panel, with cells sized to the grid.
 - The key panel shows only what applies now: no permanent walk, run or generic F rows; `F Sit` and the other interactions appear only in range, and the HUD key only when the detail level is not the standard one.
@@ -67,6 +69,7 @@ First public build: no version has been released yet (`VERSION` is 0.1.0). The l
 
 ### Fixed
 
+- Research that did nothing ([ADR 0069](docs/adr/0069-a-shorter-opening-fair-outliers-and-research-that-does-something.md)): the ship hull bonuses now toughen the modules of your ship (new worlds), and the research panel no longer lists ore ports that need no research or drills that cannot be built in a structure world.
 - Late waves no longer get weaker ([ADR 0066](docs/adr/0066-wave-overflow-and-a-held-first-wave.md)): past the 60 enemy cap the heaviest types spawn first and the rest of the wave becomes their hit points (before, a wave around number 60 had about a quarter of the hit points of wave 19).
 - The packaged Windows build shows the interface in its own fonts (Inter, Rajdhani, JetBrains Mono): the exported pack holds only the imported copy of each font, which the game did not load, so it fell back to the engine's default font.
 - HUD marks no longer reach across systems ([ADR 0064](docs/adr/0064-rock-marks-are-opt-in-and-one-rock-distance.md), addendum): station, base, deposit, ice, drone and enemy marks, and the deposit of the target card, stop at the navigation range or the working area of a system, so nothing 10 Gm away clutters the view unless you marked it (a destination chosen on the star map, a deposit you picked); the system the map selects on its own no longer gets a gate mark.

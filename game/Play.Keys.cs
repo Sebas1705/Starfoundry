@@ -75,7 +75,7 @@ public partial class Play
             else if (_hover.Kind == HoverKind.Deposit) aim = HintAim.Deposit;
             else if (Net.ThreatActive && AimedModule() is { } module)
             {
-                aimMax = Net.ModuleMaxHp(module.Kind);
+                aimMax = Net.ModuleMaxHp(module.Kind, Net.GetStructure(module.S).Kind);
                 aimHp = Net.ModuleHp(module.S, module.Key.Mx, module.Key.My, module.Key.Mz);
                 if (aimMax > 0 && aimHp < aimMax) { aim = HintAim.Module; aimName = KindName(module.Kind); }
             }

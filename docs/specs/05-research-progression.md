@@ -5,6 +5,8 @@ Status: proposal. Reference states: produced items feed research; unlocks add sh
 > **Implementation status:** a first version exists ([playable loop](../prototypes/playable-loop.md)): a research graph in `content/core.json`, labs that consume the current node's items from belts, progress kept per node, and unlocks of belt tiers and recipes. It uses plates as the only datum and three placeholder nodes; the tier and datum design below is still the target.
 >
 > **Research queue** ([ADR 0067](../adr/0067-the-research-queue-lives-in-the-client.md)): the player queues nodes (a locked node brings its missing prerequisites in front of it, a repeatable node queues level by level), reorders and removes them, and the next one starts when the current one completes. The queue is kept with the save slot; the simulation still knows only the one node the labs work on.
+>
+> **Every node does something** ([ADR 0069](../adr/0069-a-shorter-opening-fair-outliers-and-research-that-does-something.md)): the panel lists only what the world makes of a node (no ore ports where they are free, no drills in structure worlds), and the ship hull bonuses add to the hit points of ship modules.
 
 ## Model
 Research is a graph of **nodes**. Each node has a cost expressed in **datums**: produced items delivered to a Research Lab. Nodes unlock recipes, parts, buildings, ship frames and upgrades.

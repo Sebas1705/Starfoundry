@@ -161,7 +161,7 @@ public partial class Play
         {
             modules++;
             if (!Net.ThreatActive) continue;
-            int max = Net.ModuleMaxHp(kind);
+            int max = Net.ModuleMaxHp(kind, StructureKind.Ship);
             if (max > 0 && Net.ModuleHp(ship, key.Mx, key.My, key.Mz) < max) damaged++;
         }
         int system = Net.CurrentSystem(Player);

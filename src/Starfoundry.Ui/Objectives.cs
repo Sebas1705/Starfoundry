@@ -96,8 +96,12 @@ public sealed class ObjectiveTracker
     /// <summary>Modules of the starter ship; a player with more than this has added some.</summary>
     public const int StarterModuleCount = 7; // five ship modules plus the nose laser and the top gun (ADR 0032)
 
-    /// <summary>Hydrogen the starter ship's hold starts with; more than this in the hold means the player made some.</summary>
-    public const int StarterHydrogen = 20;
+    /// <summary>Hydrogen the content's starter ship starts with; more than this in the hold means the player made some.</summary>
+    public static int StarterHydrogen(ContentDb content)
+    {
+        int hydrogen = content.ItemIndex("core:hydrogen");
+        return content.StarterShip?.Hold.Where(h => h.Item == hydrogen).Sum(h => h.Count) ?? 0;
+    }
 
     /// <param name="content">Game content.</param>
     /// <param name="stationRules">True when machines may only be built inside station modules (a different step list).</param>
@@ -150,7 +154,7 @@ public sealed class ObjectiveTracker
                 || AnyMachine(net, m => m.Structure != 0 && net.StructureExists(m.Structure) && net.GetStructure(m.Structure).Kind == StructureKind.Station && net.GetStructure(m.Structure).Owner == player));
             Mark(Objective.FoundStation, () => net.Structures().Any(st => st.Owner == player && st.Kind == StructureKind.Station));
             Mark(Objective.MakeFuel, () =>
-                Has(net, player, "core:hydrogen", StarterHydrogen + 1)
+                Has(net, player, "core:hydrogen", StarterHydrogen(_content) + 1)
                 || AnyMachine(net, m => _content.Machines[m.Type].Id == "core:hydrogen_cracker" && m.OutputItems > 0));
             Mark(Objective.AddModule, () =>
             {

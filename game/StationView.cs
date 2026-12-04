@@ -379,7 +379,7 @@ void fragment() {
     /// <summary>Hit points of a module as a 0..1 fraction, or 1 when the module is unknown.</summary>
     public static float HpFraction(BeltNetwork net, int structure, int mx, int my, int mz, ModuleKind kind)
     {
-        int max = net.ModuleMaxHp(kind);
+        int max = net.ModuleMaxHp(kind, net.GetStructure(structure).Kind);
         return max <= 0 ? 1f : Math.Clamp(net.ModuleHp(structure, mx, my, mz) / (float)max, 0f, 1f);
     }
 

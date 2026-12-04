@@ -82,19 +82,19 @@ public partial class Play
         if (_dfPhase == 0)
         {
             foreach (var (k, kind) in st.Modules)
-                if (Net.ModuleHp(ship, k.Mx, k.My, k.Mz) < Net.ModuleMaxHp(kind)) { _dfTarget = k; _dfT0 = Net.Tick; _dfPhase = 1; break; }
+                if (Net.ModuleHp(ship, k.Mx, k.My, k.Mz) < Net.ModuleMaxHp(kind, StructureKind.Ship)) { _dfTarget = k; _dfT0 = Net.Tick; _dfPhase = 1; break; }
             return;
         }
         if (Net.Tick - _dfT0 < 45) return;
         // The target is hurt: bring it below half so the sparks and the red bar show, then take the picture slowly (one tick a frame).
         if (st.Modules.TryGetValue(_dfTarget, out var tk))
         {
-            int max = Net.ModuleMaxHp(tk), hp = Net.ModuleHp(ship, _dfTarget.Mx, _dfTarget.My, _dfTarget.Mz), want = (int)(max * 0.42f);
+            int max = Net.ModuleMaxHp(tk, StructureKind.Ship), hp = Net.ModuleHp(ship, _dfTarget.Mx, _dfTarget.My, _dfTarget.Mz), want = (int)(max * 0.42f);
             if (hp > want) ShotHit(ship, _dfTarget.Mx, _dfTarget.My, _dfTarget.Mz, hp - want);
             // The workshop next to the seat is hurt too, so the crosshair can find a damaged module from the cockpit.
             if (st.Modules.TryGetValue((0, 0, 1), out var wk) && wk == ModuleKind.Workshop && _dfTarget != (0, 0, 1))
             {
-                int wmax = Net.ModuleMaxHp(wk), whp = Net.ModuleHp(ship, 0, 0, 1);
+                int wmax = Net.ModuleMaxHp(wk, StructureKind.Ship), whp = Net.ModuleHp(ship, 0, 0, 1);
                 if (whp > (int)(wmax * 0.55f)) ShotHit(ship, 0, 0, 1, whp - (int)(wmax * 0.55f));
             }
             _dfTicksPerFrame = 1;

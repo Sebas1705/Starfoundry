@@ -199,7 +199,7 @@ public class AntennaCannonTests
         using var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, recorded.Log, NoShip.Hash, GameMode.Sandbox, Seed, threats: false, structures: true, rules: recorded.Network.Rules);
         var bytes = ms.ToArray();
-        Assert.Equal(40, bytes[4]);
+        Assert.Equal(41, bytes[4]);
         for (byte version = 17; version <= 22; version++)
         {
             var old = (byte[])bytes.Clone();
@@ -272,9 +272,10 @@ public class AntennaCannonTests
         int interval = Shipped.Threat!.ShipWeaponIntervalTicks;
         Assert.InRange(slow, 600 / (3 * interval) - 2, 600 / (3 * interval) + 1);
         Assert.True(slow * 2 < ordinary, $"heavy {slow} volleys, ordinary {ordinary}");
-        // the damage per second is a little better, not a multiple: the heavy cannon wins on the size of the hit
-        long ordinaryDps = (long)ordinary * k.HardpointPercent(ModuleKind.Gun), heavyDps = (long)slow * k.HardpointPercent(ModuleKind.GunHeavy);
-        Assert.InRange(heavyDps, ordinaryDps / 2, ordinaryDps * 2);
+        // per second it does a little more than the Mk2 gun, which fires at the ordinary rate (ADR 0069): 220 against 170 percent
+        long mk2Dps = (long)ordinary * k.HardpointPercent(ModuleKind.GunMk2), heavyDps = (long)slow * k.HardpointPercent(ModuleKind.GunHeavy);
+        Assert.InRange(heavyDps, mk2Dps, mk2Dps * 7 / 5);
+        Assert.True((long)k.HardpointPercent(ModuleKind.GunHeavy) * k.CooldownPercent(ModuleKind.GunMk2) > (long)k.HardpointPercent(ModuleKind.GunMk2) * k.CooldownPercent(ModuleKind.GunHeavy));
 
         // the push of the first volley is the content recoil at the strength of the cannon, scaled by the mass of the ship
         var w = World(HeavyStarter());

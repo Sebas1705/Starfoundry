@@ -17,7 +17,7 @@ public static partial class Loc
         ["recipe.core:make_coolant"] = ("destilar refrigerante", "distil coolant"),
         ["recipe.core:make_focus_lens"] = ("tallar lente de enfoque", "grind focus lens"),
         ["research.core:composites"] = ("Compuestos", "Composites"),
-        ["research.core:composites.desc"] = ("Fibra de carbono (carbono y lingote de níquel) y placa compuesta (fibra y placa de titanio). Un casco de nave un 20% más duro.", "Carbon fibre (carbon and a nickel ingot) and composite plate (fibre and a titanium plate). A ship hull 20% tougher."),
+        ["research.core:composites.desc"] = ("Fibra de carbono (carbono y lingote de níquel) y placa compuesta (fibra y placa de titanio). Nave: +20 % de vida.", "Carbon fibre (carbon and a nickel ingot) and composite plate (fibre and a titanium plate). Ship: +20 % hit points."),
         ["research.core:cryogenics"] = ("Criogenia", "Cryogenics"),
         ["research.core:cryogenics.desc"] = ("Refrigerante a partir de hielo y silicio en el craqueador: los cañones y láseres Mk2 lo necesitan para no sobrecalentarse.", "Coolant from ice and silicon in the cracker: Mk2 guns and lasers need it so they do not overheat."),
         ["research.core:resonance"] = ("Resonancia", "Resonance"),

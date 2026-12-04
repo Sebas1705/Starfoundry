@@ -133,7 +133,7 @@ public partial class Play
             foreach (var (key, kind) in Net.GetStructure(ship).Modules)
             {
                 total++;
-                int max = Net.ModuleMaxHp(kind);
+                int max = Net.ModuleMaxHp(kind, StructureKind.Ship);
                 if (max > 0 && Net.ModuleHp(ship, key.Mx, key.My, key.Mz) < max) damaged++;
             }
             if (damaged == 0) _modsRow.SetText("status:health", L("hud.row.modulesOk"), UiTheme.Good);

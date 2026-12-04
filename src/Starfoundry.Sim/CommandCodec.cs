@@ -22,7 +22,7 @@ public static class CommandCodec
     /// <summary>Version 2 added the content hash to the header, version 3 the game mode, version 4 the galaxy seed, version 5 the threat flag.</summary>
     /// Version 6 added the station-rules flag (bit 1); the structures flag (bit 2) uses a bit that version 6 left free,
     /// so logs written before it simply read as structures off and the version stays 6.
-    private const byte LogVersion = 40;
+    private const byte LogVersion = 41;
     /// <summary>The newest command log version this build writes and reads (the save screen compares a save's version with it).</summary>
     public static int CurrentLogVersion => LogVersion;
     /// Version 7 added the world rules block (flags bit 3, written only for non-default rules). Version 8 added the scenario id (flags bit 4).
@@ -35,6 +35,7 @@ public static class CommandCodec
     /// Version 19 added dropping items and picking them up by hand (ADR 0038): the DropItems and PickUp commands (tags 60 and 61). The reader refuses them in logs of versions 5 to 18; the world rules do not change.
     /// Version 23 added the antenna variants (short and long range sensors, the comms antenna) and the heavy cannon (ADR 0042): scanner and navigation reach from fitted antennas, stacking with diminishing returns, and a slow heavy gun volley. It adds no command. Logs of versions 5 to 22 read with <see cref="WorldRules.LegacyArms"/> on, so they replay as recorded. (Version 22 belongs to the dock module.)
     /// Version 40 changed death (ADR 0068): a lost ship is rebuilt and a lost station leaves salvage, unless the world is hardcore. It adds no command. Logs of versions 5 to 39 read with <see cref="WorldRules.LegacyDeath"/> on, so they replay as recorded.
+    /// Version 41 changed research (ADR 0069): the ship hull bonus raises the hit points of ship modules. It adds no command. Logs of versions 5 to 40 read with <see cref="WorldRules.LegacyResearch"/> on.
     /// Version 39 changed the waves (ADR 0066): what does not fit under the enemy cap becomes hit points of the enemies that spawn, and the first wave of a system is held while no turret there holds ammunition. It adds no command. Logs of versions 5 to 38 read with <see cref="WorldRules.LegacyWaveStrength"/> and <see cref="WorldRules.LegacyFirstWave"/> on, so they replay as recorded.
     /// Version 38 added the roomy hold (ADR 0065): a cargo module of a ship holds twice what it did, so the starter ship's hold doubles. It adds no command and no tag. Logs of versions 5 to 37 read with <see cref="WorldRules.LegacyHoldSize"/> on, so they replay as recorded.
     /// Version 37 added the ore clouds (ADR 0063): the rock field has zones of thin, medium and rich loose ore under the clusters, a starter cluster at every system anchor and nearer ore distances. It adds no command. Logs of versions 5 to 36 read with <see cref="WorldRules.LegacyOreClouds"/> on, so they replay as recorded.
@@ -826,6 +827,7 @@ public static class CommandCodec
         if (version < 25) rules = rules.WithLegacyInterior(true); // and before the station floor plan (ADR 0044)
         if (version < 26) rules = rules.WithLegacyRockClusters(true); // and before the clustered rock field (ADR 0046)
         if (version < 40) rules = rules.WithLegacyDeath(true); // and before ships were rebuilt (ADR 0068)
+        if (version < 41) rules = rules.WithLegacyResearch(true); // and before ship armour covered ship modules (ADR 0069)
         if (version < 39) rules = rules.WithLegacyWaveStrength(true).WithLegacyFirstWave(true); // and before overflow hit points and the held first wave (ADR 0066)
         if (version < 38) rules = rules.WithLegacyHoldSize(true); // and before the roomy hold (ADR 0065)
         if (version < 37) rules = rules.WithLegacyOreClouds(true); // and before the ore clouds (ADR 0063)

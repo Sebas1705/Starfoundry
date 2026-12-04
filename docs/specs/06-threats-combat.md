@@ -15,7 +15,7 @@ Dormant automated sentinels left by a vanished civilisation. They are tuned to h
 
 ## Waves
 
-Implemented rules ([ADR 0066](../adr/0066-wave-overflow-and-a-held-first-wave.md), new worlds): a wave never has fewer hit points than the one before. Past the enemy cap of a system (60) the heaviest types take the places and the hit points of the rest are shared among them. The first wave of a system waits for the alert to fill and for a grace (10 minutes on Normal), then is held while no powered turret holds ammunition, for at most half the grace; the screen counts down to it.
+Implemented rules ([ADR 0066](../adr/0066-wave-overflow-and-a-held-first-wave.md), new worlds): a wave never has fewer hit points than the one before. Past the enemy cap of a system (60) the heaviest types take the places and the hit points of the rest are shared among them. The first wave of a system waits for the alert to fill and for a grace (11 and a half minutes on Normal, [ADR 0069](../adr/0069-a-shorter-opening-fair-outliers-and-research-that-does-something.md)), then is held while no powered turret holds ammunition, for at most half the grace; the screen counts down to it.
 
 Losses ([ADR 0068](../adr/0068-a-lost-ship-is-rebuilt-and-a-lost-station-leaves-salvage.md), new worlds): a wrecked ship is rebuilt (25 percent of the hold lost, 20 s without damage), a ship crippled but alive is repaired after 60 quiet seconds, and a destroyed station core leaves half of the station as salvage. Hardcore worlds keep the hard loss.
 ```mermaid

@@ -53,13 +53,13 @@ public class FirstWaveTests
     }
 
     [Fact]
-    public void The_content_grace_is_ten_minutes_and_the_hold_half_the_grace()
+    public void The_content_grace_is_eleven_and_a_half_minutes_and_the_hold_half_of_it()
     {
-        Assert.Equal(600 * Tps, C.Threat!.FirstWaveGraceTicks);
-        Assert.Equal(300 * Tps, Loud(null, out _).Network.FirstWaveHoldTicks);
-        Assert.Equal(360 * Tps, Loud(WorldRules.Relaxed, out _).Network.FirstWaveHoldTicks);
-        Assert.Equal(210 * Tps, Loud(WorldRules.Hard, out _).Network.FirstWaveHoldTicks);
-        Assert.Equal(120 * Tps, Loud(WorldRules.Brutal, out _).Network.FirstWaveHoldTicks);
+        Assert.Equal(690 * Tps, C.Threat!.FirstWaveGraceTicks);
+        Assert.Equal(345 * Tps, Loud(null, out _).Network.FirstWaveHoldTicks);
+        Assert.Equal(405 * Tps, Loud(WorldRules.Relaxed, out _).Network.FirstWaveHoldTicks);
+        Assert.Equal(255 * Tps, Loud(WorldRules.Hard, out _).Network.FirstWaveHoldTicks);
+        Assert.Equal(165 * Tps, Loud(WorldRules.Brutal, out _).Network.FirstWaveHoldTicks);
         Assert.Equal(0, Loud(new WorldRules { FirstWaveGraceSeconds = 0 }, out _).Network.FirstWaveHoldTicks);
         Assert.Equal(0, Loud(new WorldRules().WithLegacyFirstWave(true), out _).Network.FirstWaveHoldTicks);
     }
@@ -69,7 +69,7 @@ public class FirstWaveTests
     {
         var w = Loud(null, out _);
         long at = WarningAt(w);
-        Assert.InRange(at, 900 * Tps, 900 * Tps + 3);
+        Assert.InRange(at, 1035 * Tps, 1035 * Tps + 3);
         w.Network.ValidateInvariants();
     }
 
@@ -78,7 +78,7 @@ public class FirstWaveTests
     {
         var w = Loud(new WorldRules().WithLegacyFirstWave(true), out _);
         long at = WarningAt(w);
-        Assert.InRange(at, 600 * Tps, 600 * Tps + 3);
+        Assert.InRange(at, 690 * Tps, 690 * Tps + 3);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public class FirstWaveTests
         var w = Loud(null, out int ship);
         AddLoadedTurret(w, ship);
         long at = WarningAt(w);
-        Assert.InRange(at, 600 * Tps, 600 * Tps + 20 * Tps);
+        Assert.InRange(at, 690 * Tps, 690 * Tps + 20 * Tps);
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public class FirstWaveTests
         var rules = new WorldRules().WithLegacyFirstWave(true).WithLegacyWaveStrength(true).WithLegacyDeath(true);
         var recorded = Loud(rules, out _);
         recorded.Submit(0, new SetThrust(0, 0, 0));
-        recorded.Step(700 * Tps);
+        recorded.Step(800 * Tps);
         Assert.Equal(1, recorded.Network.WavesSpawned);
         using var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, recorded.Log.ToList(), C.Hash, GameMode.Sandbox, Seed, threats: true, structures: true, rules: recorded.Network.Rules);
@@ -167,7 +167,7 @@ public class FirstWaveTests
     {
         var recorded = Loud(null, out _);
         recorded.Submit(0, new SetThrust(0, 0, 0));
-        recorded.Step(1000 * Tps);
+        recorded.Step(1100 * Tps);
         Assert.Equal(1, recorded.Network.WavesSpawned);
         var replay = SimWorld.Replay(recorded.Log.ToList(), recorded.Tick, initial: Loud(null, out _));
         Assert.Equal(recorded.Checksum(), replay.Checksum());

@@ -243,7 +243,7 @@ void fragment() {
         var aimed = AimActive && _tool == ToolMode.Pointer ? AimedModule() : null;
         if (aimed is { } a)
         {
-            int max = Net.ModuleMaxHp(a.Kind), hp = Net.ModuleHp(a.S, a.Key.Mx, a.Key.My, a.Key.Mz);
+            int max = Net.ModuleMaxHp(a.Kind, Net.GetStructure(a.S).Kind), hp = Net.ModuleHp(a.S, a.Key.Mx, a.Key.My, a.Key.Mz);
             if (max > 0 && hp < max)
             {
                 float f = hp / (float)max;
@@ -264,7 +264,7 @@ void fragment() {
         {
             var st = Net.Structures().FirstOrDefault(s => s.Id == k.S);
             if (st is null || !st.Modules.TryGetValue((k.Mx, k.My, k.Mz), out var kind)) continue;
-            int max = Net.ModuleMaxHp(kind), hp = Net.ModuleHp(k.S, k.Mx, k.My, k.Mz);
+            int max = Net.ModuleMaxHp(kind, st.Kind), hp = Net.ModuleHp(k.S, k.Mx, k.My, k.Mz);
             if (max <= 0 || hp >= max) continue;
             var world = StructToWorld(k.S, StationView.Centre(k.Mx, k.My, k.Mz) + new Vector3(0f, StationGrid.ModuleY / 2f, 0f));
             if (_camera.IsPositionBehind(world)) continue;
