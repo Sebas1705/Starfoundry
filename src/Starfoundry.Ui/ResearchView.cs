@@ -78,15 +78,20 @@ public static class ResearchView
         double progress = done ? 1.0 : needed == 0 ? 0.0 : (double)delivered / needed;
 
         var requires = node.Requires.Select(r => new ResearchRequirement(r, content.Research[r].Id, net.IsResearched(r))).ToList();
-        return new ResearchEntry(node.Index, node.Id, state, lines, requires, Unlocks(content, node), progress, level, node.MaxLevels, node.Field);
+        return new ResearchEntry(node.Index, node.Id, state, lines, requires, Unlocks(content, node, net.StationRules || net.StructureRules, net.StructureRules), progress, level, node.MaxLevels, node.Field);
     }
 
-    /// <summary>Machines, recipes, belts, abilities and bonuses a node gives, in that order.</summary>
-    public static IReadOnlyList<ResearchUnlock> Unlocks(ContentDb content, ResearchDef node)
+    /// <summary>
+    /// Machines, recipes, belts, abilities and bonuses a node gives, in that order. Only what the world makes of it is listed: with
+    /// <paramref name="freePorts"/> (station and structure worlds) ore ports need no research, and with <paramref name="structures"/>
+    /// drills and their recipes cannot be built at all (ADR 0069).
+    /// </summary>
+    public static IReadOnlyList<ResearchUnlock> Unlocks(ContentDb content, ResearchDef node, bool freePorts = false, bool structures = false)
     {
+        bool Listed(MachineRole role) => !(freePorts && role == MachineRole.Unloader) && !(structures && role == MachineRole.Drill);
         var list = new List<ResearchUnlock>();
-        foreach (int m in node.UnlockMachines) list.Add(new ResearchUnlock(ResearchUnlockKind.Machine, content.Machines[m].Id));
-        foreach (int r in node.UnlockRecipes) list.Add(new ResearchUnlock(ResearchUnlockKind.Recipe, content.Recipes[r].Id));
+        foreach (int m in node.UnlockMachines) if (Listed(content.Machines[m].Role)) list.Add(new ResearchUnlock(ResearchUnlockKind.Machine, content.Machines[m].Id));
+        foreach (int r in node.UnlockRecipes) if (Listed(content.Machines[content.Recipes[r].Machine].Role)) list.Add(new ResearchUnlock(ResearchUnlockKind.Recipe, content.Recipes[r].Id));
         foreach (var b in node.UnlockBelts) list.Add(new ResearchUnlock(ResearchUnlockKind.Belt, "mk" + ((int)b + 1)));
         foreach (var a in node.UnlockAbilities) list.Add(new ResearchUnlock(ResearchUnlockKind.Ability, a switch
         {

@@ -524,7 +524,7 @@ public sealed partial class BeltNetwork
             {
                 if (!s.ModuleMap.TryGetValue(m, out var dk)) { Fail($"structure {id} has damage on a missing module {m}"); continue; }
                 if (!StructureRules) Fail($"structure {id} has module damage without the structure rules");
-                if (hp < 1 || hp >= ModuleMaxHp(dk)) Fail($"structure {id} module {m} hit points {hp} out of range");
+                if (hp < 1 || hp >= ModuleMaxHp(dk, s.Kind)) Fail($"structure {id} module {m} hit points {hp} out of range");
             }
             if (s.DroneDeposit != -1 && !IsDeposit(s.DroneDeposit)) Fail($"structure {id} drones mine an unknown deposit");
             if (s.DroneDeposit >= 0 && ModuleCount(s, ModuleKind.DroneBay) == 0) Fail($"structure {id} has a drone assignment but no drone bay");

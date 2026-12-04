@@ -72,6 +72,7 @@ One decision per file, `NNNN-slug.md`. An accepted ADR is never rewritten; add a
 | [0066](0066-wave-overflow-and-a-held-first-wave.md) | Waves never get weaker and the first one waits for a turret; log version 39 | accepted | 2026-12-04 |
 | [0067](0067-the-research-queue-lives-in-the-client.md) | The research queue lives in the client and picks research with the ordinary command; kept per save slot | accepted | 2026-12-04 |
 | [0068](0068-a-lost-ship-is-rebuilt-and-a-lost-station-leaves-salvage.md) | A lost ship is rebuilt and a lost station leaves salvage; log version 40 | accepted | 2026-12-04 |
+| [0069](0069-a-shorter-opening-fair-outliers-and-research-that-does-something.md) | A shorter opening, fairer outliers and research that does something; log version 41 | accepted | 2026-12-04 |
 
 ## Template
 ```markdown

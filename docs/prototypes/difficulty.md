@@ -12,7 +12,7 @@ Can difficulty be a small bundle of integer numbers stored with the game, and do
 | `EnemyHpPercent` | 100 | 25..300 | Hit points of every enemy at spawn |
 | `WaveSizePercent` | 100 | 25..300 | Enemies per wave-table entry (round half up, at least 1 of a type that has any) |
 | `WaveIntervalPercent` | 100 | 25..300 | Time between waves: capacity of the alert meter and its after-wave value (higher is slower) |
-| `FirstWaveGraceSeconds` | -1 | 0..3600 | Grace before the first wave of a system; -1 keeps the content value (480 s) |
+| `FirstWaveGraceSeconds` | -1 | 0..3600 | Grace before the first wave of a system; -1 keeps the content value (690 s) |
 | `DepositRichnessPercent` | 100 | 25..400 | Size of every generated deposit |
 | `PowerOutputPercent` | 100 | 25..300 | Output of a burning reactor (the emergency trickle is not scaled) |
 | `ResourceDensityPercent` | 140 | 50..300 | How many deposits the generator makes: above 100, extra deposits are appended after the base ones (ADR 0036); 100 is the old galaxy. Ignored with the legacy flag |
@@ -24,10 +24,10 @@ Can difficulty be a small bundle of integer numbers stored with the game, and do
 ## The presets
 | Preset | Enemy damage | Enemy hp | Wave size | Wave interval | First wave grace | Richness | Power | Goal waves | Density |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Relaxed | 70 | 80 | 70 | 130 | 600 s | 150 | 110 | 8 | 150 |
-| Normal | 100 | 100 | 100 | 100 | content (480 s) | 100 | 100 | 10 | 140 |
-| Hard | 120 | 120 | 120 | 80 | 300 s | 80 | 100 | 13 | 120 |
-| Brutal | 170 | 170 | 170 | 65 | 120 s | 60 | 90 | 15 | 100 |
+| Relaxed | 70 | 80 | 70 | 130 | 810 s | 150 | 110 | 8 | 150 |
+| Normal | 100 | 100 | 100 | 100 | content (690 s) | 100 | 100 | 10 | 140 |
+| Hard | 120 | 120 | 120 | 80 | 510 s | 80 | 100 | 13 | 120 |
+| Brutal | 170 | 170 | 170 | 65 | 330 s | 60 | 90 | 15 | 100 |
 
 Each preset also has `ThreatsEnabled` true, `FreeBuild` false and no starting items.
 

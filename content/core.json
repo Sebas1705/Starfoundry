@@ -834,28 +834,28 @@
       "machine": "core:large_smelter",
       "inputs": [{ "item": "core:iron_ore", "count": 4 }],
       "outputs": [{ "item": "core:iron_ingot", "count": 4 }],
-      "time_s": 2.5
+      "time_s": 1
     },
     {
       "id": "core:smelt_titanium_bulk",
       "machine": "core:large_smelter",
       "inputs": [{ "item": "core:titanium_ore", "count": 4 }],
       "outputs": [{ "item": "core:titanium_ingot", "count": 4 }],
-      "time_s": 10
+      "time_s": 4
     },
     {
       "id": "core:smelt_nickel_bulk",
       "machine": "core:large_smelter",
       "inputs": [{ "item": "core:nickel_ore", "count": 4 }],
       "outputs": [{ "item": "core:nickel_ingot", "count": 4 }],
-      "time_s": 10
+      "time_s": 3
     },
     {
       "id": "core:smelt_silicon_bulk",
       "machine": "core:large_smelter",
       "inputs": [{ "item": "core:quartz", "count": 8 }],
       "outputs": [{ "item": "core:silicon", "count": 4 }],
-      "time_s": 2.5
+      "time_s": 5
     },
     {
       "id": "core:iron_plate_batch",
@@ -1930,7 +1930,7 @@
   },
   "structures": {
     "core": {
-      "cost": [{ "item": "core:iron_ingot", "count": 12 }, { "item": "core:iron_plate", "count": 8 }],
+      "cost": [{ "item": "core:iron_ingot", "count": 8 }, { "item": "core:iron_plate", "count": 6 }],
       "hp": 300,
       "allows": ["crafter", "lab", "depot", "unloader", "repairer", "storage", "belt"],
       "hold_capacity": 0,
@@ -2120,8 +2120,8 @@
       "allows": [],
       "hold_capacity": 0,
       "thrust_speed_percent": 0,
-      "hardpoint_percent": 450,
-      "recoil": 4000,
+      "hardpoint_percent": 660,
+      "recoil": 2730,
       "cooldown_percent": 300
     }
   },
@@ -2136,7 +2136,7 @@
         { "at": [0, 0, -1], "kind": "mining_laser" },
         { "at": [0, 1, 0], "kind": "gun" }
       ],
-      "hold": [{ "item": "core:hydrogen", "count": 20 }],
+      "hold": [{ "item": "core:hydrogen", "count": 40 }],
       "machines": [],
       "belts": []
     },
@@ -2310,7 +2310,7 @@
     },
     "respawn_seconds": 5,
     "module_regen_seconds": 10,
-    "first_wave_grace_seconds": 600,
+    "first_wave_grace_seconds": 690,
     "structure_ship_damage_percent": 150
   },
   "enemies": [

@@ -110,9 +110,14 @@ public class MultiCellTests
             Assert.True(C.Machines[r.Machine].Cost.Length > 0);
             Assert.True(r.Outputs.Sum(o => o.Count) >= 2, r.Id);
         }
-        // the large smelter makes 1.6 times the ingots of a small one per second; the batch recipes are never worse in inputs per output
+        // the large smelter covers four cells and makes the ingots of four small ones per second (ADR 0069); the batch recipes are never worse in inputs per output
         double Rate(string id) { var r = C.Recipes[C.RecipeIndex(id)]; return r.Outputs.Sum(o => o.Count) / (double)r.TimeTicks; }
-        Assert.InRange(Rate("core:smelt_iron_bulk") / Rate("core:smelt_iron"), 1.55, 1.65);
+        foreach (var metal in new[] { "iron", "titanium", "nickel", "silicon" })
+        {
+            Assert.InRange(Rate($"core:smelt_{metal}_bulk") / Rate($"core:smelt_{metal}"), 3.95, 4.05);
+            RecipeDef bulk = C.Recipes[C.RecipeIndex($"core:smelt_{metal}_bulk")], one = C.Recipes[C.RecipeIndex($"core:smelt_{metal}")];
+            Assert.True((long)bulk.Inputs.Sum(i => i.Count) * one.Outputs.Sum(o => o.Count) <= (long)one.Inputs.Sum(i => i.Count) * bulk.Outputs.Sum(o => o.Count), metal);
+        }
         Assert.True(Rate("core:iron_plate_batch") > Rate("core:iron_plate"));
         Assert.True(Rate("core:make_fuel_cell_bulk") > Rate("core:make_fuel_cell"));
         var cell = C.Recipes[C.RecipeIndex("core:make_fuel_cell_bulk")];
@@ -307,7 +312,7 @@ public class MultiCellTests
         Assert.Equal(69, TagOf(new ApplyBlueprint(3, mods, plain, pieces)));
         using var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, new List<LoggedCommand> { new LoggedCommand(1, 0, new ApplyBlueprint(3, mods, withTurn)) }, C.Hash, GameMode.Campaign, Seed, threats: false, structures: true);
-        Assert.Equal(40, ms.ToArray()[4]);
+        Assert.Equal(41, ms.ToArray()[4]);
         Assert.True(CommandCodec.IsWellFormed(new ApplyBlueprint(3, mods, withTurn)));
         Assert.False(CommandCodec.IsWellFormed(new ApplyBlueprint(3, mods, I(new[] { M(2, 2, Large, -1, 4) }))));
         Assert.False(CommandCodec.IsWellFormed(new ApplyBlueprint(3, mods, I(new[] { M(2, 2, Large, -1, -1) }))));
@@ -321,7 +326,7 @@ public class MultiCellTests
         using var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, w.Log, C.Hash, GameMode.Campaign, Seed, threats: false, structures: true, rules: w.Network.Rules);
         var bytes = ms.ToArray();
-        Assert.Equal(40, bytes[4]);
+        Assert.Equal(41, bytes[4]);
         var old = (byte[])bytes.Clone();
         old[4] = 27;
         var log = CommandCodec.ReadLog(new MemoryStream(old), out _, out _, out _, out _, out _, out _, out var rules);

@@ -240,7 +240,8 @@ public class HydrogenTests
         var t = new ObjectiveTracker(C, structures: true);
         t.Update(w.Network, 0);
         Assert.False(t.IsDone(Objective.MakeFuel));
-        w.Network.GiveItems(0, Hydrogen, 1); // 21 > the starting 20
+        Assert.Equal(w.Network.HoldCount(0, Hydrogen), ObjectiveTracker.StarterHydrogen(C));
+        w.Network.GiveItems(0, Hydrogen, 1); // one more than the ship started with
         t.Update(w.Network, 0);
         Assert.True(t.IsDone(Objective.MakeFuel));
 

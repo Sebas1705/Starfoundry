@@ -48,15 +48,22 @@ public sealed partial class BeltNetwork
     /// <summary>True once the player's ship structure lost its last cockpit for good (hardcore worlds and logs older than ADR 0068).</summary>
     public bool ShipLost(int player) => _players.TryGetValue(player, out var p) && p.ShipLost;
 
-    /// <summary>Maximum hit points of a module of this kind (0 without structure content).</summary>
-    public int ModuleMaxHp(ModuleKind kind) => (Content?.Structures?.ModuleHp(kind) ?? 0) * (100 + _bonus[(int)BonusKind.ModuleHp]) / 100;
+    /// <summary>
+    /// Maximum hit points of a module of this kind on a structure of this sort (0 without structure content). Ship modules also get the
+    /// ship hull research bonus (ADR 0069).
+    /// </summary>
+    public int ModuleMaxHp(ModuleKind kind, StructureKind on = StructureKind.Station)
+    {
+        int bonus = _bonus[(int)BonusKind.ModuleHp] + (on == StructureKind.Ship && StructureRules && !Rules.LegacyResearch ? _bonus[(int)BonusKind.ShipHull] : 0);
+        return (Content?.Structures?.ModuleHp(kind) ?? 0) * (100 + bonus) / 100;
+    }
 
     /// <summary>Current hit points of a module: its maximum unless it is damaged. Throws if the module does not exist.</summary>
     public int ModuleHp(int structure, int mx, int my, int mz)
     {
         var s = GetStructure(structure);
         if (!s.ModuleMap.TryGetValue((mx, my, mz), out var kind)) throw new ArgumentOutOfRangeException(nameof(mx), "No such module.");
-        return s.ModuleDamage.TryGetValue((mx, my, mz), out int hp) ? hp : ModuleMaxHp(kind);
+        return s.ModuleDamage.TryGetValue((mx, my, mz), out int hp) ? hp : ModuleMaxHp(kind, s.Kind);
     }
 
     /// <summary>Summed hit points of a structure's modules in per mille of their summed maximum (1000 undamaged; 0 without modules).</summary>
@@ -66,7 +73,7 @@ public sealed partial class BeltNetwork
         long cur = 0, max = 0;
         foreach (var (key, kind) in s.ModuleMap)
         {
-            int m = ModuleMaxHp(kind);
+            int m = ModuleMaxHp(kind, s.Kind);
             max += m;
             cur += s.ModuleDamage.TryGetValue(key, out int hp) ? hp : m;
         }
@@ -169,7 +176,7 @@ public sealed partial class BeltNetwork
         if (!_structures.TryGetValue(structure, out var s) || !s.ModuleMap.TryGetValue(key, out var kind) || damage <= 0) return;
         if (IsOutOfPlay(s)) return; // ADR 0068: a ship being rebuilt, or just rebuilt, takes no damage
         damage = AfterShields(s, key, damage);
-        int hp = (s.ModuleDamage.TryGetValue(key, out int cur) ? cur : ModuleMaxHp(kind)) - damage;
+        int hp = (s.ModuleDamage.TryGetValue(key, out int cur) ? cur : ModuleMaxHp(kind, s.Kind)) - damage;
         if (hp > 0)
         {
             s.ModuleDamage[key] = hp;
@@ -273,7 +280,7 @@ public sealed partial class BeltNetwork
             var c = ModuleWorldCentre(s.Id, key.Mx, key.My, key.Mz);
             long dx = c.X - bx, dy = c.Y - by, dz = c.Z - bz;
             if (IntMath.Dist2(dx, dy, dz) > range * range) continue;
-            int max = ModuleMaxHp(s.ModuleMap[key]);
+            int max = ModuleMaxHp(s.ModuleMap[key], s.Kind);
             int now = Math.Min(max, hp + RepairHeal(def));
             AutoRepaired += now - hp;
             if (now >= max) s.ModuleDamage.Remove(key); else s.ModuleDamage[key] = now;
@@ -297,7 +304,7 @@ public sealed partial class BeltNetwork
             foreach (var key in s.ModuleDamage.Keys.ToArray())
             {
                 int hp = s.ModuleDamage[key] + (Content?.Structures?.RegenHp(s.ModuleMap[key]) ?? 1);
-                if (hp >= ModuleMaxHp(s.ModuleMap[key])) s.ModuleDamage.Remove(key); else s.ModuleDamage[key] = hp;
+                if (hp >= ModuleMaxHp(s.ModuleMap[key], s.Kind)) s.ModuleDamage.Remove(key); else s.ModuleDamage[key] = hp;
             }
         }
     }

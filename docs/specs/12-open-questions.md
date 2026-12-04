@@ -73,6 +73,12 @@ See [the spec](../superpowers/specs/2026-11-27-hull-shapes-design.md) and [ADR 0
 - The module turn of the editor's rotate tool is still only kept on the client; a shape carries its own turn in the shape code, so a shaped module turns with it.
 - Scale: a deposit rock is smaller than one module (8 cells) and a ship is 40 cells long and 5 : 1; a bigger rock radius, a lower module height or a wider starter footprint are sim-level choices listed in the visual pass.
 
+## Opening and balance outliers (2026-12-04)
+See [ADR 0069](../adr/0069-a-shorter-opening-fair-outliers-and-research-that-does-something.md).
+- Whether a station at about minute 3.5 and a large smelter worth four small ones feel right needs play; the balance bot uses neither large smelters nor heavy cannons.
+- Ship modules can reach 120 percent more hit points with all hull research. Whether that is too much late in a game is open.
+- `Carbon processing` is only a machine hit point bonus in structure worlds; it could unlock something there.
+
 ## Losing a ship or a station (2026-12-04)
 See [ADR 0068](../adr/0068-a-lost-ship-is-rebuilt-and-a-lost-station-leaves-salvage.md).
 - Whether 25 percent of the hold, 5 s, a 20 s shield, 60 s for the drift repair and half as salvage feel right needs play.
@@ -82,7 +88,7 @@ See [ADR 0068](../adr/0068-a-lost-ship-is-rebuilt-and-a-lost-station-leaves-salv
 ## Wave strength and the first wave (2026-12-04)
 See [ADR 0066](../adr/0066-wave-overflow-and-a-held-first-wave.md).
 - Past the enemy cap waves grow without a ceiling, so an endless game ends once the defence cannot grow with it. Whether late growth should flatten, or the cap should rise, needs play.
-- Whether a grace of 10 minutes (4 to 12 by preset), a hold of half the grace and the amber countdown feel right to a human.
+- Whether a grace of 11 and a half minutes (5 and a half to 13 and a half by preset, ADR 0069), a hold of half the grace and the amber countdown feel right to a human.
 
 ## Saves (2026-11-28)
 See [ADR 0049](../adr/0049-save-slots-checkpoints-and-slot-files.md) and [saves](../prototypes/saves.md). All proposals.

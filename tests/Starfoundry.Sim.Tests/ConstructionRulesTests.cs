@@ -172,7 +172,7 @@ public class ConstructionRulesTests
         var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, log, C.Hash, GameMode.Campaign, Seed, threats: false, structures: true);
         byte[] bytes = ms.ToArray();
-        Assert.Equal(40, bytes[4]);
+        Assert.Equal(41, bytes[4]);
         CommandCodec.ReadLog(new MemoryStream(bytes), out _, out _, out _, out _, out _, out _, out var now);
         Assert.False(now.LegacyBuilding);
         for (byte version = 6; version <= 12; version++)
@@ -211,7 +211,7 @@ public class ConstructionRulesTests
         Assert.Empty(ship.Machines);
         Assert.Empty(ship.Belts);
         Assert.DoesNotContain(ship.Modules, m => C.Structures!.IsBuildable(m.Kind));
-        Assert.Equal(20, ship.Hold.Single(h => C.Items[h.Item].Id == "core:hydrogen").Count);
+        Assert.Equal(40, ship.Hold.Single(h => C.Items[h.Item].Id == "core:hydrogen").Count);
         var w = World(new WorldRules());
         Assert.Equal(0, w.Network.MachineCount);
     }

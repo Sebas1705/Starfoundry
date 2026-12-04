@@ -156,16 +156,20 @@ public class ResearchViewTests
 
         var jump = Get(net, "core:jump_drive").Unlocks;
         Assert.Contains(new ResearchUnlock(ResearchUnlockKind.Ability, "jump"), jump);
-        Assert.Contains(new ResearchUnlock(ResearchUnlockKind.Machine, "core:unloader"), jump);
-        Assert.Contains(new ResearchUnlock(ResearchUnlockKind.Machine, "core:ore_unloader"), jump);
+        Assert.DoesNotContain(jump, u => u.Kind == ResearchUnlockKind.Machine); // ports need no research in a structure world (ADR 0069)
+        var classic = ResearchView.Unlocks(C, C.Research[R("core:jump_drive")]);
+        Assert.Contains(new ResearchUnlock(ResearchUnlockKind.Machine, "core:unloader"), classic);
+        Assert.Contains(new ResearchUnlock(ResearchUnlockKind.Machine, "core:ore_unloader"), classic);
 
         var ti = Get(net, "core:titanium_smelting").Unlocks;
         Assert.Contains(new ResearchUnlock(ResearchUnlockKind.Recipe, "core:smelt_titanium"), ti);
-        Assert.Contains(new ResearchUnlock(ResearchUnlockKind.Machine, "core:titanium_ore_unloader"), ti);
+        Assert.DoesNotContain(ti, u => u.Kind == ResearchUnlockKind.Machine);
+        Assert.Contains(new ResearchUnlock(ResearchUnlockKind.Machine, "core:titanium_ore_unloader"), ResearchView.Unlocks(C, C.Research[R("core:titanium_smelting")]));
 
         Assert.Equal(new[] { new ResearchUnlock(ResearchUnlockKind.Bonus, "turret_damage", 25) }, Get(net, "core:turret_calibration").Unlocks);
         Assert.Equal(new[] { new ResearchUnlock(ResearchUnlockKind.Ability, "drone_bay") }, Get(net, "core:drone_automation").Unlocks);
         Assert.All(C.Research, r => Assert.NotEmpty(ResearchView.Unlocks(C, r))); // every node gives something
+        Assert.All(C.Research, r => Assert.NotEmpty(ResearchView.Unlocks(C, r, freePorts: true, structures: true))); // also in a structure world
     }
 
     [Fact]

@@ -122,10 +122,11 @@ public partial class Play
         s.Add(("computer.designer.classic.weapons", () => { CloseAllPanels(); _auditClassicDesigner = true; OpenComputer(ComputerTab.Designer); PaletteOf(_designer)?.ShowGroup(ModuleGroup.Weapons); }));
         s.Add(("computer.designer.classic.staged", () => { CloseAllPanels(); _auditClassicDesigner = true; OpenComputer(ComputerTab.Designer); _designer?.PickKind(ModuleKind.MiningLaser); _designer?.ClickCell((1, 0, 0)); _designer?.ClickCell((1, 0, 0)); }));
         s.Add(("computer.settings.keys", () => { CloseAllPanels(); OpenComputer(ComputerTab.Settings); _settingsPage.Open(MenuScreen.Page.Controls); }));
-        foreach (var node in new[] { "core:rapid_loader", "core:repair_drones", "core:advanced_logistics" })
+        foreach (var node in new[] { "core:rapid_loader", "core:repair_drones", "core:advanced_logistics", "core:composites", "core:jump_drive", "core:carbon_drilling" })
         {
             var id = node;
-            s.Add(("research." + id, () => { CloseAllPanels(); OpenComputer(ComputerTab.Research); _researchPanel?.Select(_content.ResearchIndex(id)); }));
+            // selected after the focus the panel grabs when it opens, which would select the current research again
+            s.Add(("research." + id, () => { CloseAllPanels(); OpenComputer(ComputerTab.Research); Callable.From(() => _researchPanel?.Select(_content.ResearchIndex(id))).CallDeferred(); }));
         }
         // The research queue (ADR 0067): places on the tree, the queue column (a few entries, the whole tree, empty), a queued node's buttons and the HUD lines.
         void ResearchStep(string name, bool whole, bool list, string node) => s.Add((name, () =>
