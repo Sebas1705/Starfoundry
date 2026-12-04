@@ -397,6 +397,8 @@ public static partial class Loc
         ["hud.integrityShip"] = ("Integridad de la nave", "Ship integrity"),
         ["hud.banner.wave"] = ("OLEADA {0} EN {1} s", "WAVE {0} IN {1} s"),
         ["hud.banner.fight"] = ("OLEADA {0}: {1} enemigos", "WAVE {0}: {1} enemies"),
+        ["hud.banner.firstWave"] = ("Primera oleada en {0}", "First wave in {0}"),
+        ["hud.banner.firstWaveHeld"] = ("Carga una torreta: la primera oleada espera {0}", "Load a turret: the first wave waits {0}"),
         ["tip.moduleHp"] = ("Módulo {0}: {1}/{2}", "Module {0}: {1}/{2}"),
         ["difficulty.relaxed"] = ("Relajada", "Relaxed"),
         ["difficulty.relaxed.desc"] = ("Enemigos más débiles y espaciados, mucha gracia antes de la primera oleada, yacimientos ricos y más energía. Para aprender con calma.", "Weaker, rarer enemies, a long grace before the first wave, rich deposits and more power. For learning at your own pace."),

@@ -810,6 +810,7 @@ public partial class Play
         var th = Net.GetSystemThreat(sys);
         string state = th.WarningRemaining >= 0 ? L("hud.waveIncoming", th.Wave + 1, (th.WarningRemaining / (float)Units.TicksPerSecond).ToString("F0", Loc.Culture))
             : th.Enemies > 0 ? L("hud.enemies", th.Enemies)
+            : Net.GetFirstWave(sys) is { Phase: not FirstWavePhase.None } first ? FirstWaveText(first)
             : L("hud.alert", 100 * th.Alert / Math.Max(1, th.AlertMax));
         var p = Net.GetPlayerInfo(Player);
         string ship = p.RespawnRemaining > 0 ? L("hud.rebuilding", (p.RespawnRemaining / (float)Units.TicksPerSecond).ToString("F0", Loc.Culture))

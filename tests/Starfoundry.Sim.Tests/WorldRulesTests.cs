@@ -52,10 +52,10 @@ public class WorldRulesTests
     {
         static (int, int, int, int, int, int, int, int) V(WorldRules r) => (r.EnemyDamagePercent, r.EnemyHpPercent, r.WaveSizePercent,
             r.WaveIntervalPercent, r.FirstWaveGraceSeconds, r.DepositRichnessPercent, r.PowerOutputPercent, r.GoalWaves);
-        Assert.Equal((70, 80, 70, 130, 600, 150, 110, 8), V(WorldRules.Relaxed));
+        Assert.Equal((70, 80, 70, 130, 720, 150, 110, 8), V(WorldRules.Relaxed));
         Assert.Equal((100, 100, 100, 100, -1, 100, 100, 10), V(WorldRules.Normal));
-        Assert.Equal((120, 120, 120, 80, 300, 80, 100, 13), V(WorldRules.Hard));
-        Assert.Equal((170, 170, 170, 65, 120, 60, 90, 15), V(WorldRules.Brutal));
+        Assert.Equal((120, 120, 120, 80, 420, 80, 100, 13), V(WorldRules.Hard));
+        Assert.Equal((170, 170, 170, 65, 240, 60, 90, 15), V(WorldRules.Brutal));
         foreach (var (id, rules) in WorldRules.Presets)
         {
             Assert.Null(rules.Validate());
@@ -341,12 +341,13 @@ public class WorldRulesTests
     [Fact]
     public void First_wave_grace_overrides_the_content_value()
     {
-        long noGrace = TicksToFirstWarning(new WorldRules { FirstWaveGraceSeconds = 0 }, out _);
-        long grace = TicksToFirstWarning(new WorldRules { FirstWaveGraceSeconds = 600 }, out _);
-        long content = TicksToFirstWarning(WorldRules.Normal, out _); // the content's 480 s
-        Assert.True(noGrace > 0 && noGrace < 480 * Tps, "the alert alone fills before the content's grace ends");
+        // The hold for a loaded turret (ADR 0066, FirstWaveTests) is switched off: this is about the grace alone.
+        long noGrace = TicksToFirstWarning(new WorldRules { FirstWaveGraceSeconds = 0 }.WithLegacyFirstWave(true), out _);
+        long grace = TicksToFirstWarning(new WorldRules { FirstWaveGraceSeconds = 700 }.WithLegacyFirstWave(true), out _);
+        long content = TicksToFirstWarning(WorldRules.Normal.WithLegacyFirstWave(true), out _); // the content's 600 s
+        Assert.True(noGrace > 0 && noGrace < 600 * Tps, "the alert alone fills before the content's grace ends");
         // The grace counts from when the system first got loud and the alert fills inside it, so the warning waits for the grace to end.
-        Assert.InRange(grace, 600 * Tps, 600 * Tps + 3);
+        Assert.InRange(grace, 700 * Tps, 700 * Tps + 3);
         Assert.InRange(content, C.Threat!.FirstWaveGraceTicks, C.Threat.FirstWaveGraceTicks + 3);
         Assert.NotEqual(content, grace);
         Assert.True(grace > content);
@@ -530,7 +531,7 @@ public class WorldRulesTests
         byte[] plain = LogBytes(log, null);
         byte[] normal = LogBytes(log, WorldRules.Normal);
         Assert.Equal(plain, normal); // default rules write no block
-        Assert.Equal(38, plain[4]); // version 38 added the roomy hold (ADR 0065); version 37 added ore clouds (ADR 0063); version 36 added real physics (ADR 0062); version 35 added hull shapes (ADR 0061); version 19 added drop and pick-up commands (ADR 0038); 18 added the personal inventory (a legacy flag, ADR 0035); the rules block is unchanged for every other rule set
+        Assert.Equal(39, plain[4]); // version 39 added overflow hit points and the held first wave (ADR 0066); version 38 added the roomy hold (ADR 0065); version 37 added ore clouds (ADR 0063); version 36 added real physics (ADR 0062); version 35 added hull shapes (ADR 0061); version 19 added drop and pick-up commands (ADR 0038); 18 added the personal inventory (a legacy flag, ADR 0035); the rules block is unchanged for every other rule set
         Assert.Equal(0, plain[4 + 1 + 8 + 1 + 8] & 8);
 
         byte[] hard = LogBytes(log, WorldRules.Hard);

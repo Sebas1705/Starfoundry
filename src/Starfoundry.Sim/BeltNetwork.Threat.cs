@@ -96,12 +96,18 @@ internal sealed class SystemThreat
     /// <summary>Structure worlds: ticks this system has spent above the signature threshold before its first wave (up to the content's grace).</summary>
     public int Grace;
 
-    public SystemThreat Clone() => new() { Alert = Alert, Wave = Wave, Warning = Warning, Grace = Grace };
+    /// <summary>Ticks the first warning has been held because no turret of the system holds ammunition (ADR 0066, up to the hold cap).</summary>
+    public int Hold;
+
+    public SystemThreat Clone() => new() { Alert = Alert, Wave = Wave, Warning = Warning, Grace = Grace, Hold = Hold };
 }
 
 internal sealed class Enemy
 {
     public int Id, Type, System, Hp, Cooldown;
+
+    /// <summary>Hit points above the type's own, taken from the part of its wave that did not fit under the enemy cap (ADR 0066).</summary>
+    public int Extra;
     public long X, Y, Z;
 
     /// <summary>What the enemy attacked last tick (structure worlds; not part of the state): a structure id and module, or -1.</summary>
@@ -111,8 +117,25 @@ internal sealed class Enemy
 }
 
 /// <summary>An enemy for rendering and tests. Position in units.</summary>
+/// <param name="MaxHp">Hit points it spawned with: the type's own, plus its share of a wave that did not fit under the enemy cap (ADR 0066).</param>
 public readonly record struct EnemyInfo(int Id, int Type, int System, long X, long Y, long Z, int Hp,
-    int TargetStructure = -1, int TargetMx = 0, int TargetMy = 0, int TargetMz = 0);
+    int TargetStructure = -1, int TargetMx = 0, int TargetMy = 0, int TargetMz = 0, int MaxHp = 0);
+
+/// <summary>Where the countdown to the first wave of a system stands (structure worlds).</summary>
+public enum FirstWavePhase
+{
+    /// <summary>Nothing to count: the system is not loud enough yet, the first wave has come or is warned, or the world has no waves.</summary>
+    None,
+
+    /// <summary>The system is loud: the first wave arrives when the countdown ends, if the noise stays as it is.</summary>
+    Counting,
+
+    /// <summary>The wave is due but no turret there holds ammunition: it waits until one does, or until the countdown ends.</summary>
+    Held,
+}
+
+/// <summary>The countdown to the first wave of a system: the phase and the ticks until the wave arrives (the warning included).</summary>
+public readonly record struct FirstWaveInfo(FirstWavePhase Phase, int TicksRemaining);
 
 public enum ShotKind { Turret, Ship, Enemy }
 
@@ -160,6 +183,37 @@ public sealed partial class BeltNetwork
     /// <summary>First wave grace in ticks: the rules' seconds when set, else the content's value.</summary>
     private int GraceTicksNow => Rules.FirstWaveGraceSeconds >= 0 ? Rules.FirstWaveGraceSeconds * Units.TicksPerSecond : Content!.Threat!.FirstWaveGraceTicks;
 
+    /// <summary>The longest the first warning of a system is held for want of a loaded turret: half the grace, so a rules preset with no grace holds nothing (ADR 0066).</summary>
+    public int FirstWaveHoldTicks => Content?.Threat is null || !StructureRules || Rules.LegacyFirstWave ? 0 : GraceTicksNow / 2;
+
+    /// <summary>True when a powered turret in the system holds ammunition.</summary>
+    public bool HasLoadedTurret(int system)
+    {
+        if (Content is null || Galaxy is null) return false;
+        foreach (var m in _machines)
+        {
+            if (m is null || Content.Machines[m.Type].Turret is not { } turret) continue;
+            if (m.In[turret.AmmoItem] > 0 && TurretHasPower(m) && SystemOfMachine(m) == system) return true;
+        }
+        return false;
+    }
+
+    /// <summary>How long until the first wave of a system, for the HUD. Not part of the state.</summary>
+    public FirstWaveInfo GetFirstWave(int system)
+    {
+        if (!ThreatActive || !StructureRules || !IsSystem(system) || _threat.Length == 0) return default;
+        var t = _threat[system];
+        if (t.Wave != 0 || t.Warning >= 0 || _enemies.Any(e => e.System == system)) return default;
+        int rate = SystemSignature(system) - Content!.Threat!.SignatureThreshold;
+        if (rate <= 0) return default;
+        int graceLeft = Math.Max(0, GraceTicksNow - t.Grace);
+        int fillLeft = IntMath.CeilDiv(Math.Max(0, AlertMaxNow - t.Alert), rate);
+        int left = Math.Max(graceLeft, fillLeft);
+        if (left == 0 && FirstWaveHoldTicks > t.Hold && !HasLoadedTurret(system))
+            return new FirstWaveInfo(FirstWavePhase.Held, FirstWaveHoldTicks - t.Hold + Content.Threat.WarningTicks);
+        return new FirstWaveInfo(FirstWavePhase.Counting, Math.Max(left, 1) + Content.Threat.WarningTicks - 1); // the warning starts on the tick the countdown ends
+    }
+
     /// <summary>Hit points of an enemy type at spawn, with the world's enemy hp applied.</summary>
     public int EnemyMaxHp(int type) => WorldRules.ScaleMin1(Content!.Enemies[type].Hp, Rules.EnemyHpPercent);
 
@@ -179,7 +233,7 @@ public sealed partial class BeltNetwork
     }
 
     public IReadOnlyList<EnemyInfo> Enemies() =>
-        _enemies.Select(e => new EnemyInfo(e.Id, e.Type, e.System, e.X, e.Y, e.Z, e.Hp, e.TargetStructure, e.TargetMx, e.TargetMy, e.TargetMz)).ToList();
+        _enemies.Select(e => new EnemyInfo(e.Id, e.Type, e.System, e.X, e.Y, e.Z, e.Hp, e.TargetStructure, e.TargetMx, e.TargetMy, e.TargetMz, EnemyMaxHp(e.Type) + e.Extra)).ToList();
 
     private void InitThreat()
     {
@@ -223,6 +277,16 @@ public sealed partial class BeltNetwork
         if (!ThreatActive) throw new InvalidOperationException("Threats are not active.");
         if (!IsSystem(system)) throw new ArgumentOutOfRangeException(nameof(system));
         if (_threat[system].Warning < 0) _threat[system].Warning = Content!.Threat!.WarningTicks;
+    }
+
+    /// <summary>Setup for tests: sets the number of the next wave of a system.</summary>
+    internal void SetWaveNumber(int system, int wave) => _threat[system].Wave = wave;
+
+    /// <summary>Setup for tests: removes every enemy, counted as killed.</summary>
+    internal void ClearEnemies()
+    {
+        EnemiesKilled += _enemies.Count;
+        _enemies.Clear();
     }
 
     // ---- turrets -------------------------------------------------------------------------------
@@ -342,10 +406,12 @@ public sealed partial class BeltNetwork
                 }
                 else t.Alert = Math.Max(0, t.Alert - rules.DecayPerTick);
                 // Structure worlds: the first warning waits for the grace time, counted from when the system first got loud.
-                if (t.Alert >= alertMax && !(graceOn && t.Grace < graceTicks)) t.Warning = rules.WarningTicks;
+                if (t.Alert >= alertMax && !(graceOn && t.Grace < graceTicks) && !HoldFirstWave(s, t)) t.Warning = rules.WarningTicks;
             }
             if (t.Warning > 0 && --t.Warning == 0)
             {
+                // ADR 0066: with the cap of a system already full (only a wave forced on top of a living one) the new wave waits, it is not lost.
+                if (!Rules.LegacyWaveStrength && EnemiesIn(s) >= rules.MaxEnemies) { t.Warning = 1; continue; }
                 SpawnWave(s);
                 t.Warning = -1;
                 t.Alert = AlertAfterWaveNow;
@@ -468,6 +534,21 @@ public sealed partial class BeltNetwork
         }
     }
 
+    /// <summary>ADR 0066: counts one more tick of the hold of a due first wave; false once the wave may be warned (a loaded turret, or the cap).</summary>
+    private bool HoldFirstWave(int system, SystemThreat t)
+    {
+        if (t.Wave != 0 || t.Hold >= FirstWaveHoldTicks || HasLoadedTurret(system)) return false;
+        t.Hold++;
+        return true;
+    }
+
+    private int EnemiesIn(int system)
+    {
+        int n = 0;
+        foreach (var e in _enemies) if (e.System == system) n++;
+        return n;
+    }
+
     private Enemy? NearestEnemy(long x, long y, long z, long range)
     {
         Enemy? best = null;
@@ -587,16 +668,41 @@ public sealed partial class BeltNetwork
             nodeX = bc.X + (long)ox * Units.CellUnits; nodeY = bc.Y; nodeZ = bc.Z + (long)oz * Units.CellUnits;
         }
 
-        int spawned = 0;
-        foreach (var spec in Content.Waves)
+        var groups = Content.Waves
+            .Select(spec => (spec.Enemy, Count: WorldRules.ScaleMin1(t.Wave < spec.FromWave ? 0 : spec.Base + spec.PerWave * (t.Wave - spec.FromWave), Rules.WaveSizePercent)))
+            .ToList();
+        // Before ADR 0066 the cap counted every enemy of the world and the wave was cut where it was reached, in table order.
+        int free = rules.MaxEnemies - (Rules.LegacyWaveStrength ? _enemies.Count : EnemiesIn(system));
+        long overflowHp = 0, spawnedHp = 0;
+        if (!Rules.LegacyWaveStrength && groups.Sum(g => (long)g.Count) > free)
         {
-            int count = WorldRules.ScaleMin1(t.Wave < spec.FromWave ? 0 : spec.Base + spec.PerWave * (t.Wave - spec.FromWave), Rules.WaveSizePercent);
+            // The wave does not fit: the heaviest types take the places (table order between equals) and the rest turns into hit points.
+            int room = free;
+            var fitted = new List<(int Enemy, int Count)>();
+            foreach (var (enemy, count) in groups.OrderByDescending(g => EnemyMaxHp(g.Enemy)))
+            {
+                int take = Math.Min(room, count);
+                room -= take;
+                fitted.Add((enemy, take));
+                spawnedHp += (long)take * EnemyMaxHp(enemy);
+                overflowHp += (long)(count - take) * EnemyMaxHp(enemy);
+            }
+            groups = fitted;
+        }
+
+        int spawned = 0;
+        long shared = 0;
+        int first = _enemies.Count;
+        foreach (var (enemy, count) in groups)
+        {
             for (int k = 0; k < count; k++)
             {
-                if (_enemies.Count >= rules.MaxEnemies) break;
+                if (spawned >= free) break;
+                int extra = overflowHp == 0 ? 0 : (int)Math.Min(MaxExtraHp, overflowHp * EnemyMaxHp(enemy) / spawnedHp); // in proportion to its own hit points
+                shared += extra;
                 _enemies.Add(new Enemy
                 {
-                    Id = _nextEnemyId++, Type = spec.Enemy, System = system, Hp = EnemyMaxHp(spec.Enemy),
+                    Id = _nextEnemyId++, Type = enemy, System = system, Hp = EnemyMaxHp(enemy) + extra, Extra = extra,
                     X = nodeX + rng.Next(-Units.CellUnits, Units.CellUnits),
                     Y = nodeY + rng.Next(-Units.CellUnits, Units.CellUnits),
                     Z = nodeZ + rng.Next(-Units.CellUnits, Units.CellUnits),
@@ -604,9 +710,19 @@ public sealed partial class BeltNetwork
                 spawned++;
             }
         }
+        // What the rounding down left over goes one point at a time to the first of them, so the wave keeps every hit point.
+        for (int i = 0; spawned > 0 && shared < overflowHp && i < spawned; i++, shared++)
+        {
+            var e = _enemies[first + i];
+            if (e.Extra >= MaxExtraHp) break;
+            e.Extra++; e.Hp++;
+        }
         WavesSpawned++;
         EnemiesSpawned += spawned;
     }
+
+    /// <summary>A ceiling on the extra hit points of one enemy, far beyond any wave a game reaches, so the numbers stay inside an int.</summary>
+    private const int MaxExtraHp = 1_000_000_000;
 
     // ---- state, checksum, validation --------------------------------------------------------------------
 
@@ -637,9 +753,9 @@ public sealed partial class BeltNetwork
     {
         mix(WavesSpawned); mix(EnemiesSpawned); mix(EnemiesKilled); mix(MachinesLost); mix(WallsLost); mix(AutoRepaired); mix(ShipsLost); mix(AmmoFired); mix(_nextEnemyId);
         if (ModulesLost != 0 || StationsLost != 0) { mix(ModulesLost); mix(StationsLost); } // worlds that lost no module hash as before
-        foreach (var t in _threat) { mix(t.Alert); mix(t.Wave); mix(t.Warning); if (t.Grace != 0) mix(t.Grace); }
+        foreach (var t in _threat) { mix(t.Alert); mix(t.Wave); mix(t.Warning); if (t.Grace != 0) mix(t.Grace); if (t.Hold != 0) { mix(-3901); mix(t.Hold); } }
         mix(_enemies.Count);
-        foreach (var e in _enemies) { mix(e.Id); mix(e.Type); mix(e.System); mix(e.X); mix(e.Y); mix(e.Z); mix(e.Hp); mix(e.Cooldown); }
+        foreach (var e in _enemies) { mix(e.Id); mix(e.Type); mix(e.System); mix(e.X); mix(e.Y); mix(e.Z); mix(e.Hp); mix(e.Cooldown); if (e.Extra != 0) { mix(-3902); mix(e.Extra); } }
     }
 
     private void ValidateThreat()
@@ -663,6 +779,7 @@ public sealed partial class BeltNetwork
             if (t.Warning < -1 || t.Warning > rules.WarningTicks) Fail($"system {s} warning {t.Warning} out of range");
             if (t.Wave < 0) Fail($"system {s} wave count is negative");
             if (t.Grace < 0 || t.Grace > GraceTicksNow || (t.Grace != 0 && !StructureRules)) Fail($"system {s} grace {t.Grace} out of range");
+            if (t.Hold < 0 || t.Hold > FirstWaveHoldTicks) Fail($"system {s} first wave hold {t.Hold} out of range");
         }
 
         int lastId = -1;
@@ -671,12 +788,12 @@ public sealed partial class BeltNetwork
             if (e.Id <= lastId) Fail("enemy ids are not increasing");
             lastId = e.Id;
             if (e.Type < 0 || e.Type >= Content.Enemies.Count) Fail($"enemy {e.Id} has an unknown type");
-            else if (e.Hp < 1 || e.Hp > EnemyMaxHp(e.Type)) Fail($"enemy {e.Id} hit points {e.Hp} out of range");
+            else if (e.Extra < 0 || e.Extra > MaxExtraHp || (e.Extra != 0 && Rules.LegacyWaveStrength) || e.Hp < 1 || e.Hp > EnemyMaxHp(e.Type) + e.Extra) Fail($"enemy {e.Id} hit points {e.Hp} out of range");
             if (!IsSystem(e.System)) Fail($"enemy {e.Id} is in an unknown system");
             if (Math.Abs(e.X) > WorldLimit * 2L || Math.Abs(e.Y) > WorldLimit * 2L || Math.Abs(e.Z) > WorldLimit * 2L)
                 Fail($"enemy {e.Id} is far outside the world");
         }
-        if (_enemies.Count > rules.MaxEnemies) Fail("more enemies than the cap");
+        if (Rules.LegacyWaveStrength ? _enemies.Count > rules.MaxEnemies : _enemies.GroupBy(e => e.System).Any(g => g.Count() > rules.MaxEnemies)) Fail("more enemies than the cap");
         if (_nextEnemyId < _enemies.Count) Fail("enemy id counter is behind");
         if (EnemiesSpawned < EnemiesKilled + _enemies.Count) Fail("enemy accounting broken");
 

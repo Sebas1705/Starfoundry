@@ -1,4 +1,5 @@
 using Starfoundry.Balance;
+using Starfoundry.Sim;
 using Xunit;
 
 namespace Starfoundry.Sim.Tests;
@@ -189,8 +190,10 @@ public class BalanceTests
     [Fact]
     public void CargoPortsKeepTheTurretsSuppliedAfterTheHomeOreIsGone()
     {
+        // Measured with the capped waves of before ADR 0066: over five hours the growing waves overrun this base either way,
+        // and the test is about where the ammunition comes from, not about how long a static base can hold.
         BalanceReport Long(bool ports) =>
-            new BalanceBot(TestContent.CoreClassicWaves, 20261120UL)
+            new BalanceBot(TestContent.CoreClassicWaves, 20261120UL, WorldRules.Default.WithLegacyWaveStrength(true))
             {
                 ActionDelaySeconds = 15, Turrets = 3, Walls = 4, Bays = 2, ExtraPlateLine = true, Upgrades = 4,
                 Expand = ports, ExpandAtPercent = 40, TakeDownCarbonLine = ports, UseUnloader = ports,

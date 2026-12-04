@@ -69,6 +69,7 @@ One decision per file, `NNNN-slug.md`. An accepted ADR is never rewritten; add a
 | [0063](0063-ore-clouds-zones-of-thin-medium-and-rich-loose-ore.md) | Ore clouds: zones of thin, medium and rich loose ore and a starter cluster at every anchor; log version 37 | accepted | 2026-11-30 |
 | [0064](0064-rock-marks-are-opt-in-and-one-rock-distance.md) | Rock marks are opt-in and every rock distance is the gap to its surface | accepted | 2026-11-29 |
 | [0065](0065-roomy-starting-hold-and-a-hold-you-can-see.md) | A roomy starting hold (800 lots) and a hold you can see; log version 38 | accepted | 2026-11-30 |
+| [0066](0066-wave-overflow-and-a-held-first-wave.md) | Waves never get weaker and the first one waits for a turret; log version 39 | accepted | 2026-12-04 |
 
 ## Template
 ```markdown

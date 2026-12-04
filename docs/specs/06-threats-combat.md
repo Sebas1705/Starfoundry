@@ -14,6 +14,8 @@ Dormant automated sentinels left by a vanished civilisation. They are tuned to h
 - Alert thresholds trigger waves; they are never random timer spam.
 
 ## Waves
+
+Implemented rules ([ADR 0066](../adr/0066-wave-overflow-and-a-held-first-wave.md), new worlds): a wave never has fewer hit points than the one before. Past the enemy cap of a system (60) the heaviest types take the places and the hit points of the rest are shared among them. The first wave of a system waits for the alert to fill and for a grace (10 minutes on Normal), then is held while no powered turret holds ammunition, for at most half the grace; the screen counts down to it.
 ```mermaid
 flowchart LR
   Alert[Alert meter fills] --> Warn[Warning: 90 s]
