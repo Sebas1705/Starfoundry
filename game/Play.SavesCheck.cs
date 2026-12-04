@@ -13,7 +13,7 @@ namespace Starfoundry.Game;
 /// (<c>user://saves-check</c>) and prints <c>SAVESCHECK PASS|FAIL</c> lines and <c>SAVESCHECK RESULT fails=N</c>; the exit code is 1 on any failure. It covers:
 /// writing and loading a manual, a quick and an automatic save and the checksum after the replay; the ring of checkpoints; the end screen's target; the screen's
 /// named nodes and its flows (a name that exists is not overwritten by accident, Overwrite and Delete ask first and No changes nothing, rename, duplicate);
-/// a damaged file and a save of other content are refused with the file untouched; the migration of the single-file saves; and the layout of the screen in
+/// a damaged file and a save of other content are refused with the file untouched; the research queue travelling with its slot (ADR 0067); the migration of the single-file saves; and the layout of the screen in
 /// Spanish and English at four window sizes (no text cut or overlapping, every named control on screen).
 /// </summary>
 public partial class Play
@@ -221,6 +221,41 @@ public partial class Play
             Check("the original is kept in the legacy folder", File.Exists(Path.Combine(folder.Root, "legacy", "quicksave.sfsave")) && !File.Exists(Path.Combine(folder.Root, "quicksave.sfsave")));
             _world.Step(30);
             Check("a migrated save replays to the same checksum", LoadSave(wrapped!) && _world.Checksum() == checksumLegacy);
+
+            // ---- the research queue travels with the slot (ADR 0067) ------------------------------------------------------------------
+            int NodeOf(string id) => _content.ResearchIndex(id);
+            void ResearchTick() { _world.Step(); PumpResearch(); }
+            Research.Clear();
+            Research.Add(Net, NodeOf("core:rapid_loader"));
+            Research.Add(Net, NodeOf("core:carbon_drilling"));
+            DispatchResearch();
+            ResearchTick();
+            string queued = Research.Serialize();
+            string? withQueue = WriteSave(SaveKind.Manual, "Queue", SaveReasons.Manual, silent: true);
+            Check("the save header carries the queue", folder.Read(withQueue!).Meta.ResearchQueue == queued && queued.Length > 0, queued);
+            Research.Clear();
+            DispatchResearch();
+            ResearchTick();
+            Check("an emptied queue stops the research", Net.CurrentResearch < 0 && Research.Count == 0);
+            bool back = LoadSave(withQueue!);
+            Check("loading brings the queue back", back && Research.Serialize() == queued && Net.CurrentResearch == Research.Entries[0].Node, Research.Serialize());
+            Research.Now(Net, NodeOf("core:carbon_drilling"));
+            DispatchResearch(); // not applied yet when the slot is written, as in a paused game
+            string? pending = WriteSave(SaveKind.Manual, "Queue pending", SaveReasons.Manual, silent: true);
+            back = LoadSave(pending!);
+            ResearchTick();
+            Check("a choice made just before saving is applied after loading", back && Net.CurrentResearch == NodeOf("core:carbon_drilling"), Research.Serialize());
+            Research.Clear();
+            DispatchResearch();
+            string? emptied = WriteSave(SaveKind.Manual, "Queue emptied", SaveReasons.Manual, silent: true);
+            back = LoadSave(emptied!);
+            ResearchTick();
+            Check("a queue emptied just before saving stays empty after loading", back && Net.CurrentResearch < 0 && Research.Count == 0, Research.Serialize());
+            var older = folder.Read(withQueue!);
+            folder.Write("older", older with { Meta = older.Meta with { Name = "Older", ResearchQueue = null } });
+            back = LoadSave("older");
+            ResearchTick();
+            Check("a save without a queue keeps its research", back && Research.Count == 1 && Research.Entries[0].Node == Net.CurrentResearch && Net.CurrentResearch >= 0, Research.Serialize());
 
             // ---- what it costs (printed, for docs/prototypes/saves.md; not a pass or fail) -----------------------------------------------
             var clock = System.Diagnostics.Stopwatch.StartNew();

@@ -97,6 +97,7 @@ public static class InputActions
         new("mapJump", new[] { "Enter" }, Pc, HelpGroup.Computer, "tool:jump"),
         new("mapReset", new[] { "Home" }, Pc, HelpGroup.Computer, "tool:map"),
         new("mapZoom", new[] { "@wheel" }, Pc, HelpGroup.Computer, "tool:map"),
+        new("researchQueue", new[] { "C" }, Pc, HelpGroup.Computer, "tool:research"), // the Research tab: the node's details or the queue (ADR 0067)
         // ---- the blueprint editor (full-screen 3D plan; "@ctrlz" and friends are control combinations the editor resolves itself) ----
         new("bpOrbit", new[] { "@rdrag" }, Bp, HelpGroup.Blueprint, "tool:look"),
         new("bpPan", new[] { "@mdrag" }, Bp, HelpGroup.Blueprint, "tool:pick"),

@@ -47,19 +47,20 @@ public sealed record ResearchEntry(int Index, string Id, ResearchState State, IR
 public static class ResearchView
 {
     /// <summary>Every node, grouped by state (researching, available, locked, done), in content order inside a group.</summary>
-    public static IReadOnlyList<ResearchEntry> Build(ContentDb content, BeltNetwork net, int player)
+    /// <param name="current">The research to show as in progress when it differs from the world's (a queued choice waiting for the next tick); null follows the world.</param>
+    public static IReadOnlyList<ResearchEntry> Build(ContentDb content, BeltNetwork net, int player, int? current = null)
     {
         var entries = new List<ResearchEntry>(content.Research.Count);
-        foreach (var node in content.Research) entries.Add(Entry(content, net, player, node));
+        foreach (var node in content.Research) entries.Add(Entry(content, net, player, node, current));
         return entries.OrderBy(e => (int)e.State).ThenBy(e => e.Index).ToList();
     }
 
-    public static ResearchEntry Entry(ContentDb content, BeltNetwork net, int player, ResearchDef node)
+    public static ResearchEntry Entry(ContentDb content, BeltNetwork net, int player, ResearchDef node, int? current = null)
     {
         int level = net.ResearchLevel(node.Index);
         bool done = level >= node.MaxLevels;
         var state = done ? ResearchState.Done
-            : net.CurrentResearch == node.Index && net.CanResearch(node.Index) ? ResearchState.Researching
+            : (current ?? net.CurrentResearch) == node.Index && net.CanResearch(node.Index) ? ResearchState.Researching
             : net.CanResearch(node.Index) ? ResearchState.Available
             : ResearchState.Locked;
 

@@ -99,8 +99,13 @@ public partial class Play
     {
         _catalog = BuildCatalog.Entries(_content, _structuresOn, _stationRules);
 
-        _researchPanel = new ResearchPanel(() => ResearchView.Build(_content, Net, Player));
-        _researchPanel.StartRequested += StartResearch;
+        _researchPanel = new ResearchPanel(_content, Research, () => Net, () => ResearchView.Build(_content, Net, Player, Research.Current(Net)));
+        _researchPanel.StartRequested += ResearchNow;
+        _researchPanel.QueueRequested += QueueResearch;
+        _researchPanel.UnqueueRequested += UnqueueResearch;
+        _researchPanel.MoveRequested += MoveQueued;
+        _researchPanel.RemoveRequested += RemoveQueued;
+        _researchPanel.ClearRequested += ClearResearchQueue;
         _researchPanel.CloseRequested += CloseResearchPanel;
         _uiRoot.AddChild(_researchPanel);
 
@@ -143,12 +148,6 @@ public partial class Play
     {
         if (_computerTab == ComputerTab.Research) CloseComputer();
         else _researchPanel?.Close();
-    }
-
-    private void StartResearch(int node)
-    {
-        Send(new SetResearch(node));
-        ToastProduction(L("research.nowLab", Loc.Name("research", _content.Research[node].Id)));
     }
 
     // ---- build menu -------------------------------------------------------------------------------------------------

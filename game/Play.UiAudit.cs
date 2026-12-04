@@ -123,6 +123,27 @@ public partial class Play
             var id = node;
             s.Add(("research." + id, () => { CloseAllPanels(); OpenComputer(ComputerTab.Research); _researchPanel?.Select(_content.ResearchIndex(id)); }));
         }
+        // The research queue (ADR 0067): places on the tree, the queue column (a few entries, the whole tree, empty), a queued node's buttons and the HUD lines.
+        void ResearchStep(string name, bool whole, bool list, string node) => s.Add((name, () =>
+        {
+            CloseAllPanels();
+            AuditResearchQueue(whole);
+            OpenComputer(ComputerTab.Research);
+            _researchPanel?.Select(_content.ResearchIndex(node));
+            if (list) _researchPanel?.ToggleQueueView();
+        }));
+        ResearchStep("research.queue.tree", false, false, "core:rapid_loader");
+        ResearchStep("research.queue.tree.full", true, false, "core:overclock");
+        ResearchStep("research.queue.list", false, true, "core:rapid_loader");
+        ResearchStep("research.queue.list.full", true, true, "core:overclock");
+        s.Add(("research.queue.list.empty", () => { CloseAllPanels(); Research.Clear(); DispatchResearch(); OpenComputer(ComputerTab.Research); _researchPanel?.ToggleQueueView(); }));
+        foreach (var level in new[] { HudDetail.Standard, HudDetail.Detailed })
+        {
+            var lv = level;
+            s.Add(("hud.queue." + HudDetails.Id(lv), () => { CloseAllPanels(); AuditResearchQueue(whole: false); _hudDetailShot = lv; Toasts(); }));
+            s.Add(("hud.queue." + HudDetails.Id(lv) + ".info", () => { CloseAllPanels(); AuditResearchQueue(whole: false); _hudDetailShot = lv; _detailsOpen = true; }));
+        }
+        s.Add(("research.queue.cleanup", () => { CloseAllPanels(); Research.Clear(); DispatchResearch(); }));
         // The personal inventory (ADR 0035): the reactor beside the bag, the hold with a filter, a machine's buffers and the bin's question.
         s.Add(("inventory.reactor", () => { CloseAllPanels(); InventoryAuditFeed(); OpenComputer(ComputerTab.Inventory); InventoryShotOpenReactor(); }));
         s.Add(("inventory.hold", () => { CloseAllPanels(); InventoryAuditFeed(); OpenComputer(ComputerTab.Inventory); _inventory?.Open(ContainerRef.Hold); _inventory?.SetFilter(ItemCategory.Ore); }));
@@ -184,6 +205,17 @@ public partial class Play
     }
 
     private static ModulePaletteView? PaletteOf(Node? editor) => editor?.FindChild("Modules", true, false) as ModulePaletteView;
+
+    /// <summary>A queue for the audit: a few nodes with repeatable levels, or every level of the whole tree.</summary>
+    private void AuditResearchQueue(bool whole)
+    {
+        Research.Clear();
+        var nodes = whole ? _content.Research.Select(r => r.Id) : new[] { "core:rapid_loader", "core:advanced_logistics", "core:overclock", "core:overclock", "core:jump_drive" };
+        foreach (var id in nodes)
+            do Research.Add(Net, _content.ResearchIndex(id));
+            while (whole && Research.CanAdd(Net, _content.ResearchIndex(id)));
+        DispatchResearch();
+    }
 
     /// <summary>
     /// The pages of the ship computer that are on screen and cover the key panel (bottom right). The computer frame keeps it free by policy

@@ -27,7 +27,7 @@ Events never write closer than 30 s (the most important of a burst waits for the
 ```
 "SFSL" | format byte (1) | metadata text | screenshot (JPEG, 320 px wide, may be empty) | goals text | SaveGame bytes | SHA-256 of everything before it
 ```
-Each block is a 4-byte length and its bytes. The metadata is `key=value` lines: `name kind reason game scenario preset mode seed ticks wave system play saved content log`. The `SaveGame` bytes are exactly what `SaveGame.Write` produced before, so `SaveGame.Read` and its checksum comparison are unchanged. Next to a slot there may be `<id>.sfslot.bak` (the contents before the last overwrite).
+Each block is a 4-byte length and its bytes. The metadata is `key=value` lines: `name kind reason game scenario preset mode seed ticks wave system play saved content log queue` (`queue` is the research queue, [ADR 0067](../adr/0067-the-research-queue-lives-in-the-client.md); a slot without it, written before the queue, keeps the research it had). The `SaveGame` bytes are exactly what `SaveGame.Write` produced before, so `SaveGame.Read` and its checksum comparison are unchanged. Next to a slot there may be `<id>.sfslot.bak` (the contents before the last overwrite).
 
 - **Atomic write**: temporary file, flush to disk, copy the old one to `.bak`, rename over the slot. A crash leaves the old or the new file, never half of one. Leftover `.tmp` files are removed at start.
 - **Corruption**: any changed byte, a cut file, a bad length or a wrong magic is found by the checksum when the folder is listed; such a file is shown as "Archivo ilegible / Unreadable file" with the reason and is never loaded, rotated away or deleted by the game.
