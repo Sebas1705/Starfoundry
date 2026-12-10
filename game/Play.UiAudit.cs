@@ -122,12 +122,18 @@ public partial class Play
             var g = group;
             s.Add(("blueprint." + g.ToString().ToLowerInvariant(), () => { CloseAllPanels(); OpenBlueprint(); PaletteOf(_blueprint)?.ShowGroup(g); }));
         }
+        // The floor plan of a station (ADR 0044) with a split belt and a bridge (ADR 0072): before the research, then every rule.
+        s.Add(("floor.plan", () => AuditFloor(null)));
+        s.Add(("floor.split.locked", () => AuditFloor(RouteMode.Even)));
+        s.Add(("floor.split.priority", () => { Net.GrantResearch(_content.ResearchIndex("core:logistics")); AuditFloor(RouteMode.Priority); }));
+        s.Add(("floor.split.even", () => AuditFloor(RouteMode.Even)));
+        s.Add(("floor.split.filter", () => AuditFloor(RouteMode.Filter)));
         s.Add(("blueprint.shape", () => { CloseAllPanels(); OpenBlueprint(); _blueprint?.SetTool(BlueprintTool.Shape); }));
         s.Add(("blueprint.search", () => { CloseAllPanels(); OpenBlueprint(); PaletteOf(_blueprint)?.Search("a"); }));
         s.Add(("computer.designer.classic.weapons", () => { CloseAllPanels(); _auditClassicDesigner = true; OpenComputer(ComputerTab.Designer); PaletteOf(_designer)?.ShowGroup(ModuleGroup.Weapons); }));
         s.Add(("computer.designer.classic.staged", () => { CloseAllPanels(); _auditClassicDesigner = true; OpenComputer(ComputerTab.Designer); _designer?.PickKind(ModuleKind.MiningLaser); _designer?.ClickCell((1, 0, 0)); _designer?.ClickCell((1, 0, 0)); }));
         s.Add(("computer.settings.keys", () => { CloseAllPanels(); OpenComputer(ComputerTab.Settings); _settingsPage.Open(MenuScreen.Page.Controls); }));
-        foreach (var node in new[] { "core:rapid_loader", "core:repair_drones", "core:advanced_logistics", "core:composites", "core:jump_drive", "core:carbon_drilling" })
+        foreach (var node in new[] { "core:rapid_loader", "core:repair_drones", "core:advanced_logistics", "core:composites", "core:jump_drive", "core:carbon_drilling", "core:logistics" })
         {
             var id = node;
             // selected after the focus the panel grabs when it opens, which would select the current research again
@@ -173,6 +179,7 @@ public partial class Play
         s.Add(("saves.save.damaged", () => _savesScreen?.SelectForTest("damaged-file")));
         s.Add(("saves.save.content", () => _savesScreen?.SelectForTest("other-content")));
         s.Add(("saves.save.future", () => _savesScreen?.SelectForTest("from-the-future")));
+        s.Add(("saves.save.version", () => _savesScreen?.SelectForTest("other-version")));
         s.Add(("saves.save.long", () => _savesScreen?.SelectForTest("base-with-a-very-long-name")));
         s.Add(("saves.save.mine", () => _savesScreen?.SetFilterForTest(SaveFilter.Mine, SaveSort.Name, false)));
         s.Add(("saves.save.thisgame", () => _savesScreen?.SetFilterForTest(SaveFilter.Checkpoints, SaveSort.Oldest, true)));
@@ -216,6 +223,33 @@ public partial class Play
 
     private static ModulePaletteView? PaletteOf(Node? editor) => editor?.FindChild("Modules", true, false) as ModulePaletteView;
 
+    private int _auditStation = -1;
+
+    /// <summary>Opens the floor plan of a station made for the audit, draws a split belt and a bridge on it, and (with a mode) selects the split and gives it that rule.</summary>
+    private void AuditFloor(RouteMode? mode)
+    {
+        CloseAllPanels();
+        if (_blueprint is null || !_structuresOn || ShipStruct < 0) return;
+        if (_auditStation < 0)
+        {
+            var o = Net.GetStructure(ShipStruct);
+            _auditStation = Net.CreateStructure(Player, StructureKind.Station, o.OriginX - 60L * Units.CellUnits, o.OriginY, o.OriginZ);
+            Net.AddStructureModuleUnchecked(_auditStation, 0, 0, 0, ModuleKind.Core);
+        }
+        OpenBlueprint(_auditStation);
+        if (!_blueprint.OpenFloor((0, 0, 0))) { GD.Print("UIAUDIT note: the floor plan did not open"); return; }
+        var s = _blueprint.Session;
+        s.SetPlanTier(BeltTier.Mk1);
+        _blueprint.FloorDrag(FloorCell(0, 0, 1, 3), FloorCell(0, 0, 3, 3));
+        _blueprint.FloorDrag(FloorCell(0, 0, 4, 3), FloorCell(0, 0, 6, 3));
+        _blueprint.FloorDrag(FloorCell(0, 0, 3, 4), FloorCell(0, 0, 3, 6));
+        if (Net.HasAbility(Ability.Bridges)) _blueprint.FloorDrag(FloorCell(0, 0, 5, 1), FloorCell(0, 0, 5, 5));
+        if (mode is not { } m) return;
+        if (!s.SelectNextJunction()) { GD.Print("UIAUDIT note: no split belt in the plan"); return; }
+        s.SetRouteMode(m);
+        if (m == RouteMode.Filter) s.SetRouteItem(_content.ItemIndex("core:titanium_alloy"));
+    }
+
     private ProductionReport AuditStats()
     {
         var items = Enumerable.Range(0, _content.Items.Count).Select(i => new ItemRate(i, i % 3 == 0 ? 0 : 1234.5 / (i + 1), 777.7 / (i % 7 + 1))).ToList();
@@ -223,7 +257,7 @@ public partial class Play
         var stalls = Enumerable.Range(0, _content.Machines.Count * 2).Select(i =>
         {
             var state = states[i % states.Length];
-            bool named = state is StallState.MissingInput or StallState.OutputFull or StallState.DepositEmpty or StallState.NoBelt;
+            bool named = state is StallState.MissingInput or StallState.OutputFull or StallState.DepositEmpty or StallState.NoBelt or StallState.FilterBlocked or StallState.WrongItem;
             return new StallRow(i % _content.Machines.Count, state, named ? i % _content.Items.Count : -1, 128, 256, 0.999);
         }).ToList();
         return new ProductionReport(ProductionTracker.WindowTicks(StatsWindow.FiveMinutes), items, stalls, 999, 512);

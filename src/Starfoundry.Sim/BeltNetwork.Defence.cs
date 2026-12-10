@@ -20,7 +20,7 @@ public readonly record struct ModuleHitEvent(
     int Structure, int Mx, int My, int Mz, ModuleKind Kind, int Damage, int Hp, bool Destroyed, bool StationLost, bool ShipLost, bool ShipWrecked = false);
 
 /// <summary>A belt segment that was destroyed together with its module. <see cref="SimWorld"/> uses it to free the segment's cells.</summary>
-public readonly record struct DestroyedSegment(int Id, int Structure, int OriginX, int OriginY, int OriginZ, int DirX, int DirY, int DirZ, int LengthCells);
+public readonly record struct DestroyedSegment(int Id, int Structure, int OriginX, int OriginY, int OriginZ, int DirX, int DirY, int DirZ, int LengthCells, bool Bridge);
 
 public sealed partial class BeltNetwork
 {
@@ -249,7 +249,7 @@ public sealed partial class BeltNetwork
             int cells = seg.Length / Units.CellUnits;
             for (int k = 0; k < cells && !hit; k++) hit = Inside(seg.OriginX + seg.DirX * k, seg.OriginY + seg.DirY * k, seg.OriginZ + seg.DirZ * k);
             if (!hit) continue;
-            _destroyedSegments.Add(new DestroyedSegment(seg.Id, structure, seg.OriginX, seg.OriginY, seg.OriginZ, seg.DirX, seg.DirY, seg.DirZ, cells));
+            _destroyedSegments.Add(new DestroyedSegment(seg.Id, structure, seg.OriginX, seg.OriginY, seg.OriginZ, seg.DirX, seg.DirY, seg.DirZ, cells, seg.Bridge));
             RemoveSegment(seg.Id);
         }
     }

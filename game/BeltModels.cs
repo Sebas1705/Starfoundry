@@ -66,6 +66,16 @@ public static class BeltModels
         bed.AddSurface(mesh, Materials.Belt());
     });
 
+    /// <summary>The gold double chevron of a split rule (ADR 0072): flat, pointing along local +X towards the marked output.</summary>
+    public static ArrayMesh RuleArrow() => Get("belt.rule", Materials.Structural(), mb =>
+    {
+        mb.At(default);
+        mb.C(new Color(1f, 0.72f, 0.12f));
+        foreach (float x in new[] { -0.1f, 0.08f })
+            foreach (float s in new[] { -1f, 1f })
+                mb.Extrude(new[] { new Vector2(x - 0.12f, s * 0.24f), new Vector2(x - 0.03f, s * 0.24f), new Vector2(x + 0.12f, 0f), new Vector2(x + 0.03f, 0f) }, 0.27f, 0.3f);
+    });
+
     /// <summary>A flat octagonal cap with a darker inner disc: put on the end of a splitting belt (amber), a sink (red) or a source (green) through the instance colour.</summary>
     public static ArrayMesh Hub() => Get("belt.hub", Materials.Structural(), mb =>
     {

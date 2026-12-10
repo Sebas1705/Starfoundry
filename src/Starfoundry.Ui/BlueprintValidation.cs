@@ -141,6 +141,8 @@ public sealed class BlueprintValidation
             if (orphanModules.Count > 0) Add(ValidationSeverity.Error, "orphans", "bp.val.orphans", orphanModules, orphanModules.Count);
             var offFloor = interior.Machines.Where(m => !StationGrid.IsFloorLayer(m.Y)).Select(m => StationGrid.ModuleOfCell(m.X, m.Y, m.Z)).Concat(interior.Belts.Where(b => !StationGrid.IsFloorLayer(b.Y)).Select(b => StationGrid.ModuleOfCell(b.X, b.Y, b.Z))).Distinct().ToList();
             if (offFloor.Count > 0 && !interior.FreeBuilding) Add(ValidationSeverity.Error, "offFloor", "bp.val.offFloor", offFloor, offFloor.Count);
+            var broken = interior.BrokenRules();
+            if (broken.Count > 0) Add(ValidationSeverity.Warning, "beltRule", "bp.val.beltRule", broken.Select(c => StationGrid.ModuleOfCell(c.X, c.Y, c.Z)).Distinct().ToList(), broken.Count);
             var (dead, unfed) = interior.BeltGaps();
             if (dead.Count > 0) Add(ValidationSeverity.Warning, "beltEnd", "bp.val.beltEnd", dead.Select(c => StationGrid.ModuleOfCell(c.X, c.Y, c.Z)).Distinct().ToList(), dead.Count);
             if (unfed.Count > 0) Add(ValidationSeverity.Warning, "beltStart", "bp.val.beltStart", unfed.Select(c => StationGrid.ModuleOfCell(c.X, c.Y, c.Z)).Distinct().ToList(), unfed.Count);

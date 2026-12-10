@@ -165,13 +165,16 @@ public partial class BlueprintFloorCanvas : Control
         // parts the draft removes stay visible as red ghosts
         foreach (var m in diff.RemovedMachines) if (InModule((m.X, m.Y, m.Z))) DrawMachine(m, GhostState.Removed, 0.5f);
         foreach (var b in diff.RemovedBelts) DrawBelt(b, GhostState.Removed, 0.45f);
-        foreach (var b in d.Belts) if (BeltInModule(b)) DrawBelt(b, diff.BeltState((b.X, b.Y, b.Z)), 1f);
+        foreach (var b in d.Belts) if (!b.Bridge && BeltInModule(b)) DrawBelt(b, diff.BeltState((b.X, b.Y, b.Z)), 1f);
+        foreach (var b in d.Belts) if (b.Bridge && BeltInModule(b)) DrawBelt(b, diff.BeltState((b.X, b.Y, b.Z)), 1f); // decks over what they cross
+        foreach (var b in d.Junctions()) if (InModule(BeltNetwork.LastCell(b))) DrawRule(b);
         foreach (var m in d.Machines) if (InModule((m.X, m.Y, m.Z))) DrawMachine(m, diff.MachineState((m.X, m.Y, m.Z)), 1f);
 
         // belt ends that lead nowhere and starts nobody feeds
         var (dead, unfed) = d.BeltGaps();
         foreach (var c in dead) if (InModule(c)) DrawCircle(RectOf(c).GetCenter() + new Vector2(cs * 0.28f, 0), cs * 0.09f, UiTheme.Bad);
         foreach (var c in unfed) if (InModule(c)) DrawCircle(RectOf(c).GetCenter() - new Vector2(cs * 0.28f, 0), cs * 0.09f, UiTheme.Warn);
+        foreach (var c in d.BrokenRules()) if (InModule(c)) DrawArc(RectOf(c).GetCenter(), cs * 0.44f, 0f, Mathf.Tau, 32, UiTheme.Warn, 3f);
 
         if (_s.PlanSelection is { } sel && InModule(sel))
         {
@@ -185,6 +188,8 @@ public partial class BlueprintFloorCanvas : Control
             var path = InteriorDraft.DragPath(from, to, _zFirst);
             bool ok = d.CanPlaceBelt(path);
             foreach (var c in path) DrawRect(RectOf(c).Grow(-3f), new Color(ok ? UiTheme.Good : UiTheme.Bad, 0.45f));
+            if (ok && d.PlanBelt(path, _s.PlanTier, out var planned) is null)
+                foreach (var b in planned) if (b.Bridge) DrawBelt(b, GhostState.Added, 0.9f); // the drag shows where it will bridge
         }
         else if (_hover is { } h)
         {
@@ -252,6 +257,19 @@ public partial class BlueprintFloorCanvas : Control
             {
                 var rect = RectOf(c);
                 var centre = rect.GetCenter();
+                if (b.Bridge && i == 1)
+                {
+                    // the deck: a narrow strip with a rail on each side and a shadow, so what passes under stays visible at its edges
+                    var half = dir * Cell * 0.5f;
+                    DrawLine(centre - half + side * Cell * 0.06f, centre + half + side * Cell * 0.06f, new Color(0f, 0f, 0f, 0.55f * alpha), Cell * 0.5f);
+                    DrawLine(centre - half, centre + half, new Color(0.20f, 0.26f, 0.36f, alpha), Cell * 0.44f);
+                    foreach (float rail in new[] { -0.22f, 0.22f })
+                        DrawLine(centre - half + side * Cell * rail, centre + half + side * Cell * rail, new Color(colour, alpha), Math.Max(2f, Cell * 0.05f));
+                    float small = Cell * 0.16f;
+                    DrawColoredPolygon(new[] { centre + dir * small, centre - dir * small * 0.7f + side * small * 0.8f, centre - dir * small * 0.7f - side * small * 0.8f }, new Color(colour, alpha));
+                    i++;
+                    continue;
+                }
                 DrawRect(rect.Grow(-Cell * 0.22f), new Color(0.07f, 0.09f, 0.13f, alpha));
                 float a = Cell * 0.26f;
                 DrawColoredPolygon(new[] { centre + dir * a, centre - dir * a * 0.7f + side * a * 0.8f, centre - dir * a * 0.7f - side * a * 0.8f }, new Color(colour, alpha));
@@ -259,6 +277,30 @@ public partial class BlueprintFloorCanvas : Control
             }
             i++;
         }
+    }
+
+    /// <summary>The mark of a rule on the marked side of a split belt (ADR 0072): a gold double chevron for priority, the filtered item's icon for a filter.</summary>
+    private void DrawRule(BlueprintBelt b)
+    {
+        if (b.Route == RouteMode.Even) return;
+        var (dx, _, dz) = Dirs.Vector(b.RouteDir);
+        var dir = new Vector2(dx, dz);
+        var side = new Vector2(-dir.Y, dir.X);
+        var at = RectOf(BeltNetwork.LastCell(b)).GetCenter() + dir * Cell * 0.42f;
+        if (b.Route == RouteMode.Priority)
+        {
+            foreach (float back in new[] { 0f, 0.16f })
+            {
+                var tip = at + dir * Cell * (0.12f - back);
+                DrawPolyline(new[] { tip - dir * Cell * 0.16f + side * Cell * 0.2f, tip, tip - dir * Cell * 0.16f - side * Cell * 0.2f }, UiTheme.Gold, Math.Max(2f, Cell * 0.07f));
+            }
+            return;
+        }
+        float s = Math.Max(14f, Cell * 0.42f);
+        DrawCircle(at, s * 0.62f, new Color(0.03f, 0.05f, 0.08f, 0.95f));
+        DrawArc(at, s * 0.62f, 0f, Mathf.Tau, 24, UiTheme.Gold, 2f);
+        if (b.RouteItem >= 0 && Icons.Get(IconCatalog.ForItem(_content.Items[b.RouteItem].Id), (int)s) is { } icon)
+            DrawTextureRect(icon, new Rect2(at - new Vector2(s, s) / 2f, new Vector2(s, s)), false);
     }
 }
 
@@ -272,7 +314,10 @@ public partial class BlueprintEditor
     private readonly Dictionary<BeltTier, Button> _planTierButtons = new();
     private readonly List<(int Type, Button Button)> _planMachineButtons = new();
     private bool _floorShown;
-    private Button _planTurn = null!;
+    private Button _planTurn = null!, _planRoute = null!, _planSide = null!;
+    private HFlowContainer _planItems = null!;
+    private Control _planMachineScroll = null!, _planMachinesTitle = null!;
+    private readonly List<Button> _planItemButtons = new();
 
     private void BuildFloor()
     {
@@ -331,6 +376,7 @@ public partial class BlueprintEditor
 
         var title = Label("FloorMachinesTitle", 1, UiTheme.Body, UiTheme.Small, Muted); title.SetFit(Loc.T("bp.plan.machines"));
         _floorPalette.AddChild(title);
+        _planMachinesTitle = title;
         _planMachineList = new VBoxContainer { Name = "FloorMachineList", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _planMachineList.AddThemeConstantOverride("separation", 3);
         foreach (int type in _s.PlanMachines())
@@ -362,7 +408,8 @@ public partial class BlueprintEditor
             _planMachineList.AddChild(row2);
             _planMachineButtons.Add((t, b));
         }
-        _floorPalette.AddChild(new ScrollWithHint(_planMachineList) { Name = "FloorMachineScroll", SizeFlagsVertical = SizeFlags.ExpandFill });
+        _planMachineScroll = new ScrollWithHint(_planMachineList) { Name = "FloorMachineScroll", SizeFlagsVertical = SizeFlags.ExpandFill };
+        _floorPalette.AddChild(_planMachineScroll);
 
         // the machine panel of the plan: the selected machine and its recipe
         _planPanel = new VBoxContainer { Name = "FloorMachinePanel" };
@@ -373,6 +420,27 @@ public partial class BlueprintEditor
         _planRecipe.Name = "FloorRecipeButton";
         _planRecipe.ClipText = true;
         _planPanel.AddChild(_planRecipe);
+        // the rule of a selected split belt (ADR 0072): the mode, the marked output and, for a filter, the item
+        _planRoute = UiKit.Button("", () => { _discardArmed = false; Report(_s.CycleRoute()); }, 13, 200);
+        _planRoute.Name = "FloorRouteButton";
+        _planRoute.ClipText = true;
+        _planPanel.AddChild(_planRoute);
+        _planSide = UiKit.Button("", () => { _discardArmed = false; Report(_s.SwapRouteSide()); }, 13, 200);
+        _planSide.Name = "FloorRouteSideButton";
+        _planSide.ClipText = true;
+        _planPanel.AddChild(_planSide);
+        _planItems = new HFlowContainer { Name = "FloorRouteItems" };
+        _planItems.AddThemeConstantOverride("h_separation", 3);
+        _planItems.AddThemeConstantOverride("v_separation", 3);
+        for (int i = 0; i < _content.Items.Count; i++)
+        {
+            int item = i;
+            var id = _content.Items[i].Id;
+            var b = IconButton(IconCatalog.ForItem(id), Loc.T("item." + id), () => { _discardArmed = false; Report(_s.SetRouteItem(item)); }, "FloorRouteItem_" + id.Replace(':', '_'), toggle: true);
+            _planItemButtons.Add(b);
+            _planItems.AddChild(b);
+        }
+        _planPanel.AddChild(_planItems);
         _planHint = Label("FloorHint", 3, UiTheme.Caption, UiTheme.Caption - 1, Muted); _planHint.SetFit(Loc.T("bp.plan.flow"));
         _planPanel.AddChild(_planHint);
         _planClear = UiKit.Button(Loc.T("bp.plan.clear"), () => ClearFloor(), 13, 200);
@@ -413,6 +481,8 @@ public partial class BlueprintEditor
     public void FloorDrag((int X, int Y, int Z) from, (int X, int Y, int Z) to, bool zFirst = false) { _discardArmed = false; Report(_s.PlanDrag(from, to, zFirst)); }
 
     public bool FloorOpenNow => _s.FloorModule is not null;
+
+    private static string SideKey(Dir side) => side switch { Dir.NegZ => "bp.route.north", Dir.PosZ => "bp.route.south", Dir.NegX => "bp.route.west", _ => "bp.route.east" };
 
     private void ClearFloor()
     {
@@ -464,6 +534,25 @@ public partial class BlueprintEditor
         var sel = _s.PlanSelection is { } cell ? _s.Interior.MachineAt(cell) : null;
         _planPanel.Visible = true;
         _planRecipe.Visible = sel is not null;
+        var split = _s.SelectedJunction;
+        // the split's controls take the room of the machine list while one is selected
+        _planMachineScroll.Visible = _planMachinesTitle.Visible = split is null;
+        _planRoute.Visible = split is not null;
+        _planSide.Visible = split is { Route: not RouteMode.Even };
+        _planItems.Visible = split is { Route: RouteMode.Filter };
+        _planHint.SetFit(Loc.T("bp.plan.flow"));
+        if (split is { } j)
+        {
+            _planRoute.Text = Loc.T("bp.route.mode", Loc.T("bp.route." + j.Route.ToString().ToLowerInvariant())) + " (" + Cap("bpRoute") + ")";
+            _planSide.Text = Loc.T("bp.route.side", Loc.T(SideKey(j.RouteDir))) + " (" + Cap("bpRouteSide") + ")";
+            for (int i = 0; i < _planItemButtons.Count; i++) _planItemButtons[i].SetPressedNoSignal(j.RouteItem == i);
+            _planHint.SetFit(j.Route switch
+            {
+                RouteMode.Priority => Loc.T("bp.route.hintPriority"),
+                RouteMode.Filter => Loc.T("bp.route.hintFilter", Loc.T("item." + _content.Items[j.RouteItem].Id)),
+                _ => Loc.T("bp.route.hintEven") + (_s.CanFilter ? "" : ". " + Loc.T("bp.route.locked")),
+            });
+        }
         if (sel is { } mm)
         {
             string name = mm.Recipe >= 0 ? Loc.T("recipe." + _content.Recipes[mm.Recipe].Id) : Loc.T("bp.plan.noRecipe");
@@ -471,7 +560,7 @@ public partial class BlueprintEditor
             _planRecipe.Disabled = _s.RecipesOf(mm.Type).Count == 0;
             _planSelTitle.SetFit(Loc.T("machine." + _content.Machines[mm.Type].Id) + (_content.Machines[mm.Type].IsMultiCell ? " (" + SizeText(_content.Machines[mm.Type]) + ")" : ""));
         }
-        else _planSelTitle.SetFit(Loc.T("bp.plan.panel"));
+        else _planSelTitle.SetFit(Loc.T(split is null ? "bp.plan.panel" : "bp.route.panel"));
         var free = new Rect2(_palettePanel.Position.X + _palettePanel.Size.X, _topBar.Position.Y + _topBar.Size.Y, _sidePanel.Position.X - (_palettePanel.Position.X + _palettePanel.Size.X), _footBar.Position.Y - (_topBar.Position.Y + _topBar.Size.Y));
         _floor.Free = free;
         _floor.QueueRedraw();

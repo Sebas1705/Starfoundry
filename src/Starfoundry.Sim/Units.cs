@@ -13,6 +13,26 @@ public static class Units
     public const int ItemSpacing = 60;
 }
 
+/// <summary>How a split belt shares its items between its two outputs (ADR 0072).</summary>
+public enum RouteMode : byte
+{
+    /// <summary>The outputs take turns; a full one is skipped.</summary>
+    Even = 0,
+
+    /// <summary>The marked output takes everything it can; the other gets only the overflow.</summary>
+    Priority = 1,
+
+    /// <summary>One item goes only to the marked output and every other item only to the rest; an item with nowhere to go waits.</summary>
+    Filter = 2,
+}
+
+/// <summary>Fixed rules of belt bridges (ADR 0072).</summary>
+public static class BridgeRules
+{
+    /// <summary>A bridge climbs on its first cell, crosses its second and comes down on its third.</summary>
+    public const int Length = 3;
+}
+
 /// <summary>Belt speed tiers. Throughput is speed * TicksPerSecond / ItemSpacing items per second.</summary>
 public enum BeltTier
 {

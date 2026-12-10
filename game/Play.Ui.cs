@@ -1831,11 +1831,11 @@ public partial class Play
             var (lo, ld) = AimInStruct(s.Structure);
             int ex = s.OriginX + s.DirX * (s.LengthCells - 1), ey = s.OriginY + s.DirY * (s.LengthCells - 1), ez = s.OriginZ + s.DirZ * (s.LengthCells - 1);
             var min = new Vector3(Math.Min(s.OriginX, ex), Math.Min(s.OriginY, ey), Math.Min(s.OriginZ, ez));
-            var size = new Vector3(Math.Abs(ex - s.OriginX) + 1f, Math.Abs(ey - s.OriginY) + 0.6f, Math.Abs(ez - s.OriginZ) + 1f);
+            var size = new Vector3(Math.Abs(ex - s.OriginX) + 1f, Math.Abs(ey - s.OriginY) + (s.Bridge ? 0.6f + BridgeRise : 0.6f), Math.Abs(ez - s.OriginZ) + 1f);
             if (RayHitsAabb(lo, ld, min, size, out float tb) && tb < best && tb > 0.5f)
             {
                 best = tb;
-                _hover = new Hover(HoverKind.Segment, id, L("tip.belt", (int)s.Tier + 1, s.LengthCells, Net.CountOn(id)));
+                _hover = new Hover(HoverKind.Segment, id, BeltTip(s, id));
             }
         }
         // Then enemies (small and dangerous) and deposits, whichever is nearer along the ray.
@@ -1888,8 +1888,7 @@ public partial class Play
             if (kind == SimWorld.EntityKind.Machine) _hover = new Hover(HoverKind.Machine, id, MachineSummary(id));
             else if (kind == SimWorld.EntityKind.Segment)
             {
-                var s = Net.GetSegmentInfo(id);
-                _hover = new Hover(HoverKind.Segment, id, L("tip.belt", (int)s.Tier + 1, s.LengthCells, Net.CountOn(id)));
+                _hover = new Hover(HoverKind.Segment, id, BeltTip(Net.GetSegmentInfo(id), id));
             }
             else _hover = new Hover(HoverKind.Ground, -1, "");
         }

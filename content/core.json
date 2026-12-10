@@ -914,6 +914,10 @@
       "time_s": 20
     }
   ],
+  "belt_routing": {
+    "bridge_cost": [{ "item": "core:iron_plate", "count": 4 }],
+    "filter_cost": [{ "item": "core:iron_plate", "count": 2 }]
+  },
   "belts": [
     {
       "id": "core:belt_mk1",
@@ -958,6 +962,10 @@
       "requires": [],
       "unlocks": [
         "core:belt_mk2"
+      ],
+      "abilities": [
+        "sorting",
+        "bridges"
       ]
     },
     {

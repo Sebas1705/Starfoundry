@@ -2,7 +2,7 @@
 
 Status: proposal. Reference only establishes "machines + conveyor belts + production lines + automated supply routes". Everything else below is our design.
 
-> **Implementation status:** belts, splitters, fair merges, one-cell machines with recipes and the command layer exist as prototypes ([belts](../prototypes/belts.md), [machines](../prototypes/machines.md)). Power, heat, fluids, footprints, ports and blueprints are still design only.
+> **Implementation status:** belts, splitters, fair merges, one-cell machines with recipes and the command layer exist as prototypes ([belts](../prototypes/belts.md), [machines](../prototypes/machines.md)). Power, heat, fluids, footprints, ports and blueprints are still design only. Split belts can also use priority or filter rules and station floor plans can bridge one belt over another ([ADR 0072](../adr/0072-belt-routing-bridges-and-floor-plan-joins.md)).
 
 ## Principles
 - Deterministic, tick-based simulation (30 ticks per second target, see ADR 0002).

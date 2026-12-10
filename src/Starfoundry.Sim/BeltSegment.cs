@@ -48,6 +48,18 @@ internal sealed class BeltSegment
     public ushort[]? SourcePattern;
     public int SourceIndex;
 
+    /// <summary>A bridge (ADR 0072): a three-cell segment whose middle cell passes over whatever belt lies there and does not occupy it.</summary>
+    public bool Bridge;
+
+    /// <summary>How a split belt shares its items between its outputs (ADR 0072).</summary>
+    public RouteMode Route;
+
+    /// <summary>The side the marked output lies on, seen from the last cell. Only meaningful when <see cref="Route"/> is not even.</summary>
+    public Dir RouteDir;
+
+    /// <summary>The item a filter sends to the marked output, or -1.</summary>
+    public int RouteItem = -1;
+
     /// <summary>Structure the segment belongs to (0 = the legacy world); the origin is a local cell of that structure.</summary>
     public readonly int Structure;
 
@@ -69,6 +81,10 @@ internal sealed class BeltSegment
     public BeltSegment Clone()
     {
         var c = new BeltSegment(Id, OriginX, OriginY, OriginZ, DirX, DirY, DirZ, Length / Units.CellUnits, Tier, Structure);
+        c.Bridge = Bridge;
+        c.Route = Route;
+        c.RouteDir = RouteDir;
+        c.RouteItem = RouteItem;
         Array.Copy(Pos, c.Pos, Capacity);
         Array.Copy(Type, c.Type, Capacity);
         c.Head = Head;
@@ -88,6 +104,17 @@ internal sealed class BeltSegment
         c.SourceIndex = SourceIndex;
         return c;
     }
+
+    /// <summary>True when <paramref name="target"/> starts on the marked side of this segment's last cell.</summary>
+    public bool IsMarked(BeltSegment target)
+    {
+        var (dx, dy, dz) = Dirs.Vector(RouteDir);
+        int n = Length / Units.CellUnits - 1;
+        return target.OriginX == OriginX + DirX * n + dx && target.OriginY == OriginY + DirY * n + dy && target.OriginZ == OriginZ + DirZ * n + dz;
+    }
+
+    /// <summary>The cell a bridge passes over (its second).</summary>
+    public (int X, int Y, int Z) Middle => (OriginX + DirX, OriginY + DirY, OriginZ + DirZ);
 
     public int Index(int k) => (Head + k) % Capacity;
 

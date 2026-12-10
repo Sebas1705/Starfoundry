@@ -205,6 +205,12 @@ public enum Ability
 
     /// <summary>Engaging the cruise drive (ADR 0053): the fast, governed flight between rock clusters and systems.</summary>
     Cruise = 6,
+
+    /// <summary>Fitting a filter on a split belt (ADR 0072).</summary>
+    Sorting = 7,
+
+    /// <summary>Building bridges that carry a belt over another (ADR 0072).</summary>
+    Bridges = 8,
 }
 
 /// <param name="Requires">Research nodes that must be finished first.</param>
@@ -293,6 +299,12 @@ public sealed class ContentDb
     public IReadOnlyList<BeltDef?> Belts { get; }
     public IReadOnlyList<ResearchDef> Research { get; }
 
+    /// <summary>What a bridge costs on top of its three cells of belt (ADR 0072).</summary>
+    public ItemStack[] BridgeCost { get; }
+
+    /// <summary>What fitting a filter on a split belt costs (ADR 0072). Priority and even sharing are free.</summary>
+    public ItemStack[] FilterCost { get; }
+
     /// <summary>True if the machine type is unlocked by some research node.</summary>
     public IReadOnlyList<bool> MachineGated { get; }
     public IReadOnlyList<bool> RecipeGated { get; }
@@ -345,8 +357,11 @@ public sealed class ContentDb
     private ContentDb(List<ItemDef> items, List<MachineDef> machines, List<RecipeDef> recipes, BeltDef?[] belts, List<ResearchDef> research,
         GalaxyRules? galaxy, List<ArchetypeDef> archetypes, ItemStack[] jumpCost,
         ThreatRules? threat, List<EnemyDef> enemies, List<WaveSpec> waves, ModuleRules? modules, StructureContent? structures,
-        StructureTemplate? starterShip, SortedDictionary<string, StructureTemplate> templates, WorldGenRules? world = null, bool floorBuilding = true, PhysicsContent? physics = null)
+        StructureTemplate? starterShip, SortedDictionary<string, StructureTemplate> templates, WorldGenRules? world = null, bool floorBuilding = true, PhysicsContent? physics = null,
+        ItemStack[]? bridgeCost = null, ItemStack[]? filterCost = null)
     {
+        BridgeCost = bridgeCost ?? System.Array.Empty<ItemStack>();
+        FilterCost = filterCost ?? System.Array.Empty<ItemStack>();
         FloorBuilding = floorBuilding;
         World = world;
         Physics = physics;
@@ -403,6 +418,7 @@ public sealed class ContentDb
     public bool IsMachine(int index) => (uint)index < (uint)Machines.Count;
     public bool IsRecipe(int index) => (uint)index < (uint)Recipes.Count;
     public bool IsResearch(int index) => (uint)index < (uint)Research.Count;
+    public bool IsItem(int index) => (uint)index < (uint)Items.Count;
 
     /// <summary>Parses and validates a content file. Throws <see cref="InvalidDataException"/> with a precise message.</summary>
     public static ContentDb FromJson(string json)
@@ -414,7 +430,7 @@ public sealed class ContentDb
         using (doc)
         {
             var root = doc.RootElement;
-            RequireObject(root, "content", "schema", "items", "machines", "recipes", "belts", "research", "galaxy", "archetypes", "jump_cost",
+            RequireObject(root, "content", "schema", "items", "machines", "recipes", "belts", "belt_routing", "research", "galaxy", "archetypes", "jump_cost",
                 "threat", "enemies", "waves", "modules", "structures", "structure_templates", "world", "floor_building", "physics");
             if (!root.TryGetProperty("schema", out var schema) || schema.ValueKind != JsonValueKind.Number || schema.GetInt32() != 1)
                 throw new InvalidDataException("Unsupported or missing content schema (expected 1).");
@@ -632,6 +648,8 @@ public sealed class ContentDb
                                 "reactor_mk2" => Ability.ReactorMk2,
                                 "large_modules" => Ability.LargeModules,
                                 "cruise" => Ability.Cruise,
+                                "sorting" => Ability.Sorting,
+                                "bridges" => Ability.Bridges,
                                 _ => throw new InvalidDataException($"Research '{id}' lists an unknown ability."),
                             };
                             if (ua.Contains(ability)) throw new InvalidDataException($"Research '{id}' lists an ability twice.");
@@ -884,7 +902,14 @@ public sealed class ContentDb
             WorldGenRules? world = null;
             if (root.TryGetProperty("world", out var wj)) world = WorldGenRules.Load(wj, itemIds, galaxy, archetypes);
             PhysicsContent? physics = root.TryGetProperty("physics", out var phj) ? PhysicsContent.Load(phj, itemIds) : null;
-            return new ContentDb(items, machines, recipes, belts, research, galaxy, archetypes, jumpCost, threat, enemies, waves, modules, structures, starterShip, templates, world, floorBuilding, physics);
+            ItemStack[] bridgeCost = System.Array.Empty<ItemStack>(), filterCost = System.Array.Empty<ItemStack>();
+            if (root.TryGetProperty("belt_routing", out var routing))
+            {
+                RequireObject(routing, "belt_routing", "bridge_cost", "filter_cost");
+                bridgeCost = Stacks(routing, "bridge_cost", "belt_routing", itemIds, allowEmpty: true, max: MaxStack);
+                filterCost = Stacks(routing, "filter_cost", "belt_routing", itemIds, allowEmpty: true, max: MaxStack);
+            }
+            return new ContentDb(items, machines, recipes, belts, research, galaxy, archetypes, jumpCost, threat, enemies, waves, modules, structures, starterShip, templates, world, floorBuilding, physics, bridgeCost, filterCost);
         }
     }
 
@@ -1347,6 +1372,7 @@ public sealed class ContentDb
             if (b is null) { Mix(-1); continue; }
             MixStr(b.Id); Mix((int)b.Tier); MixStacks(b.CostPerCell);
         }
+        if (BridgeCost.Length + FilterCost.Length > 0) { Mix(-71); MixStacks(BridgeCost); MixStacks(FilterCost); }
         Mix(Research.Count);
         foreach (var r in Research)
         {

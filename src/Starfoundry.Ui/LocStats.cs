@@ -35,6 +35,8 @@ public static partial class Loc
         ["stats.why.storageFull"] = ("Almacén lleno", "Storage full"),
         ["stats.why.noResearch"] = ("Sin investigación elegida", "No research chosen"),
         ["stats.why.off"] = ("Apagada: sin receta", "Off: no recipe"),
+        ["stats.why.filterBlocked"] = ("Filtro sin salida: {0}", "No way past filter: {0}"),
+        ["stats.why.wrongItem"] = ("Atasco de entrada: {0}", "Input jammed by: {0}"),
         ["act.openStats.name"] = ("estadísticas", "statistics"),
         ["act.openStats.hint"] = ("Abre las estadísticas de producción: ritmos por objeto y máquinas paradas.", "Opens the production statistics: rates per item and stalled machines."),
         ["act.statsWindow.name"] = ("1 o 5 min", "1 or 5 min"),

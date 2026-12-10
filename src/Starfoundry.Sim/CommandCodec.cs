@@ -15,14 +15,14 @@ public static class CommandCodec
         TagStartMining = 16, TagStopMining = 17, TagSetShipRecipe = 18, TagSetResearch = 19,
         TagLinkDeposit = 20, TagUnlinkDeposit = 21, TagSetMovement = 22, TagScan = 23, TagJump = 24, TagSetWeapons = 25, TagRepair = 26, TagSetThrust = 27, TagPlaceModule = 28, TagRemoveModule = 29,
         TagPlaceMachineIn = 30, TagPlaceSegmentIn = 31, TagPlaceModuleIn = 32, TagRemoveModuleIn = 33, TagFoundStation = 34, TagAssignDrones = 35, TagDumpItems = 36, TagFireLaser = 37, TagSetBoost = 38, TagDockAt = 39, TagUndock = 40, TagTransferItems = 41, TagSetAttitude = 42, TagDesignerApply = 46, TagSetAim = 59,
-        TagMoveItems = 56, TagSetFeedSource = 57, TagSortInventory = 58, TagDropItems = 60, TagPickUp = 61, TagQueueBench = 63, TagClearBench = 64, TagApplyBlueprint = 65, TagApplyBlueprintInterior = 66, TagDesignerApplyPieces = 67, TagApplyBlueprintPieces = 68, TagApplyBlueprintPiecesInterior = 69, TagApplyBlueprintExt = 70, TagApplyBlueprintSpans = 71, TagDesignerApplySpans = 72, TagSetCruise = 73, TagDropItemsWide = 74, TagPickUpWide = 75, TagFoundStationWide = 76, TagDesignerApplyShaped = 77, TagApplyBlueprintShaped = 78;
+        TagMoveItems = 56, TagSetFeedSource = 57, TagSortInventory = 58, TagDropItems = 60, TagPickUp = 61, TagQueueBench = 63, TagClearBench = 64, TagApplyBlueprint = 65, TagApplyBlueprintInterior = 66, TagDesignerApplyPieces = 67, TagApplyBlueprintPieces = 68, TagApplyBlueprintPiecesInterior = 69, TagApplyBlueprintExt = 70, TagApplyBlueprintSpans = 71, TagDesignerApplySpans = 72, TagSetCruise = 73, TagDropItemsWide = 74, TagPickUpWide = 75, TagFoundStationWide = 76, TagDesignerApplyShaped = 77, TagApplyBlueprintShaped = 78, TagApplyBlueprintRouted = 79;
 
     private static readonly byte[] Magic = Encoding.ASCII.GetBytes("SFCL");
 
     /// <summary>Version 2 added the content hash to the header, version 3 the game mode, version 4 the galaxy seed, version 5 the threat flag.</summary>
     /// Version 6 added the station-rules flag (bit 1); the structures flag (bit 2) uses a bit that version 6 left free,
     /// so logs written before it simply read as structures off and the version stays 6.
-    private const byte LogVersion = 42;
+    private const byte LogVersion = 43;
     /// <summary>The newest command log version this build writes and reads (the save screen compares a save's version with it).</summary>
     public static int CurrentLogVersion => LogVersion;
     /// Version 7 added the world rules block (flags bit 3, written only for non-default rules). Version 8 added the scenario id (flags bit 4).
@@ -34,6 +34,7 @@ public static class CommandCodec
     /// Version 17 added the SetAim command (tag 59) and ADR 0036: free fire with projectiles and recoil, hold overflow, regrowing deposits and the resource density rule. Logs of versions 5 to 16 read with <see cref="WorldRules.LegacyFeel"/> and <see cref="WorldRules.LegacyResources"/> on, so they replay as recorded; the reader refuses SetAim in them.
     /// Version 19 added dropping items and picking them up by hand (ADR 0038): the DropItems and PickUp commands (tags 60 and 61). The reader refuses them in logs of versions 5 to 18; the world rules do not change.
     /// Version 23 added the antenna variants (short and long range sensors, the comms antenna) and the heavy cannon (ADR 0042): scanner and navigation reach from fitted antennas, stacking with diminishing returns, and a slow heavy gun volley. It adds no command. Logs of versions 5 to 22 read with <see cref="WorldRules.LegacyArms"/> on, so they replay as recorded. (Version 22 belongs to the dock module.)
+    /// Version 43 added belt routing (ADR 0072): priority and filter rules on split belts, bridges, and belts that merge in a floor plan. A blueprint with a rule or a bridge is written with tag 79, which carries them per belt; the reader refuses it in older logs. No legacy flag.
     /// Version 42 gave stations their own storage (ADR 0070): depots, ports, drones and station reactors no longer work on the owner's hold from a distance. It adds no command and no legacy flag: an older log that built a factory no longer replays to its checksum and its save is refused.
     /// Version 40 changed death (ADR 0068): a lost ship is rebuilt and a lost station leaves salvage, unless the world is hardcore. It adds no command. Logs of versions 5 to 39 read with <see cref="WorldRules.LegacyDeath"/> on, so they replay as recorded.
     /// Version 41 changed research (ADR 0069): the ship hull bonus raises the hit points of ship modules. It adds no command. Logs of versions 5 to 40 read with <see cref="WorldRules.LegacyResearch"/> on.
@@ -220,7 +221,7 @@ public static class CommandCodec
                 return da.Modules is not null && da.Modules.Length <= DesignerRules.MaxModules && PiecesWellFormed(da.DockPieces) && SpansWellFormed(da.Spans) && ShapesWellFormed(da.Modules);
             case ApplyBlueprint ab:
                 return ab.Modules is not null && ab.Modules.Length <= DesignerRules.MaxStationModules && PiecesWellFormed(ab.DockPieces) && SpansWellFormed(ab.Spans) && ShapesWellFormed(ab.Modules)
-                    && (ab.Interior is null || (ab.Interior.IsWellFormed && ab.Interior.Machines.All(m => m.Recipe >= -1 && (uint)m.Turn <= 3) && ab.Interior.Belts.All(b => Dirs.IsValid(b.Dir) && Enum.IsDefined(b.Tier))
+                    && (ab.Interior is null || (ab.Interior.IsWellFormed && ab.Interior.Machines.All(m => m.Recipe >= -1 && (uint)m.Turn <= 3) && ab.Interior.Belts.All(b => Dirs.IsValid(b.Dir) && Enum.IsDefined(b.Tier) && Enum.IsDefined(b.Route) && Dirs.IsValid(b.RouteDir) && b.RouteItem >= -1)
                         && ab.Interior.Links.All(l => Enum.IsDefined(l.Kind))));
             default:
                 return false;
@@ -413,6 +414,16 @@ public static class CommandCodec
                 if (dsh.DockPieces is { } dsp1) WritePieces(w, dsp1);
                 if (dsh.Spans is { } dsp2) WriteSpans(w, dsp2);
                 break;
+            case ApplyBlueprint { Interior: { } ri } br when ri.Belts.Any(b => b.Bridge || b.Route != RouteMode.Even):
+            {
+                w.Write(TagApplyBlueprintRouted); w.Write((byte)((br.DockPieces is null ? 0 : 2) | (br.Spans is null ? 0 : 4))); w.Write(br.Structure); w.Write(br.Modules.Length);
+                foreach (var m in br.Modules) { w.Write(m.Mx); w.Write(m.My); w.Write(m.Mz); w.Write((byte)m.Kind); w.Write((byte)m.Shape); }
+                if (br.DockPieces is { } rp) WritePieces(w, rp);
+                if (br.Spans is { } rsp) WriteSpans(w, rsp);
+                WriteInterior(w, ri, turns: true);
+                foreach (var b in ri.Belts) { w.Write(b.Bridge); w.Write((byte)b.Route); w.Write((byte)b.RouteDir); w.Write(b.RouteItem); }
+                break;
+            }
             case ApplyBlueprint bsh when bsh.Modules.Any(m => m.Shape != 0):
             {
                 bool turns3 = bsh.Interior is { } tv3 && tv3.Machines.Any(m => m.Turn != 0);
@@ -591,6 +602,26 @@ public static class CommandCodec
                 var bspans = (f & 4) != 0 ? ReadSpans(r) : null;
                 var interior = (f & 1) != 0 ? ReadInterior(r, (f & 8) != 0) : null;
                 return new ApplyBlueprint(structure, modules, interior, bpieces, bspans);
+            }
+            case TagApplyBlueprintRouted:
+            {
+                byte f = r.ReadByte();
+                if ((f & ~6) != 0) throw new InvalidDataException("Unknown blueprint flags.");
+                int structure = r.ReadInt32(), n = r.ReadInt32();
+                if (n < 0 || n > DesignerRules.MaxStationModules) throw new InvalidDataException($"Blueprint size {n} out of range.");
+                var modules = ReadShapedModules(r, n);
+                var rpieces = (f & 2) != 0 ? ReadPieces(r) : null;
+                var rspans = (f & 4) != 0 ? ReadSpans(r) : null;
+                var interior = ReadInterior(r, turns: true);
+                for (int i = 0; i < interior.Belts.Length; i++)
+                {
+                    bool bridge = r.ReadBoolean();
+                    byte route = r.ReadByte(), side = r.ReadByte();
+                    int item = r.ReadInt32();
+                    if (!Enum.IsDefined((RouteMode)route) || !Dirs.IsValid((Dir)side) || item < -1) throw new InvalidDataException("Bad belt rule in a blueprint.");
+                    interior.Belts[i] = interior.Belts[i] with { Bridge = bridge, Route = (RouteMode)route, RouteDir = (Dir)side, RouteItem = item };
+                }
+                return new ApplyBlueprint(structure, modules, interior, rpieces, rspans);
             }
             case TagDesignerApplySpans:
             {
@@ -872,6 +903,7 @@ public static class CommandCodec
             if (version < 18 && HasInventoryCommand(command)) throw new InvalidDataException("A log older than version 18 cannot hold an inventory command.");
             if (version < 32 && HasWideDrop(command)) throw new InvalidDataException("A log older than version 32 cannot hold a 64-bit drop, pick-up or station position.");
             if (version < 30 && HasCruise(command)) throw new InvalidDataException("A log older than version 30 cannot hold a SetCruise command.");
+            if (version < 43 && HasRouting(command)) throw new InvalidDataException("A log older than version 43 cannot hold belt rules or bridges.");
             if (version < 35 && HasShapes(command)) throw new InvalidDataException("A log older than version 35 cannot hold hull shapes.");
             if (version < 29 && HasSpans(command)) throw new InvalidDataException("A log older than version 29 cannot hold large modules.");
             if (version < 28 && HasTurnedMachine(command)) throw new InvalidDataException("A log older than version 28 cannot hold a turned machine in a blueprint.");
@@ -888,6 +920,7 @@ public static class CommandCodec
     private static bool HasWideDrop(Command c) => c is DropItems di && !(FitsInt(di.X) && FitsInt(di.Y) && FitsInt(di.Z)) || c is PickUp pk && !(FitsInt(pk.X) && FitsInt(pk.Y) && FitsInt(pk.Z)) || c is FoundStation fs && !(FitsInt(fs.Wx) && FitsInt(fs.Wy) && FitsInt(fs.Wz)) || (c is Batch b && b.Commands.Any(HasWideDrop));
     private static bool HasCruise(Command c) => c is SetCruise || (c is Batch b && b.Commands.Any(HasCruise));
     private static bool HasShapes(Command c) => c is DesignerApply da && da.Modules.Any(m => m.Shape != 0) || c is ApplyBlueprint ab && ab.Modules.Any(m => m.Shape != 0) || (c is Batch b && b.Commands.Any(HasShapes));
+    private static bool HasRouting(Command c) => c is ApplyBlueprint { Interior: { } i } && i.Belts.Any(b => b.Bridge || b.Route != RouteMode.Even) || (c is Batch b && b.Commands.Any(HasRouting));
     private static bool HasSpans(Command c) => c is DesignerApply { Spans: not null } or ApplyBlueprint { Spans: not null } || (c is Batch b && b.Commands.Any(HasSpans));
     private static bool HasTurnedMachine(Command c) => c is ApplyBlueprint { Interior: { } i } && i.Machines.Any(m => m.Turn != 0) || (c is Batch b && b.Commands.Any(HasTurnedMachine));
     private static bool HasInteriorBlueprint(Command c) => c is ApplyBlueprint { Interior: not null } || (c is Batch b && b.Commands.Any(HasInteriorBlueprint));

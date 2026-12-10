@@ -10,13 +10,13 @@ public static class PlanReasons
 {
     /// <summary>A machine footprint (ADR 0050) would leave the floor of its module.</summary>
     public const string Footprint = "bp.plan.footprint";
-    public const string NoModule = "bp.plan.noModule", NotFloor = "bp.plan.notFloor", NotAllowed = "bp.plan.notAllowed", Occupied = "bp.plan.occupied", Locked = "bp.plan.locked", Gap = "bp.plan.gap", Bounds = "bp.plan.bounds", Many = "bp.plan.many";
+    public const string NoModule = "bp.plan.noModule", NoSplit = "bp.route.needsSplit", NotFloor = "bp.plan.notFloor", NotAllowed = "bp.plan.notAllowed", Occupied = "bp.plan.occupied", Locked = "bp.plan.locked", Gap = "bp.plan.gap", Bounds = "bp.plan.bounds", Many = "bp.plan.many";
 }
 
 /// <summary>
 /// The engine-free draft of a station's interior in the blueprint editor's floor plan (ADR 0044): the machines, belt segments and links the player is drawing, with the
 /// ghost rules for putting a part down (the module under the cell must exist, allow it and the cell must be on its floor and free), grid-snapped belt paths that become
-/// straight segments joined at the bends, the same links the game makes when you place something that touches, and an undo and redo history. <see cref="ToInterior"/> is
+/// straight segments joined at the bends and bridged where they cross another belt (ADR 0072), the routing rules of split belts, the same links the game makes when you place something that touches, and an undo and redo history. <see cref="ToInterior"/> is
 /// what <c>ApplyBlueprint</c> carries; the simulation owns the final verdict.
 /// </summary>
 public sealed class InteriorDraft
@@ -193,19 +193,36 @@ public sealed class InteriorDraft
 
     private bool TouchesMachine(BlueprintMachine m, (int X, int Y, int Z) c) => CellsOf(m).Any(k => Touch(k, c));
 
-    /// <summary>The belt segment that covers a cell, if any.</summary>
+    /// <summary>The belt segment that stands on a cell, if any. The cell a bridge passes over belongs to whatever lies under it.</summary>
     public BlueprintBelt? BeltAt((int X, int Y, int Z) cell)
     {
         foreach (var b in _belts.Values)
         {
             var (dx, dy, dz) = Dirs.Vector(b.Dir);
             for (int k = 0; k < b.Length; k++)
-                if ((b.X + dx * k, b.Y + dy * k, b.Z + dz * k) == cell) return b;
+                if (!(b.Bridge && k == 1) && (b.X + dx * k, b.Y + dy * k, b.Z + dz * k) == cell) return b;
         }
         return null;
     }
 
-    public bool IsFree((int X, int Y, int Z) cell) => MachineAt(cell) is null && BeltAt(cell) is null;
+    private static (int X, int Y, int Z) Middle(BlueprintBelt b)
+    {
+        var (dx, dy, dz) = Dirs.Vector(b.Dir);
+        return (b.X + dx, b.Y + dy, b.Z + dz);
+    }
+
+    /// <summary>The bridge that passes over a cell, if any.</summary>
+    public BlueprintBelt? BridgeOver((int X, int Y, int Z) cell)
+    {
+        foreach (var b in _belts.Values)
+            if (b.Bridge && Middle(b) == cell) return b;
+        return null;
+    }
+
+    public bool IsFree((int X, int Y, int Z) cell) => MachineAt(cell) is null && BeltAt(cell) is null && BridgeOver(cell) is null;
+
+    /// <summary>False when the world still has to research bridges: a drag across a belt is then refused as locked (ADR 0072).</summary>
+    public bool CanBridge { get; set; } = true;
 
     /// <summary>Why a belt or machine may not go on a cell, or null when it may: the module under it must exist and allow it, the cell must be on the floor and free.</summary>
     public string? PlaceProblem((int X, int Y, int Z) cell, bool belt, MachineRole role = MachineRole.Crafter)
@@ -220,6 +237,13 @@ public sealed class InteriorDraft
             default: return PlanReasons.NotAllowed;
         }
         return IsFree(cell) ? null : PlanReasons.Occupied;
+    }
+
+    private static bool Across(Dir a, Dir b)
+    {
+        var (ax, _, az) = Dirs.Vector(a);
+        var (bx, by, bz) = Dirs.Vector(b);
+        return by == 0 && ax * bx + az * bz == 0;
     }
 
     private StructureContent? content_Kinds() => _content.Structures;
@@ -256,7 +280,7 @@ public sealed class InteriorDraft
             if (ignore is { } ig && CellsOf(ig).Contains(c))
             {
                 // the machine being turned does not block itself, but a belt on the cell still does
-                if (BeltAt(c) is not null) return PlanReasons.Occupied;
+                if (BeltAt(c) is not null || BridgeOver(c) is not null) return PlanReasons.Occupied;
                 continue;
             }
             if (PlaceProblem(c, belt: false, def.Role) is { } why) return why;
@@ -281,18 +305,12 @@ public sealed class InteriorDraft
 
     /// <summary>
     /// Draws a belt along a path of cells (the drag in the plan): adjacent cells, one step at a time, snapped to the grid. The path becomes straight segments that start a
-    /// new one at every bend, joined to each other; both ends link to what they touch. Returns the reason it was refused (nothing changes), or null.
+    /// new one at every bend, joined to each other; a straight run across another belt becomes a bridge over it (ADR 0072); both ends link to what they touch.
+    /// Returns the reason it was refused (nothing changes), or null.
     /// </summary>
     public string? PlaceBelt(IReadOnlyList<(int X, int Y, int Z)> path, BeltTier tier = BeltTier.Mk1)
     {
-        if (path.Count == 0) return PlanReasons.Gap;
-        for (int i = 0; i < path.Count; i++)
-        {
-            if (i > 0 && Math.Abs(path[i].X - path[i - 1].X) + Math.Abs(path[i].Y - path[i - 1].Y) + Math.Abs(path[i].Z - path[i - 1].Z) != 1) return PlanReasons.Gap;
-            if (PlaceProblem(path[i], belt: true) is { } why) return why;
-            if (path.Take(i).Contains(path[i])) return PlanReasons.Occupied;
-        }
-        var segments = Split(path, tier);
+        if (PlanBelt(path, tier, out var segments) is { } why) return why;
         if (PartCount + segments.Count > BlueprintInterior.MaxParts) return PlanReasons.Many;
         Push();
         foreach (var s in segments) _belts[(s.X, s.Y, s.Z)] = s;
@@ -304,36 +322,79 @@ public sealed class InteriorDraft
     }
 
     /// <summary>True when <see cref="PlaceBelt"/> would accept the path (the ghost of a drag is green, else red).</summary>
-    public bool CanPlaceBelt(IReadOnlyList<(int X, int Y, int Z)> path)
+    public bool CanPlaceBelt(IReadOnlyList<(int X, int Y, int Z)> path) =>
+        PlanBelt(path, BeltTier.Mk1, out var segments) is null && PartCount + segments.Count <= BlueprintInterior.MaxParts;
+
+    /// <summary>The segments a drag along a path would put down, bridges included, or the reason it cannot.</summary>
+    public string? PlanBelt(IReadOnlyList<(int X, int Y, int Z)> path, BeltTier tier, out List<BlueprintBelt> segments)
     {
-        if (path.Count == 0) return false;
+        segments = new List<BlueprintBelt>();
+        if (path.Count == 0) return PlanReasons.Gap;
+        var crossings = new List<int>();
         for (int i = 0; i < path.Count; i++)
         {
-            if (i > 0 && Math.Abs(path[i].X - path[i - 1].X) + Math.Abs(path[i].Y - path[i - 1].Y) + Math.Abs(path[i].Z - path[i - 1].Z) != 1) return false;
-            if (PlaceProblem(path[i], belt: true) is not null || path.Take(i).Contains(path[i])) return false;
+            if (i > 0 && Math.Abs(path[i].X - path[i - 1].X) + Math.Abs(path[i].Y - path[i - 1].Y) + Math.Abs(path[i].Z - path[i - 1].Z) != 1) return PlanReasons.Gap;
+            if (path.Take(i).Contains(path[i])) return PlanReasons.Occupied;
+            var cell = path[i];
+            if (BridgeOver(cell) is { } deck)
+            {
+                // under a bridge: only straight across it
+                if (MachineAt(cell) is not null || BeltAt(cell) is not null) return PlanReasons.Occupied;
+                bool across = path.Count > 1 && (i == 0 || Across(deck.Dir, StepDir(path[i - 1], cell))) && (i == path.Count - 1 || Across(deck.Dir, StepDir(cell, path[i + 1])));
+                if (!across) return PlanReasons.Occupied;
+                if (PlaceProblem(cell, belt: true) is { } under && under != PlanReasons.Occupied) return under;
+                continue;
+            }
+            if (BeltAt(cell) is { Bridge: false } other && MachineAt(cell) is null)
+            {
+                // crossing a belt: the cells before and after become the ramps of a bridge
+                if (i == 0 || i == path.Count - 1) return PlanReasons.Occupied;
+                var dir = StepDir(path[i - 1], cell);
+                var next = path[i + 1];
+                var straight = (X: cell.X * 2 - path[i - 1].X, Y: cell.Y * 2 - path[i - 1].Y, Z: cell.Z * 2 - path[i - 1].Z);
+                if (next != straight || !Across(dir, other.Dir) || dir is Dir.PosY or Dir.NegY) return PlanReasons.Occupied;
+                if (crossings.Count > 0 && i - crossings[^1] < BridgeRules.Length) return PlanReasons.Occupied; // two bridges cannot share a ramp
+                if (!CanBridge) return PlanReasons.Locked;
+                crossings.Add(i);
+                continue;
+            }
+            if (PlaceProblem(cell, belt: true) is { } why) return why;
         }
-        return PartCount + Split(path, BeltTier.Mk1).Count <= BlueprintInterior.MaxParts;
+        // the runs between the bridges are ordinary straight segments
+        int start = 0;
+        foreach (int c in crossings)
+        {
+            if (c - 1 > start) segments.AddRange(Split(path.Skip(start).Take(c - 1 - start).ToList(), tier, path[c - 1]));
+            var a = path[c - 1];
+            segments.Add(new BlueprintBelt(a.X, a.Y, a.Z, StepDir(a, path[c]), BridgeRules.Length, tier, Bridge: true));
+            start = c + 2;
+        }
+        if (start < path.Count) segments.AddRange(Split(path.Skip(start).ToList(), tier, null, segments.Count > 0 ? segments[^1].Dir : null));
+        return null;
     }
 
-    /// <summary>The straight segments of a path: a new one starts after every bend, so the bend cell belongs to the segment that arrives at it.</summary>
-    public static List<BlueprintBelt> Split(IReadOnlyList<(int X, int Y, int Z)> path, BeltTier tier)
+    private static Dir StepDir((int X, int Y, int Z) a, (int X, int Y, int Z) b) =>
+        b.X > a.X ? Dir.PosX : b.X < a.X ? Dir.NegX : b.Y > a.Y ? Dir.PosY : b.Y < a.Y ? Dir.NegY : b.Z > a.Z ? Dir.PosZ : Dir.NegZ;
+
+    /// <summary>
+    /// The straight segments of a path: a new one starts after every bend, so the bend cell belongs to the segment that arrives at it. A lone last cell points at
+    /// <paramref name="then"/> (the cell the belt goes on to), else the way the previous segment (or <paramref name="before"/>) went.
+    /// </summary>
+    public static List<BlueprintBelt> Split(IReadOnlyList<(int X, int Y, int Z)> path, BeltTier tier, (int X, int Y, int Z)? then = null, Dir? before = null)
     {
         var list = new List<BlueprintBelt>();
-        static Dir DirOfStep((int X, int Y, int Z) a, (int X, int Y, int Z) b) =>
-            b.X > a.X ? Dir.PosX : b.X < a.X ? Dir.NegX : b.Y > a.Y ? Dir.PosY : b.Y < a.Y ? Dir.NegY : b.Z > a.Z ? Dir.PosZ : Dir.NegZ;
         int start = 0;
         while (start < path.Count)
         {
             if (start == path.Count - 1)
             {
-                // a lone last cell continues the way the previous segment went (or +X for a one-cell belt)
-                var d0 = list.Count > 0 ? list[^1].Dir : Dir.PosX;
+                var d0 = then is { } t ? StepDir(path[start], t) : list.Count > 0 ? list[^1].Dir : before ?? Dir.PosX;
                 list.Add(new BlueprintBelt(path[start].X, path[start].Y, path[start].Z, d0, 1, tier));
                 break;
             }
-            var dir = DirOfStep(path[start], path[start + 1]);
+            var dir = StepDir(path[start], path[start + 1]);
             int end = start + 1;
-            while (end + 1 < path.Count && DirOfStep(path[end], path[end + 1]) == dir) end++;
+            while (end + 1 < path.Count && StepDir(path[end], path[end + 1]) == dir) end++;
             list.Add(new BlueprintBelt(path[start].X, path[start].Y, path[start].Z, dir, end - start + 1, tier));
             start = end + 1;
         }
@@ -363,7 +424,7 @@ public sealed class InteriorDraft
             Done();
             return true;
         }
-        if (BeltAt(cell) is { } b)
+        if ((BeltAt(cell) ?? BridgeOver(cell)) is { } b)
         {
             var key = (b.X, b.Y, b.Z);
             Push();
@@ -401,6 +462,11 @@ public sealed class InteriorDraft
         Done();
         return machines.Count + belts.Count;
     }
+
+    /// <summary>Split belts with a rule that lacks one of its two outputs: items may wait there.</summary>
+    public List<(int X, int Y, int Z)> BrokenRules() => _belts.Values
+        .Where(b => b.Route != RouteMode.Even && (OutputSides((b.X, b.Y, b.Z)) is var s && (s.Count < 2 || !s.Contains(b.RouteDir))))
+        .Select(BeltNetwork.LastCell).ToList();
 
     /// <summary>Drops the parts that no longer have a module to stand in (after a module edit) and the links that went with them; returns how many parts went.</summary>
     public int DropOrphans()
@@ -441,19 +507,37 @@ public sealed class InteriorDraft
     private bool CanFeed(BlueprintMachine m) => _content.Machines[m.Type].Role is MachineRole.Crafter or MachineRole.Drill or MachineRole.Unloader;
     private bool CanTake(BlueprintMachine m) => _content.Machines[m.Type].Role is MachineRole.Crafter or MachineRole.Lab or MachineRole.Depot or MachineRole.Turret or MachineRole.Repairer;
 
-    /// <summary>Links a belt segment to what touches its ends: one input (a belt end, else a machine) and one output (a belt start, else a machine).</summary>
+    private bool MachineFed((int, int, int) belt) => _links.Any(l => l.Kind == BlueprintLinkKind.MachineToBelt && l.To == belt);
+
+    /// <summary>True when linking the two belts would join a bridge to the cell it passes over.</summary>
+    private static bool Under(BlueprintBelt from, BlueprintBelt to) =>
+        (from.Bridge && Middle(from) == (to.X, to.Y, to.Z)) || (to.Bridge && BeltNetwork.LastCell(from) == Middle(to));
+
+    /// <summary>
+    /// Links a belt segment to what touches its ends. Into its start: every belt end that leads nowhere yet (two of them merge), else one that already feeds a belt
+    /// (which splits), else a machine. Out of its end: a belt that nothing feeds, else a machine, else a belt that other belts feed (a merge).
+    /// </summary>
     private void LinkBelt((int X, int Y, int Z) key)
     {
         var b = _belts[key];
         var start = (b.X, b.Y, b.Z);
         var end = BeltNetwork.LastCell(b);
+        if (!MachineFed(start))
+        {
+            foreach (var o in _belts.Values)
+            {
+                var ok = (o.X, o.Y, o.Z);
+                if (ok == start || !Touch(BeltNetwork.LastCell(o), start) || BeltFeedsMachine(ok) || BeltOutBelts(ok) > 0 || Under(o, b)) continue;
+                _links.Add(new DraftLink(BlueprintLinkKind.BeltToBelt, ok, start));
+            }
+        }
         if (BeltIn(start) == 0)
         {
             bool linked = false;
             foreach (var o in _belts.Values)
             {
                 var ok = (o.X, o.Y, o.Z);
-                if (ok == start || !Touch(BeltNetwork.LastCell(o), start) || BeltFeedsMachine(ok) || BeltOutBelts(ok) >= 2) continue;
+                if (ok == start || !Touch(BeltNetwork.LastCell(o), start) || BeltFeedsMachine(ok) || BeltOutBelts(ok) >= 2 || Under(o, b)) continue;
                 _links.Add(new DraftLink(BlueprintLinkKind.BeltToBelt, ok, start));
                 linked = true;
                 break;
@@ -468,22 +552,25 @@ public sealed class InteriorDraft
         }
         if (BeltOutBelts(start) == 0 && !BeltFeedsMachine(start))
         {
-            bool linked = false;
-            foreach (var o in _belts.Values)
+            bool Join(Func<(int, int, int), bool> free)
             {
-                var ok = (o.X, o.Y, o.Z);
-                if (ok == start || !Touch(end, ok) || BeltIn(ok) > 0) continue;
-                _links.Add(new DraftLink(BlueprintLinkKind.BeltToBelt, start, ok));
-                linked = true;
-                break;
+                foreach (var o in _belts.Values)
+                {
+                    var ok = (o.X, o.Y, o.Z);
+                    if (ok == start || !Touch(end, ok) || Under(b, o) || !free(ok) || _links.Contains(new DraftLink(BlueprintLinkKind.BeltToBelt, ok, start))) continue;
+                    _links.Add(new DraftLink(BlueprintLinkKind.BeltToBelt, start, ok));
+                    return true;
+                }
+                return false;
             }
-            if (!linked)
-                foreach (var m in _machines.Values)
-                    if (CanTake(m) && TouchesMachine(m, end) && !_links.Contains(new DraftLink(BlueprintLinkKind.MachineToBelt, (m.X, m.Y, m.Z), start)))
-                    {
-                        _links.Add(new DraftLink(BlueprintLinkKind.BeltToMachine, start, (m.X, m.Y, m.Z)));
-                        break;
-                    }
+            if (Join(k => BeltIn(k) == 0)) return;
+            foreach (var m in _machines.Values)
+                if (CanTake(m) && TouchesMachine(m, end) && !_links.Contains(new DraftLink(BlueprintLinkKind.MachineToBelt, (m.X, m.Y, m.Z), start)))
+                {
+                    _links.Add(new DraftLink(BlueprintLinkKind.BeltToMachine, start, (m.X, m.Y, m.Z)));
+                    return;
+                }
+            Join(k => !MachineFed(k));
         }
     }
 
@@ -506,6 +593,46 @@ public sealed class InteriorDraft
                 var start = (b.X, b.Y, b.Z);
                 if (TouchesMachine(m, start) && BeltIn(start) == 0) _links.Add(new DraftLink(BlueprintLinkKind.MachineToBelt, cell, start));
             }
+    }
+
+    // ---- routing rules (ADR 0072) ------------------------------------------------------------------------------------------
+
+    /// <summary>The sides, seen from a belt's last cell, of the belts it feeds, in a fixed order.</summary>
+    public List<Dir> OutputSides((int X, int Y, int Z) key)
+    {
+        var sides = new List<Dir>();
+        if (!_belts.TryGetValue(key, out var b)) return sides;
+        var end = BeltNetwork.LastCell(b);
+        foreach (var l in _links.Where(l => l.Kind == BlueprintLinkKind.BeltToBelt && l.From == key).OrderBy(l => l.To))
+            sides.Add(StepDir(end, l.To));
+        sides.Sort();
+        return sides;
+    }
+
+    /// <summary>True when the belt splits in two or carries a rule: what the plan lets the player route.</summary>
+    public bool IsJunction(BlueprintBelt b) => b.Route != RouteMode.Even || BeltOutBelts((b.X, b.Y, b.Z)) >= 2;
+
+    /// <summary>The split belts, in cell order.</summary>
+    public IEnumerable<BlueprintBelt> Junctions() => _belts.Values.Where(IsJunction);
+
+    /// <summary>
+    /// Sets the rule of the belt on a cell (one undoable step). A rule needs a belt that splits; an existing one can be changed or cleared whatever is left of
+    /// its outputs. Returns the reason it was refused, or null.
+    /// </summary>
+    public string? SetRoute((int X, int Y, int Z) cell, RouteMode mode, Dir side = Dir.PosX, int item = -1)
+    {
+        if (BeltAt(cell) is not { } b) return PlanReasons.NoSplit;
+        var key = (b.X, b.Y, b.Z);
+        if (mode != RouteMode.Even && !IsJunction(b)) return PlanReasons.NoSplit;
+        if (mode == RouteMode.Even) side = Dir.PosX;
+        if (mode != RouteMode.Filter) item = -1;
+        else if (!_content.IsItem(item)) return PlanReasons.NotAllowed;
+        var next = b with { Route = mode, RouteDir = side, RouteItem = item };
+        if (next == b) return null;
+        Push();
+        _belts[key] = next;
+        Done();
+        return null;
     }
 
     // ---- reading the draft ---------------------------------------------------------------------------------------------------

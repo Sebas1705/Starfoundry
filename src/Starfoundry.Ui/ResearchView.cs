@@ -100,6 +100,8 @@ public static class ResearchView
             Ability.Shield => "shield",
             Ability.Sensor => "sensor",
             Ability.ReactorMk2 => "reactor_mk2",
+            Ability.Sorting => "sorting",
+            Ability.Bridges => "bridges",
             _ => "drone_bay",
         }));
         foreach (var b in node.Bonuses) list.Add(new ResearchUnlock(ResearchUnlockKind.Bonus, BonusId(b.Kind), b.Percent));

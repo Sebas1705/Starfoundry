@@ -60,6 +60,7 @@ public partial class Play : Node3D
     private int _sampleCount;
     private int[] _machineIds = Array.Empty<int>();
     private (float Ox, float Oy, float Oz, float Dx, float Dy, float Dz, int Length, int Speed)[] _segs = Array.Empty<(float, float, float, float, float, float, int, int)>();
+    private bool[] _segBridge = Array.Empty<bool>();
     private int _structureVersion = -1;
 
     /// <summary>
@@ -69,7 +70,7 @@ public partial class Play : Node3D
     private sealed class Geo
     {
         public Node3D Machines = null!;
-        public readonly List<MultiMeshInstance3D> BeltNodes = new(); // belt tiles (one MultiMesh per tier) and the end caps
+        public readonly List<Node3D> BeltNodes = new(); // belt tiles (one MultiMesh per tier), the end caps and the marks of split rules
         public ItemLayers? Items;
         public int Capacity;
     }
@@ -663,12 +664,14 @@ void fragment() {
 
         _segs = new (float, float, float, float, float, float, int, int)[Net.SegmentIdLimit];
         _segGeo = new Geo?[Net.SegmentIdLimit];
+        _segBridge = new bool[Net.SegmentIdLimit];
         var alive = new Dictionary<int, List<int>>();
         for (int id = 0; id < _segs.Length; id++)
         {
             if (!Net.IsAlive(id)) continue;
             var s = Net.GetSegmentInfo(id);
             _segs[id] = (s.OriginX, s.OriginY, s.OriginZ, s.DirX, s.DirY, s.DirZ, s.Length, s.Speed);
+            _segBridge[id] = s.Bridge;
             var geo = GeoFor(s.Structure);
             _segGeo[id] = geo;
             geo.Capacity += s.Length / Units.ItemSpacing + 2;
@@ -715,7 +718,13 @@ void fragment() {
                         var c = CellCenter(s.OriginX + s.DirX * i, s.OriginY + s.DirY * i, s.OriginZ + s.DirZ * i);
                         // a flat belt lies on the floor of its cell; a vertical one is a rail beside the item path, on the side its surface faces
                         var pos = s.DirY == 0 ? new Vector3(c.X, s.OriginY, c.Z) : new Vector3(c.X + 0.285f * s.DirY, c.Y, c.Z);
-                        WriteXf(tileBuf, k++ * FloatsPerItem, basis, pos, TierColors[tier]);
+                        var tile = basis;
+                        if (s.Bridge) // ADR 0072: a ramp up, the deck over the crossed cell, a ramp down
+                        {
+                            pos.Y += BridgeHeight(i + 0.5f);
+                            if (i != 1) tile = basis * new Basis(Vector3.Back, (i == 0 ? 1f : -1f) * MathF.Atan(BridgeRise)) * Basis.FromScale(new Vector3(MathF.Sqrt(1f + BridgeRise * BridgeRise), 1f, 1f));
+                        }
+                        WriteXf(tileBuf, k++ * FloatsPerItem, tile, pos, TierColors[tier]);
                     }
                 }
                 tiles.Buffer = tileBuf;
@@ -740,6 +749,8 @@ void fragment() {
                 }
                 var first = new Vector3(s.OriginX + 0.5f, s.OriginY, s.OriginZ + 0.5f);
                 var last = first + new Vector3(s.DirX, 0, s.DirZ) * (s.LengthCells - 1);
+                if (s.Bridge) { first.Y += BridgeHeight(0.5f); last.Y += BridgeHeight(0.5f); }
+                if (s.Route != RouteMode.Even) MarkRule(geo, parent, s, last);
                 if (Net.OutputCount(s.Id) >= 2) caps.Add((last, new Color(1f, 0.78f, 0.2f)));
                 else if (Net.IsSink(s.Id)) caps.Add((last, new Color(0.95f, 0.3f, 0.25f)));
                 if (Net.HasSource(s.Id)) caps.Add((first, new Color(0.35f, 0.95f, 0.55f)));
@@ -1030,6 +1041,36 @@ void fragment() {
     private static bool Touches((int X, int Y, int Z) a, (int X, int Y, int Z) b) =>
         Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.Z - b.Z) == 1;
 
+    /// <summary>How high the deck of a bridge stands over the floor: clear of the items of the belt below.</summary>
+    private const float BridgeRise = 0.45f;
+
+    /// <summary>The height of a bridge at a distance, in cells, from its start.</summary>
+    private static float BridgeHeight(float u) => BridgeRise * Math.Clamp(Math.Min(u, BridgeRules.Length - u), 0f, 1f);
+
+    /// <summary>The mark of a rule at the marked side of a split belt (ADR 0072): a gold arrow towards that output and, for a filter, the item over it.</summary>
+    private void MarkRule(Geo geo, Node3D parent, SegmentInfo s, Vector3 last)
+    {
+        var (dx, _, dz) = Dirs.Vector(s.RouteDir);
+        var at = last + new Vector3(dx, 0, dz) * 0.36f;
+        var arrow = new MeshInstance3D { Name = "BeltRule", Mesh = BeltModels.RuleArrow(), Position = at, Rotation = new Vector3(0, MathF.Atan2(-dz, dx), 0) };
+        parent.AddChild(arrow);
+        geo.BeltNodes.Add(arrow);
+        if (s.Route != RouteMode.Filter || s.RouteItem < 0 || Icons.Get(IconCatalog.ForItem(_content.Items[s.RouteItem].Id), 64) is not { } icon) return;
+        var sign = new Sprite3D { Name = "BeltFilter", Texture = icon, Position = at + new Vector3(0, 0.62f, 0), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, PixelSize = 0.42f / Math.Max(1, icon.GetWidth()), Shaded = false };
+        parent.AddChild(sign);
+        geo.BeltNodes.Add(sign);
+    }
+
+    /// <summary>The hover line of a belt: its size and load, and what it does if it is a bridge or routes its split.</summary>
+    private string BeltTip(SegmentInfo s, int id)
+    {
+        var text = L("tip.belt", (int)s.Tier + 1, s.LengthCells, Net.CountOn(id));
+        if (s.Bridge) text += "\n" + L("tip.bridge");
+        if (s.Route == RouteMode.Priority) text += "\n" + L("tip.beltPriority");
+        if (s.Route == RouteMode.Filter) text += "\n" + L("tip.beltFilter", ItemName(s.RouteItem));
+        return text;
+    }
+
     private static (int X, int Y, int Z) LastCell(SegmentInfo s) =>
         (s.OriginX + s.DirX * (s.LengthCells - 1), s.OriginY + s.DirY * (s.LengthCells - 1), s.OriginZ + s.DirZ * (s.LengthCells - 1));
 
@@ -1242,6 +1283,7 @@ void fragment() {
             // Local to the segment's structure: the root node carries the item to its world position. Flat belts: the item stands on the
             // belt surface; vertical ones: it is centred on the path.
             var pos = new Vector3(g.Ox + 0.5f + g.Dx * (p - 0.5f), g.Oy + (g.Dy != 0 ? 0.5f + g.Dy * (p - 0.5f) - 0.1f : 0.172f), g.Oz + 0.5f + g.Dz * (p - 0.5f));
+            if (_segBridge[s.Segment]) pos.Y += BridgeHeight(p);
             float yaw = g.Dy != 0 ? 0f : MathF.Atan2(-g.Dz, g.Dx); // the long axis of a bar or a plate lies along the belt
             layers.Add(ItemModels.Layer((ItemModels.Shape)_itemShape[s.Type], ItemModels.VariantFor(s.Segment, s.Type)), ItemScale, pos, yaw, _itemTint[s.Type]);
         }

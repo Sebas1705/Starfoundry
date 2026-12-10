@@ -151,6 +151,10 @@ public partial class BlueprintEditor
                 break;
             case "bpMirror": Mirror(); break;
             case "bpUpgrade": Upgrade(); break;
+            case "bpJunction": if (_s.FloorModule is not null && !_s.SelectNextJunction()) Report("bp.route.needsSplit"); break;
+            case "bpRoute": if (_s.FloorModule is not null) Report(_s.CycleRoute()); break;
+            case "bpRouteSide": if (_s.FloorModule is not null) Report(_s.SwapRouteSide()); break;
+            case "bpRouteItem": if (_s.FloorModule is not null) Report(_s.StepRouteItem(slot == 0 ? -1 : 1)); break;
             case "bpCopy": Copy(); break;
             case "bpPaste": Paste(); break;
             case "bpSelectAll": _s.SelectAll(); break;
