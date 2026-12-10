@@ -10,10 +10,10 @@ public static partial class Loc
         ["help.intro"] = (
             "Panel de teclas (abajo a la derecha): muestra las teclas que sirven ahora y cambia con lo que haces o apuntas; con el ratón libre, un clic en una fila pulsa esa tecla.\n" +
             "Ratón: moverlo pilota la nave (o mira por dentro de ella) y la mirilla es tu puntería; el clic izquierdo usa lo que llevas (dispara, coloca, elige), el derecho demuele con una herramienta y la rueda cambia de arma o de herramienta.\n" +
-            "Tab abre el ordenador de la nave: mapa, investigación, inventario, construcción, información, diseñador, ajustes y sistemas.",
+            "Tab abre el ordenador de la nave: mapa, investigación, inventario, construcción, información, diseñador, ajustes, sistemas y estadísticas.",
             "Key panel (bottom right): shows the keys that work right now and changes with what you do or aim at; with the mouse free, a click on a row presses that key.\n" +
             "Mouse: moving it pilots the ship (or looks around inside it) and the crosshair is your aim; the left click uses what you carry (fire, place, pick), the right click demolishes with a tool and the wheel changes weapon or tool.\n" +
-            "Tab opens the ship computer: map, research, inventory, build, info, designer, settings and systems."),
+            "Tab opens the ship computer: map, research, inventory, build, info, designer, settings, systems and statistics."),
         ["help.group.ship"] = ("Nave", "Ship"),
         ["help.group.weapons"] = ("Armas", "Weapons"),
         ["help.group.build"] = ("Construcción (con una herramienta en la mano)", "Building (a tool in hand)"),

@@ -7,7 +7,7 @@ using Starfoundry.Ui;
 namespace Starfoundry.Game;
 
 /// <summary>
-/// The ship computer (Tab): one large panel in the middle of the screen (<see cref="ComputerLayout"/>) with a tab strip (map, research, inventory, build, info, designer, settings, systems). The
+/// The ship computer (Tab): one large panel in the middle of the screen (<see cref="ComputerLayout"/>) with a tab strip (map, research, inventory, build, info, designer, settings, systems, statistics). The
 /// tabs reuse the panels that already existed, laid out in the page under the strip; this file owns which tab is open, the direct keys
 /// (B, I, M), the two small pages that are new (Systems) or embedded (Settings), and the frame layout. The simulation keeps running while
 /// it is open; the mouse is free while it is.
@@ -55,6 +55,7 @@ public partial class Play
         _settingsPage.Visible = false;
 
         BuildSystemsPage();
+        BuildStatsPage();
     }
 
     private static Label PageLabel(int size, Color? colour = null)
@@ -248,6 +249,7 @@ public partial class Play
             case ComputerTab.Designer: HideNow(_designer); break;
             case ComputerTab.Settings: _settingsPage.Visible = false; break;
             case ComputerTab.Systems: _systemsPage.Visible = false; break;
+            case ComputerTab.Stats: _statsPage.Visible = false; break;
         }
     }
 
@@ -277,6 +279,7 @@ public partial class Play
                 break;
             case ComputerTab.Settings: _settingsPage.Open(MenuScreen.Page.Settings); break;
             case ComputerTab.Systems: _systemsPage.Visible = true; RefreshSystemsPage(); break;
+            case ComputerTab.Stats: ShowStatsPage(); break;
         }
     }
 
@@ -374,6 +377,7 @@ public partial class Play
         _computerBack.Visible = cards;
         if (cards) { _computerBack.Position = page.Position; _computerBack.Size = page.Size; }
         if (_computerTab == ComputerTab.Settings) _settingsPage.Place(page);
+        if (_computerTab == ComputerTab.Stats) UpdateStatsPage(page);
         if (_computerTab == ComputerTab.Systems)
         {
             _systemsPage.Position = page.Position;

@@ -113,6 +113,7 @@ public partial class Play
             ConsoleFocus = _focus is not null,
             HudDetail = CurrentHudDetail,
             ComputerOpen = ComputerOpen,
+            StatsOpen = _computerTab == ComputerTab.Stats,
             Interact = InteractNow(),
             DockAction = DockNow(),
             BenchOpen = BenchPanelOpen,

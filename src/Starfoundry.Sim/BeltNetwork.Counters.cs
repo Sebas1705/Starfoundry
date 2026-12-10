@@ -80,6 +80,7 @@ public sealed partial class BeltNetwork
     private void CopyCountersFrom(BeltNetwork other)
     {
         _produced = (long[])other._produced.Clone();
+        _used = (long[]?)other._used?.Clone();
         _minedItem = (long[])other._minedItem.Clone();
         System.Array.Copy(other._modulesBuilt, _modulesBuilt, _modulesBuilt.Length);
         System.Array.Copy(other._modulesLostKind, _modulesLostKind, _modulesLostKind.Length);

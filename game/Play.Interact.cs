@@ -103,7 +103,7 @@ public partial class Play
         switch (id)
         {
             case "computer": ToggleComputer(); break;
-            case "openBuild" or "openInventory" or "openMap" or "openResearch" or "openInfo" or "openDesigner" or "openSettings" or "openSystems":
+            case "openBuild" or "openInventory" or "openMap" or "openResearch" or "openInfo" or "openDesigner" or "openSettings" or "openSystems" or "openStats":
                 if (ShipComputerTabs.FromAction(id) is { } direct) ToggleComputerTab(direct);
                 break;
             case "hudDetail": CycleHudDetail(); break;
@@ -141,6 +141,7 @@ public partial class Play
                 if (ShipComputerTabs.FromNumber(digit + 1, ComputerAvail) is { } picked) SwitchComputerTab(picked);
                 break;
             case "researchQueue" when _computerTab == ComputerTab.Research: _researchPanel?.ToggleQueueView(); break;
+            case "statsWindow" or "statsPage" when _computerTab == ComputerTab.Stats: StatsKey(id, slot); break;
             case "mapChoose" when _computerTab == ComputerTab.Map: CycleSystem(slot == 0 ? -1 : 1); break;
             case "mapTurn" when _computerTab == ComputerTab.Map: _map.Orbit(slot == 0 ? -0.25f : 0.25f, 0f); break; // rotate the 3D map
             case "mapJump" when _computerTab == ComputerTab.Map: SendJump(); break;

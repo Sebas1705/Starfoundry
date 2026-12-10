@@ -425,7 +425,7 @@ public sealed partial class BeltNetwork
 
     private bool ShipAmmoLacking(Player p, ThreatRules rules, int interval)
     {
-        if (p.Hold[rules.ShipAmmoItem] >= rules.ShipAmmoPerVolley) { DumpItems(p.Id, rules.ShipAmmoItem, rules.ShipAmmoPerVolley); return false; }
+        if (p.Hold[rules.ShipAmmoItem] >= rules.ShipAmmoPerVolley) { DumpItems(p.Id, rules.ShipAmmoItem, rules.ShipAmmoPerVolley); CountUsed(rules.ShipAmmoItem, rules.ShipAmmoPerVolley); return false; }
         _dryFire.Add(p.Id);
         p.WeaponCooldown = interval; // one click per interval, not one per tick
         return true;

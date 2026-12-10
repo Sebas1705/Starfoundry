@@ -148,7 +148,11 @@ public sealed partial class BeltNetwork
                 {
                     int intervals = TakeSlotFuel(s, key); // the reactor's own fuel slot first (ADR 0035)
                     if (intervals == 0) intervals = TakeFedFuel(s, key); // then its feed source: by default the station's stock, then the owner's hold, as before
-                    if (intervals > 0) rem = BurnInterval(kind) * intervals;
+                    if (intervals > 0)
+                    {
+                        rem = BurnInterval(kind) * intervals;
+                        CountUsed(intervals == 1 ? Content.FuelItem : Content.FuelCellItem, 1);
+                    }
                 }
                 if (rem > 0)
                 {

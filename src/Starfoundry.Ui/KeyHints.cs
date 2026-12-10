@@ -122,6 +122,8 @@ public sealed record KeyState
     public bool InfoOpen { get; init; }
     /// <summary>The ship computer (Tab) is open on a tab without a context of its own (info, designer, settings, systems).</summary>
     public bool ComputerOpen { get; init; }
+    /// <summary>The ship computer shows the Statistics tab (ADR 0075).</summary>
+    public bool StatsOpen { get; init; }
     /// <summary>What F does at this moment.</summary>
     public HintInteract Interact { get; init; }
     /// <summary>What U (the dock key) does right now while seated: dock, start or cancel the assisted approach, or undock; None when nothing applies. Never shares F with standing up.</summary>
@@ -566,7 +568,15 @@ public static class KeyHints
     }
 
     /// <summary>The other tabs of the ship computer (info, designer, settings, systems).</summary>
-    private static IEnumerable<KeyRow> ComputerRows(KeyState s) => ComputerTail();
+    private static IEnumerable<KeyRow> ComputerRows(KeyState s)
+    {
+        if (s.StatsOpen)
+        {
+            yield return Act("statsWindow", "statsWindow", "statsWindow");
+            yield return Tell("statsPage", "statsPage", "statsPage");
+        }
+        foreach (var row in ComputerTail()) yield return row;
+    }
 
     private static IEnumerable<KeyRow> HelpRows(KeyState s)
     {

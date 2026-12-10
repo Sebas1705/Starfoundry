@@ -89,7 +89,7 @@ public class InputActionsTests
     public void TheOldKeysAreGone()
     {
         foreach (var set in InputActions.ActiveSets().Where(s => s != InputContext.Blueprint)) // the editor has its own keys (V, N, G, R, X, M, U, T, Backspace); U is the dock key while seated, so it is not an old key any more
-            foreach (var key in new[] { "F2", "F3", "F4", "F6", "F7", "F8", "F10", "Equal", "Minus", "Bracketleft", "Bracketright", "Backspace" })
+            foreach (var key in new[] { "F2", "F3", "F6", "F7", "F8", "F10", "Equal", "Minus", "Bracketleft", "Bracketright", "Backspace" })
                 Assert.Null(InputActions.Find(key, set));
     }
 
@@ -149,7 +149,7 @@ public class ShipComputerTabsTests
     [Fact]
     public void EveryTabHasAnIconAndNamesInBothLanguages()
     {
-        Assert.Equal(8, ShipComputerTabs.All.Count);
+        Assert.Equal(9, ShipComputerTabs.All.Count);
         var table = Loc.All.ToDictionary(p => p.Key, p => p.Value);
         foreach (var tab in ShipComputerTabs.All)
         {
@@ -167,10 +167,11 @@ public class ShipComputerTabsTests
         Assert.Null(ShipComputerTabs.FromNumber(1, None));
         Assert.Null(ShipComputerTabs.FromNumber(6, None));
         Assert.Null(ShipComputerTabs.FromNumber(0, Both));
-        Assert.Null(ShipComputerTabs.FromNumber(9, Both));
+        Assert.Equal(ComputerTab.Stats, ShipComputerTabs.FromNumber(9, Both));
+        Assert.Null(ShipComputerTabs.FromNumber(10, Both));
         Assert.Equal(ComputerTab.Research, ShipComputerTabs.Step(ComputerTab.Map, 1, Both));
-        Assert.Equal(ComputerTab.Systems, ShipComputerTabs.Step(ComputerTab.Map, -1, Both));
+        Assert.Equal(ComputerTab.Stats, ShipComputerTabs.Step(ComputerTab.Map, -1, Both));
         Assert.Equal(ComputerTab.Settings, ShipComputerTabs.Step(ComputerTab.Info, 1, None)); // the designer is off
-        Assert.Equal(ComputerTab.Research, ShipComputerTabs.Step(ComputerTab.Systems, 1, None)); // so is the map
+        Assert.Equal(ComputerTab.Research, ShipComputerTabs.Step(ComputerTab.Stats, 1, None)); // so is the map
     }
 }

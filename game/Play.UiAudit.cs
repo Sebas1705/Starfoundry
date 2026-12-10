@@ -62,6 +62,7 @@ public partial class Play
         _oreZonesShot = false;
         _tool = ToolMode.Pointer;
         _paused = false;
+        _auditStats = null;
     }
 
     private void BuildAuditSteps()
@@ -109,6 +110,10 @@ public partial class Play
             var t = tab;
             s.Add(("computer." + t.ToString().ToLowerInvariant(), () => { CloseAllPanels(); OpenComputer(t); }));
         }
+        // The statistics full: every item, long machine names and more stalls than a page holds; then the second page of the five minute view, and empty.
+        s.Add(("computer.stats.full", () => { CloseAllPanels(); _auditStats = AuditStats(); OpenComputer(ComputerTab.Stats); }));
+        s.Add(("computer.stats.full.page2", () => { CloseAllPanels(); _auditStats = AuditStats(); OpenComputer(ComputerTab.Stats); StatsKey("statsWindow", 0); Callable.From(() => StatsKey("statsPage", 1)).CallDeferred(); }));
+        s.Add(("computer.stats.empty", () => { CloseAllPanels(); _auditStats = ProductionReport.Empty; OpenComputer(ComputerTab.Stats); StatsKey("statsWindow", 0); }));
         s.Add(("computer.map.ore", () => { CloseAllPanels(); _oreZonesShot = true; OpenComputer(ComputerTab.Map); }));
         s.Add(("computer.designer.classic", () => { CloseAllPanels(); _auditClassicDesigner = true; OpenComputer(ComputerTab.Designer); }));
         // The module palette of the 3D plan, tab by tab, with the shape families out and with a search typed.
@@ -211,6 +216,19 @@ public partial class Play
 
     private static ModulePaletteView? PaletteOf(Node? editor) => editor?.FindChild("Modules", true, false) as ModulePaletteView;
 
+    private ProductionReport AuditStats()
+    {
+        var items = Enumerable.Range(0, _content.Items.Count).Select(i => new ItemRate(i, i % 3 == 0 ? 0 : 1234.5 / (i + 1), 777.7 / (i % 7 + 1))).ToList();
+        var states = Enum.GetValues<StallState>().Where(st => st != StallState.Working).ToArray();
+        var stalls = Enumerable.Range(0, _content.Machines.Count * 2).Select(i =>
+        {
+            var state = states[i % states.Length];
+            bool named = state is StallState.MissingInput or StallState.OutputFull or StallState.DepositEmpty or StallState.NoBelt;
+            return new StallRow(i % _content.Machines.Count, state, named ? i % _content.Items.Count : -1, 128, 256, 0.999);
+        }).ToList();
+        return new ProductionReport(ProductionTracker.WindowTicks(StatsWindow.FiveMinutes), items, stalls, 999, 512);
+    }
+
     /// <summary>A queue for the audit: a few nodes with repeatable levels, or every level of the whole tree.</summary>
     private void AuditResearchQueue(bool whole)
     {
@@ -229,7 +247,7 @@ public partial class Play
     private IEnumerable<UiAudit.Finding> PagesOverKeys()
     {
         if (_keyRect.Size.X <= 1f || _keyRect.Size.Y <= 1f || BlueprintOpen) yield break;
-        var pages = new (string Name, Node? Root)[] { ("Designer", _designer), ("Research", _researchPanel), ("Build", _buildMenu), ("Inventory", _inventory), ("Settings", _settingsPage), ("Systems", _systemsPage), ("Back", _computerBack), ("Strip", _computerBar) };
+        var pages = new (string Name, Node? Root)[] { ("Designer", _designer), ("Research", _researchPanel), ("Build", _buildMenu), ("Inventory", _inventory), ("Settings", _settingsPage), ("Systems", _systemsPage), ("Stats", _statsPage), ("Back", _computerBack), ("Strip", _computerBar) };
         foreach (var (name, root) in pages)
         {
             if (root is not Control { Visible: true } page) continue;

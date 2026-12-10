@@ -19,6 +19,9 @@ Status: proposal. Reviews of the reference say UI polish is its weakest area, so
 - **Inspect overlay:** toggle layers (items, power, heat, pipes, route lines).
 - **Flow arrows** and saturation tint on belts.
 
+## Production statistics
+The Statistics tab of the ship computer ([ADR 0075](../adr/0075-production-statistics-read-the-simulation.md)): per item, made, used and net per minute over the last minute or five, items that run short first; beside them the stalled machines grouped by type and reason with the share of the window. Pages turn instead of scrolling. History is not saved. *Proposal:* a graph over time and jumping to a stalled machine (TBD).
+
 ## Maps and planning
 - System map with bodies, deposits, wrecks, routes, threat nodes.
 - Route editor: drag from dock to dock, set load rules in a side panel.

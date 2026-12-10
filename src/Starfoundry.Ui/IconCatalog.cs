@@ -110,7 +110,7 @@ public static class IconCatalog
         ("recipe", "cycle"), ("kind", "tag"), ("tab", "tabs"), ("start", "play"), ("info", "info"), ("stock", "depot"), ("module", "cargo"),
         ("drones", "drone"), ("place", "build"), ("quick", "bolt"), ("run", "bolt"), ("hp", "heart"), ("menu", "tabs"), ("resume", "play"),
         ("hold", "cargo"), ("designer", "shipyard"), ("fireGuns", "gun"), ("belt", "belt"), ("machine", "arm"), ("target", "crosshair"), ("add", "plus"),
-        ("assist", "gauge"), ("computer", "tabs"), ("fullscreen", "layers"), ("systems", "gauge"),
+        ("assist", "gauge"), ("computer", "tabs"), ("fullscreen", "layers"), ("systems", "gauge"), ("stats", "bars"),
         ("move", "arm"), ("shape", "hullshape"), ("mirror", "tabs"), ("copy", "depot"), ("paste", "upload"), ("undo", "rotate"), ("redo", "cycle"),
     };
 
