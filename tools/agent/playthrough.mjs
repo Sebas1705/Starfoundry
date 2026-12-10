@@ -215,12 +215,34 @@ const phases = {
     s = await state(); log('bench after facing: aimed', s.bench?.aimed, 'dist', s.bench?.dist);
     if (!s.bench?.aimed) { for (let i = 0; i < 6; i++) { await script(FIND + 'return play.call("AgentFaceBench")'); await sleep(250); } s = await state(); log('bench after more facing: aimed', s.bench?.aimed); }
     const ing0 = s.hold['core:iron_ingot'] ?? 0, plate0 = s.hold['core:iron_plate'] ?? 0;
-    await key('F'); await sleep(800); let b1 = (await state()).bench; log('F at bench (1st): recipe', b1?.recipe, 'crafting', b1?.crafting);
-    await sleep(7000); s = await state(); const ing1 = s.hold['core:iron_ingot'] ?? 0;
-    check('2.workbench-smelts', ing1 > ing0, `recipe=${s.bench?.recipe}; ingots ${ing0} -> ${ing1}; ore 40 -> ${s.hold['core:iron_ore'] ?? 0}`);
-    await key('F'); await sleep(800); await sleep(7000); await keyUp('Alt'); s = await state();
+    // ADR 0039: F opens the workbench panel; a craft (8 s) is queued with the row's "+1" button (row 0 smelts, row 1 presses).
+    const mouseEvent = (type, x, y, pressed) => script(`var e := InputEvent${type}.new()
+e.position = Vector2(${x}, ${y})
+e.global_position = e.position
+${pressed === undefined ? '' : `e.button_index = 1
+e.pressed = ${pressed}`}
+scene_tree.root.push_input(e, true)
+return 1`);
+    const queueOne = async row => {
+      const at = String(unwrap(await script(`var p = scene_tree.root.find_child("BenchPanel", true, false)
+if p == null or not p.is_visible_in_tree(): return "panel closed"
+var bs := []
+for n in p.find_children("*", "Button", true, false):
+	if n.text == "+1": bs.append(n)
+var c: Vector2 = bs[${row}].get_global_rect().get_center()
+return "%d,%d" % [int(c.x), int(c.y)]`)));
+      const [x, y] = at.split(',').map(Number); if (Number.isNaN(y)) return at;
+      await mouseEvent('MouseMotion', x, y); await sleep(150); await mouseEvent('MouseButton', x, y, true); await sleep(100); await mouseEvent('MouseButton', x, y, false);
+      return `clicked ${at}`;
+    };
+    await key('F'); await sleep(800);
+    log('queue smelt x2:', await queueOne(0), await sleep(150), await queueOne(0)); await sleep(17500); s = await state(); const ing1 = s.hold['core:iron_ingot'] ?? 0;
+    check('2.workbench-smelts', ing1 > ing0, `recipe=${s.bench?.recipe}; ingots ${ing0} -> ${ing1}; ore -> ${s.hold['core:iron_ore'] ?? 0}`);
+    log('queue press:', await queueOne(1)); await sleep(9500); s = await state();
     check('2.workbench-crafts-plate', (s.hold['core:iron_plate'] ?? 0) > plate0, `recipe=${s.bench?.recipe}; plates ${plate0} -> ${s.hold['core:iron_plate'] ?? 0}; ingots ${ing1} -> ${s.hold['core:iron_ingot'] ?? 0}`);
-    await key('F'); await sleep(300);
+    await key('F'); await sleep(500); await keyUp('Alt');
+    for (let i = 0; i < 20 && (await state()).bench?.aimed; i++) await sleep(250); // the head swings back to the nose before the next F
+    await sleep(1000); await key('F'); await sleep(300);
     // inventory: the slot menu is a popup window (not drivable headless), so the drop runs the same method the menu entries call; F picks up
     await key('I'); await sleep(600); const invTexts = await texts('Inventory|slots'); await key('Escape'); await sleep(500);
     s = await state(); if (s.pauseOpen) { await key('Escape'); await sleep(400); }
@@ -228,7 +250,7 @@ const phases = {
     const nDrop = unwrap(await script(FIND + 'return play.call("AgentDrop", "core:iron_ore", 10)')); await sleep(1200); s = await state();
     log('after drop: ore', hb, '->', s.hold['core:iron_ore'] ?? 0, 'stackInReach', s.stackInReach, 'seated', s.seated);
     check('3.inventory-drop', Number(nDrop) === 10 && (s.hold['core:iron_ore'] ?? 0) === hb - 10, `dropped ${nDrop}; ore ${hb} -> ${s.hold['core:iron_ore'] ?? 0} (inventory page texts: ${invTexts.slice(0, 3).join(' | ')})`);
-    for (let i = 0; i < 12 && !s.stackInReach; i++) { await keyDown('W'); await sleep(250); await keyUp('W'); await sleep(250); s = await state(); }
+    for (let i = 0; i < 20 && !s.stackInReach; i++) { await mouseMove(0, 3); await sleep(400); s = await state(); } // look down: the stack lands a step ahead, below the eye
     const oreB4 = (s.hold['core:iron_ore'] ?? 0) + s.bag; log('stackInReach before F:', s.stackInReach);
     await key('F'); await sleep(1500); s = await state();
     check('3.pickup-with-F', (s.hold['core:iron_ore'] ?? 0) + s.bag > oreB4, `hold+bag ore ${oreB4} -> ${(s.hold['core:iron_ore'] ?? 0) + s.bag} (bag=${s.bag}) after F; seated=${s.seated}`);
