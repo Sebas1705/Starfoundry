@@ -192,6 +192,7 @@ public sealed partial class BeltNetwork
                 {
                     m.In[i.Item] -= i.Count;
                     MachineInputsConsumed += i.Count;
+                    CountUsed(i.Item, i.Count);
                 }
                 m.Crafting = true;
                 m.Remaining = time;

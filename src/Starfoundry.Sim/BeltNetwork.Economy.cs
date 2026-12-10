@@ -857,6 +857,7 @@ public sealed partial class BeltNetwork
             p.Hold[i.Item] -= i.Count;
             p.HoldTotal -= i.Count;
             HoldOut += i.Count;
+            CountUsed(i.Item, i.Count);
         }
         if (bench) p.BenchQueue.RemoveAt(0);
         p.ShipCrafting = true;
@@ -945,6 +946,7 @@ public sealed partial class BeltNetwork
         _progress[_researchCurrent][item]++;
         MachineInputsConsumed++;
         ResearchItemsUsed++;
+        CountUsed(item, 1);
         s.PopFront();
         s.Passed++;
         return true;

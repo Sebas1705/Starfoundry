@@ -350,6 +350,7 @@ public sealed partial class BeltNetwork
                 if (!HealFirstDamagedModule(m, def)) continue;
                 m.In[def.Item]--;
                 MachineInputsConsumed++;
+                CountUsed(def.Item, 1);
                 m.TurretCooldown = def.IntervalTicks;
                 continue;
             }
@@ -359,6 +360,7 @@ public sealed partial class BeltNetwork
             AutoRepaired += best.Hp - before;
             m.In[def.Item]--;
             MachineInputsConsumed++;
+            CountUsed(def.Item, 1);
             m.TurretCooldown = def.IntervalTicks;
         }
     }
@@ -506,6 +508,7 @@ public sealed partial class BeltNetwork
             m.In[turret.AmmoItem]--;
             MachineInputsConsumed++;
             AmmoFired++;
+            CountUsed(turret.AmmoItem, 1);
             m.TurretCooldown = TurretInterval(turret);
             _shots.Add(new ShotEvent(ShotKind.Turret, cx, cy, cz, target.X, target.Y, target.Z));
         }

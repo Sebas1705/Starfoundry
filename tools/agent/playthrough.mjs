@@ -188,9 +188,9 @@ const phases = {
     // ship computer
     log('hold after weapons:', JSON.stringify((await state()).hold));
     await key('Tab'); await sleep(800); s = await state();
-    const tabs = await names(/^Tab(Map|Research|Inventory|Build|Info|Designer|Systems|Settings)$/);
+    const tabs = await names(/^Tab(Map|Research|Inventory|Build|Info|Designer|Systems|Settings|Stats)$/);
     check('3.computer-open', s.computerOpen === true, `computerOpen=${s.computerOpen} tabs=${tabs.join(',')}`);
-    for (const t of ['Map', 'Research', 'Inventory', 'Build', 'Info', 'Systems', 'Settings']) {
+    for (const t of ['Map', 'Research', 'Inventory', 'Build', 'Info', 'Systems', 'Settings', 'Stats']) {
       await click('Tab' + t).catch(() => {}); await sleep(500); const tx = await texts('.');
       check('3.tab-' + t, tx.length > 5, `${tx.length} visible texts, e.g. ${tx.slice(2, 5).join(' | ').slice(0, 110)}`);
     }
@@ -472,7 +472,7 @@ return 1`); await sleep(500);
     await keyUp('Alt'); await key('Escape'); await sleep(600);
     s = await state(); if (s.pauseOpen) { await key('Escape'); await sleep(400); }
     await key('Tab'); await sleep(900);
-    for (const t of ['Map', 'Research', 'Inventory', 'Build', 'Info', 'Systems', 'Settings']) { await click('Tab' + t).catch(() => {}); await sleep(700); await snap('11-computer-' + t.toLowerCase()); }
+    for (const t of ['Map', 'Research', 'Inventory', 'Build', 'Info', 'Systems', 'Settings', 'Stats']) { await click('Tab' + t).catch(() => {}); await sleep(700); await snap('11-computer-' + t.toLowerCase()); }
     await key('Tab'); await sleep(500);
     await key('B'); await sleep(700); await snap('12-build-menu');
     for (const tb of ['Logistics', 'Production', 'Defence', 'Structure']) { const b = (await ui()).find(e => e.text === tb); if (b) { await click(b.name ?? b.path); await sleep(500); await snap('13-build-' + tb.toLowerCase()); } }

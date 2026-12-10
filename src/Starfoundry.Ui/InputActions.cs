@@ -90,14 +90,17 @@ public static class InputActions
         new("openDesigner", new[] { "G" }, Any, HelpGroup.Computer, "tool:designer"),
         new("openSettings", new[] { "P" }, Any, HelpGroup.Computer, "tool:settings"),
         new("openSystems", new[] { "X" }, Any, HelpGroup.Computer, "tool:systems"),
+        new("openStats", new[] { "F4" }, Any, HelpGroup.Computer, "tool:stats"),
         new("tabs", new[] { "Q", "E" }, Pc, HelpGroup.Computer, "tool:tab"),
-        new("tabPick", new[] { "Key1", "Key2", "Key3", "Key4", "Key5", "Key6", "Key7", "Key8" }, Pc, HelpGroup.Computer, "tool:tab"),
+        new("tabPick", new[] { "Key1", "Key2", "Key3", "Key4", "Key5", "Key6", "Key7", "Key8", "Key9" }, Pc, HelpGroup.Computer, "tool:tab"),
         new("mapChoose", new[] { "Up", "Down" }, Pc, HelpGroup.Computer, "tool:pick"),
         new("mapTurn", new[] { "Left", "Right" }, Pc, HelpGroup.Computer, "tool:rotate"),
         new("mapJump", new[] { "Enter" }, Pc, HelpGroup.Computer, "tool:jump"),
         new("mapReset", new[] { "Home" }, Pc, HelpGroup.Computer, "tool:map"),
         new("mapZoom", new[] { "@wheel" }, Pc, HelpGroup.Computer, "tool:map"),
         new("researchQueue", new[] { "C" }, Pc, HelpGroup.Computer, "tool:research"), // the Research tab: the node's details or the queue (ADR 0067)
+        new("statsWindow", new[] { "R" }, Pc, HelpGroup.Computer, "tool:stats"), // the Statistics tab (ADR 0075)
+        new("statsPage", new[] { "Pageup", "Pagedown" }, Pc, HelpGroup.Computer, "tool:stats"),
         // ---- the blueprint editor (full-screen 3D plan; "@ctrlz" and friends are control combinations the editor resolves itself) ----
         new("bpOrbit", new[] { "@rdrag" }, Bp, HelpGroup.Blueprint, "tool:look"),
         new("bpPan", new[] { "@mdrag" }, Bp, HelpGroup.Blueprint, "tool:pick"),
@@ -237,7 +240,7 @@ public static class InputActions
     private static string CapText(string cap) => cap.StartsWith('@') ? Loc.T("key.cap." + cap[1..]) : cap;
 
     /// <summary>The F1 help: the intro and mouse text (not key bindings), then every action by group, generated from the table in the current language.</summary>
-    public static string HelpText(int lineWidth = 116)
+    public static string HelpText(int lineWidth = 118)
     {
         var sb = new StringBuilder();
         sb.Append(Loc.T("help.title")).Append("\n\n").Append(Loc.T("help.intro")).Append('\n');

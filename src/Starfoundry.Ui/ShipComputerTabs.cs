@@ -11,6 +11,7 @@ public enum ComputerTab
     Designer,
     Settings,
     Systems,
+    Stats,
 }
 
 /// <summary>What the computer can show right now: the map needs a galaxy and the designer a docked shipyard.</summary>
@@ -41,10 +42,11 @@ public static class ShipComputerTabs
         ComputerTab.Info => "tool:info",
         ComputerTab.Designer => "tool:designer",
         ComputerTab.Settings => "tool:settings",
-        _ => "tool:systems",
+        ComputerTab.Systems => "tool:systems",
+        _ => "tool:stats",
     };
 
-    /// <summary>The id of the <see cref="InputActions"/> action that opens a tab straight from the game (B, I, M, T, J, G, P, X by default; the player may rebind them).</summary>
+    /// <summary>The id of the <see cref="InputActions"/> action that opens a tab straight from the game (B, I, M, T, J, G, P, X, F4 by default; the player may rebind them).</summary>
     public static string ActionId(ComputerTab tab) => tab switch
     {
         ComputerTab.Map => "openMap",
@@ -54,7 +56,8 @@ public static class ShipComputerTabs
         ComputerTab.Info => "openInfo",
         ComputerTab.Designer => "openDesigner",
         ComputerTab.Settings => "openSettings",
-        _ => "openSystems",
+        ComputerTab.Systems => "openSystems",
+        _ => "openStats",
     };
 
     /// <summary>The tab a direct-key action opens, or null when the action is not one of them.</summary>

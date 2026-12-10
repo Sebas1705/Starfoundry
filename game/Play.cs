@@ -1181,6 +1181,7 @@ void fragment() {
             if (_demo) { if (_threatDemo) ThreatThink(); else if (_exploreDemo) ExploreThink(); else BotThink(); }
             else if (_structuresShot) StructuresShotThink();
             _world.Step();
+            _production.Record(Net);
             CollectResults();
             PumpResearch();
             WatchThreat();
