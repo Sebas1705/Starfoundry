@@ -186,6 +186,7 @@ public sealed class SaveFolder
                     SavedAt = new DateTimeOffset(File.GetLastWriteTimeUtc(file), TimeSpan.Zero).ToUnixTimeSeconds(),
                     ContentHash = SaveFile.ContentHashOf(payload),
                     LogVersion = SaveFile.LogVersionOf(payload),
+                    StateLayout = SaveFile.StateLayoutOf(payload),
                 };
                 Write(id, new SaveParts(meta, Array.Empty<byte>(), goals, payload));
                 if (Read(id).Payload.Length != payload.Length) throw new IOException("The wrapped save does not match the original.");

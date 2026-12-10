@@ -3,20 +3,22 @@ using Starfoundry.Sim;
 
 namespace Starfoundry.Ui;
 
-/// <summary>Whether a save can be loaded by this game: it can unless the content it was recorded with (or its command log format) is not the one this game has.</summary>
-public enum SaveCompat { Ok, OtherContent, UnknownScenario, NewerFormat }
+/// <summary>Whether a save can be loaded by this game: it can unless the content, the command log format or the state layout it was written with is not the one this game has.</summary>
+public enum SaveCompat { Ok, OtherContent, UnknownScenario, NewerFormat, OtherVersion }
 
 public static class SaveCompatibility
 {
     /// <summary>
-    /// Judges a save from its header alone. <paramref name="expectedHash"/> gives the content hash a replay of a game of that scenario needs
-    /// (null scenario: the plain content; null result: the scenario is not in this game); <paramref name="currentLogVersion"/> is the newest log format this game reads.
+    /// Judges a save from its header alone. <paramref name="expectedHash"/> gives the content hash a load of a game of that scenario needs
+    /// (null scenario: the plain content; null result: the scenario is not in this game); <paramref name="currentLogVersion"/> is the newest log format this game reads
+    /// and <paramref name="stateLayout"/> the only world state layout it reads.
     /// </summary>
-    public static SaveCompat Check(SaveMeta meta, Func<string?, ulong?> expectedHash, int currentLogVersion)
+    public static SaveCompat Check(SaveMeta meta, Func<string?, ulong?> expectedHash, int currentLogVersion, ulong stateLayout)
     {
         if (meta.LogVersion > currentLogVersion) return SaveCompat.NewerFormat;
         if (expectedHash(meta.ScenarioId) is not { } hash) return SaveCompat.UnknownScenario;
-        return meta.ContentHash == hash ? SaveCompat.Ok : SaveCompat.OtherContent;
+        if (meta.ContentHash != hash) return SaveCompat.OtherContent;
+        return meta.StateLayout == stateLayout ? SaveCompat.Ok : SaveCompat.OtherVersion;
     }
 
     /// <summary>The <c>saves.problem.*</c> text key of a save that cannot be loaded.</summary>
@@ -25,6 +27,7 @@ public static class SaveCompatibility
         SaveCompat.OtherContent => "saves.problem.content",
         SaveCompat.UnknownScenario => "saves.problem.scenario",
         SaveCompat.NewerFormat => "saves.problem.newer",
+        SaveCompat.OtherVersion => "saves.problem.version",
         _ => "",
     };
 

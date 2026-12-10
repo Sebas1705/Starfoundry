@@ -65,7 +65,7 @@ public partial class MainMenu : Control
         BuildBackground();
 
         _menu = new MenuScreen("menu.title", dim: false);
-        // Continue goes back to the save used last (settings.cfg), else the newest one this build can replay; Load game lists them all.
+        // Continue goes back to the save used last (settings.cfg), else the newest one this build can load; Load game lists them all.
         var catalog = ScenarioStore.Catalog(_content, _contentPath);
         _catalog = catalog;
         SaveEntry? Target() => SaveStore.ContinueTarget(_content, catalog);

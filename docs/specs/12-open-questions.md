@@ -20,7 +20,7 @@ Update this file in the same change as any decision. Move resolved items into an
 - Flight feel (ADR 0033, a proposal): 36 ticks to full speed and 18 to stop at one engine, a hit sphere per rock at 155 percent of its radius plus half a cell for the hull, deposits solid. TBD: whether the numbers feel right by hand, a Mk2 engine module, a setting to reduce the camera effects, a rock that shrinks when hit, the assisted docking approach tuned for the ramp.
 - Personal inventory (ADR 0035, a proposal): a bag of 24 slots (stacks of 100, fuel cells 20), reach of 12 cells, one move command for the bag, hold, stock, reactor slot and machine buffers, auto-feed per reactor (default the hold). TBD: item weight, crates and dropping items in the world, picking up from the world on foot, turret ammo and drone slots as containers, the bag after a ship loss (kept in the first version), a second player's bag, whether stack sizes should scale with research.
 - Station storage ([ADR 0070](../adr/0070-a-station-works-from-its-own-storage.md)): whether wave strength on Normal and Hard needs retuning (the balance bot loses a few more runs), whether hauling should be automated between ship and station or between stations (supply routes), and whether storage needs its own modules or filters.
-- Save snapshots: long games still replay the whole command log on load; snapshots are the other prerequisite of the next phase and are not built yet.
+- Saves across releases ([ADR 0071](../adr/0071-saves-are-a-state-snapshot-and-a-command-tail.md)): a save is refused by a build whose state layout differs. Before saves are promised to players across updates it needs a versioned state format or the whole log kept as a fallback.
 - Inter-system travel: lanes only or open jump.
 - Finite vs regenerating asteroids.
 - Quiet play: can a player avoid waves entirely?
@@ -96,7 +96,7 @@ See [ADR 0066](../adr/0066-wave-overflow-and-a-held-first-wave.md).
 See [ADR 0049](../adr/0049-save-slots-checkpoints-and-slot-files.md) and [saves](../prototypes/saves.md). All proposals.
 - Checkpoints: how many are kept per game (6 now), the gap between event checkpoints (30 s) and the timer (5 minutes), whether a checkpoint should also be taken on arrival in a new system and before the first wave, and whether the player should be able to pin one so it never rotates (duplicating it does that today).
 - Whether the end screen should also list every save of the game (it only has the one button, Reload last checkpoint, and the full screen is under the pause menu).
-- Cloud saves and a share-a-save export; snapshots to shorten long loads once a game replays in more than a few seconds in Release.
+- Cloud saves and a share-a-save export.
 
 ## Physical units (2026-11-28)
 See [the design](../superpowers/specs/2026-11-28-physical-units-design.md) (step 1, the display layer, is decided; step 2, real physics, is a proposal).

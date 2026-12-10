@@ -25,7 +25,7 @@ public static class SaveFixtures
         byte[] payload = new byte[256];
         byte[] thumb = Thumbnail(new Color(0.1f, 0.2f, 0.4f));
         int n = 0;
-        void Put(string id, SaveMeta meta, byte[]? t = null) { folder.Write(id, new SaveParts(meta with { LogVersion = CommandCodec.CurrentLogVersion }, t ?? thumb, "", payload)); n++; }
+        void Put(string id, SaveMeta meta, byte[]? t = null) { folder.Write(id, new SaveParts(meta with { LogVersion = CommandCodec.CurrentLogVersion, StateLayout = SaveGame.StateLayout }, t ?? thumb, "", payload)); n++; }
         SaveMeta Base(string name, SaveKind kind, string reason, long ago, string game = GameId) => new()
         {
             Name = name, Kind = kind, Reason = reason, GameId = game, Preset = "normal", Mode = (byte)GameMode.Campaign, Seed = 123456789, Ticks = 72_000 - ago / 8, Wave = 14,

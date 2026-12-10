@@ -16,8 +16,8 @@ public static class SaveReasons
 }
 
 /// <summary>
-/// What a save file says about the game it holds, readable without replaying anything: the name, the kind, the game it belongs to, the
-/// difficulty, seed, game time, wave, system, real play time and date, and the content the replay needs. Stored as <c>key=value</c> lines
+/// What a save file says about the game it holds, readable without loading anything: the name, the kind, the game it belongs to, the
+/// difficulty, seed, game time, wave, system, real play time and date, and the content a load needs. Stored as <c>key=value</c> lines
 /// (see <see cref="SaveMetaText"/>), so a newer game can add fields without breaking an older one.
 /// </summary>
 public sealed record SaveMeta
@@ -45,10 +45,12 @@ public sealed record SaveMeta
     public double PlaySeconds { get; init; }
     /// <summary>When the save was written, Unix seconds UTC.</summary>
     public long SavedAt { get; init; }
-    /// <summary>The content hash the log was recorded with (the scenario's header hash for a scenario game): the replay needs the same one.</summary>
+    /// <summary>The content hash the save was made with (the scenario's header hash for a scenario game): loading needs the same one.</summary>
     public ulong ContentHash { get; init; }
     /// <summary>The command log version inside the file.</summary>
     public int LogVersion { get; init; }
+    /// <summary>The layout of the world state inside the file (<see cref="Starfoundry.Sim.SaveGame.StateLayout"/>): only a build with the same one reads it. 0 in a save without a state.</summary>
+    public ulong StateLayout { get; init; }
     /// <summary>The research queue of the game (<see cref="ResearchQueue.Serialize"/>, ADR 0067), or null in a save written without one.</summary>
     public string? ResearchQueue { get; init; }
 }
@@ -79,6 +81,7 @@ public static class SaveMetaText
         Put("saved", m.SavedAt.ToString(inv));
         Put("content", m.ContentHash.ToString("x16", inv));
         Put("log", m.LogVersion.ToString(inv));
+        Put("state", m.StateLayout.ToString("x16", inv));
         if (m.ResearchQueue is not null) Put("queue", m.ResearchQueue);
         return sb.ToString();
     }
@@ -109,6 +112,7 @@ public static class SaveMetaText
                 case "saved": if (long.TryParse(value, NumberStyles.None, inv, out long saved)) m = m with { SavedAt = saved }; break;
                 case "content": if (ulong.TryParse(value, NumberStyles.AllowHexSpecifier, inv, out ulong hash)) m = m with { ContentHash = hash }; break;
                 case "log": if (int.TryParse(value, NumberStyles.None, inv, out int log)) m = m with { LogVersion = log }; break;
+                case "state": if (ulong.TryParse(value, NumberStyles.AllowHexSpecifier, inv, out ulong layout)) m = m with { StateLayout = layout }; break;
                 case "queue": m = m with { ResearchQueue = Clean(value, Starfoundry.Ui.ResearchQueue.MaxText) }; break;
             }
         }

@@ -51,7 +51,7 @@ public class SaveGameTests
         Assert.Equal(original.Tick, loaded.Tick);
         Assert.Equal(original.Checksum(), loaded.Checksum());
         Assert.Equal((original.Tick, GameMode.Campaign, Seed, true, 0), (info.Ticks, info.Mode, info.GalaxySeed, info.Threats, info.Player));
-        Assert.Equal(original.Log.Count, loaded.Log.Count);
+        Assert.Empty(loaded.Log); // the history is not saved, only the state and the tail
         loaded.ValidateInvariants();
 
         // The same commands from here on lead to the same state.
@@ -75,7 +75,7 @@ public class SaveGameTests
     }
 
     [Fact]
-    public void PeekReadsTheHeaderWithoutReplaying()
+    public void PeekReadsTheHeaderWithoutRestoring()
     {
         var w = Played();
         var info = SaveGame.Peek(new MemoryStream(Save(w)));
@@ -105,7 +105,7 @@ public class SaveGameTests
         var wrongChecksum = (byte[])bytes.Clone();
         wrongChecksum[4 + 1 + 8] ^= 0xFF; // the first byte of the stored checksum
         var e = Assert.Throws<InvalidDataException>(() => SaveGame.Read(new MemoryStream(wrongChecksum), C, out _));
-        Assert.Contains("replay", e.Message);
+        Assert.Contains("damaged", e.Message);
 
         var wrongTicks = (byte[])bytes.Clone();
         wrongTicks[4 + 1] ^= 0x01; // one tick more or less than was played
@@ -131,7 +131,7 @@ public class SaveGameTests
     }
 
     [Fact]
-    public void ABigBaseAfterOneAndAHalfHoursLoadsInSecondsAndSavesTheSameState()
+    public void ABigBaseAfterOneAndAHalfHoursLoadsQuicklyIntoTheSameState()
     {
         // The scripted player's base at 90 minutes: three turrets, four walls, two repair bays, upgrades, waves fought.
         var bot = new Balance.BalanceBot(C, Seed) { ActionDelaySeconds = 15, Turrets = 3, Walls = 4, Bays = 2, ExtraPlateLine = true, Upgrades = 2, ObserveAfterSeconds = 90 * 60 };
@@ -144,19 +144,19 @@ public class SaveGameTests
         watch.Stop();
         Assert.Equal(w.Checksum(), loaded.Checksum());
         Assert.True(w.Network.MachineCount > 20, "a real base, not an empty world");
-        Assert.True(watch.Elapsed.TotalSeconds < 30, $"loading took {watch.Elapsed.TotalSeconds:F1} s for {w.Tick / (double)Units.TicksPerSecond / 60:F0} minutes");
+        Assert.True(watch.Elapsed.TotalSeconds < 10, $"loading took {watch.Elapsed.TotalSeconds:F1} s for {w.Tick / (double)Units.TicksPerSecond / 60:F0} minutes");
     }
 
     [Fact]
-    public void LoadingALongGameTakesSecondsNotMinutes()
+    public void LoadingALongGameTakesAboutAsLongAsAShortOne()
     {
-        // About an hour and a half of game time with a base running: the cost a player waits when loading.
+        // About an hour and a half of game time: the player does not wait for it again.
         var w = Played(extraTicks: 30 * 60 * 90);
         byte[] bytes = Save(w);
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var loaded = SaveGame.Read(new MemoryStream(bytes), C, out _);
         watch.Stop();
         Assert.Equal(w.Checksum(), loaded.Checksum());
-        Assert.True(watch.Elapsed.TotalSeconds < 60, $"loading took {watch.Elapsed.TotalSeconds:F1} s");
+        Assert.True(watch.Elapsed.TotalSeconds < 10, $"loading took {watch.Elapsed.TotalSeconds:F1} s");
     }
 }

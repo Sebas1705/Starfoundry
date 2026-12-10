@@ -8,11 +8,11 @@ using Starfoundry.Ui;
 namespace Starfoundry.Game;
 
 /// <summary>
-/// Saving and loading in the game scene (ADR 0049). A save is a slot file of the saves folder: the replayable command log plus what the Save/Load screen shows
+/// Saving and loading in the game scene (ADR 0049, 0071). A save is a slot file of the saves folder: the state of the world and its command tail plus what the Save/Load screen shows
 /// (name, kind, game, difficulty, seed, game time, wave, system, play time, date, a screenshot) and the goals sidecar of a scenario game. Four kinds:
 /// <b>manual</b> (named by the player, on the Save/Load screen), <b>quick</b> (F5 writes its own slot, F9 loads it), <b>checkpoint</b> (automatic, at a moment
-/// worth coming back to, a ring of the newest few per game: see <see cref="CheckpointWatcher"/>) and <b>victory</b>. Loading any of them replays the log
-/// and compares the checksum, as before. A lost world never writes a checkpoint, so the end screen can always return to the last one.
+/// worth coming back to, a ring of the newest few per game: see <see cref="CheckpointWatcher"/>) and <b>victory</b>. Loading any of them restores the state
+/// and compares the checksum. A lost world never writes a checkpoint, so the end screen can always return to the last one.
 /// </summary>
 public partial class Play
 {
@@ -85,6 +85,7 @@ public partial class Play
             SavedAt = SaveStore.Now,
             ContentHash = SaveFile.ContentHashOf(payload),
             LogVersion = SaveFile.LogVersionOf(payload),
+            StateLayout = SaveFile.StateLayoutOf(payload),
             ResearchQueue = Research.Serialize(),
         };
         return new SaveParts(meta, thumbnail ?? Array.Empty<byte>(), goals, payload);
@@ -170,7 +171,7 @@ public partial class Play
     private bool LoadSave(string id) => LoadSave(id, out _);
 
     /// <summary>
-    /// Loads a slot by replaying it (the game freezes for a second or two). A save that this game cannot replay (other content, a newer format, a damaged file) is
+    /// Loads a slot by restoring its state. A save that this game cannot read (other content, another version, a damaged file) is
     /// refused with its reason and the file is left exactly as it was. A save of another galaxy cannot be loaded into this scene (its deposits and sky are built
     /// from the seed): the scene is reopened on it.
     /// </summary>
@@ -192,7 +193,7 @@ public partial class Play
         {
             failure = L(SaveCompatibility.Key(compat));
             GD.PrintErr($"LOAD refused ({id}): {compat}");
-            Toast(L("toast.loadFailed", L(compat == SaveCompat.OtherContent ? "toast.loadFailed.content" : compat == SaveCompat.NewerFormat ? "toast.loadFailed.newer" : "toast.loadFailed.scenario")));
+            Toast(L("toast.loadFailed", L(compat == SaveCompat.OtherContent ? "toast.loadFailed.content" : compat == SaveCompat.NewerFormat ? "toast.loadFailed.newer" : compat == SaveCompat.OtherVersion ? "toast.loadFailed.version" : "toast.loadFailed.scenario")));
             return false;
         }
         try
