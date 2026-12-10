@@ -35,6 +35,8 @@ public partial class MainMenu
         s.Add(("saves.menu", () => { Back(); OpenSaves(); }));
         s.Add(("saves.menu.damaged", () => _saves?.SelectForTest("damaged-file")));
         s.Add(("saves.menu.content", () => _saves?.SelectForTest("other-content")));
+        s.Add(("saves.menu.version", () => _saves?.SelectForTest("other-version")));
+        s.Add(("saves.menu.future", () => _saves?.SelectForTest("from-the-future")));
         s.Add(("saves.menu.confirm.delete", () => { _saves?.SelectForTest("auto-2"); _saves?.AskDeleteForTest(); }));
         s.Add(("newgame.campaign", () => { Back(); OpenNewGame(NewGameScreen.Tab.Campaign); }));
         s.Add(("newgame.story", () => _newGame?.ShowTab(NewGameScreen.Tab.Story)));

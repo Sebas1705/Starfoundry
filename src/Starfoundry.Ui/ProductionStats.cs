@@ -3,7 +3,7 @@ using Starfoundry.Sim;
 namespace Starfoundry.Ui;
 
 /// <summary>What a machine is doing, for the statistics panel (ADR 0075). Everything but <see cref="Working"/> costs production.</summary>
-public enum StallState { Working, LowPower, NoPower, MissingInput, OutputFull, NoDeposit, DepositEmpty, NoBelt, StorageFull, NoResearch, Off }
+public enum StallState { Working, LowPower, NoPower, MissingInput, OutputFull, NoDeposit, DepositEmpty, NoBelt, StorageFull, NoResearch, Off, FilterBlocked, WrongItem }
 
 /// <summary>How far back the statistics look.</summary>
 public enum StatsWindow { Minute, FiveMinutes }
@@ -182,7 +182,8 @@ public sealed class ProductionTracker
         if (m.Crafting) return running;
         var recipe = content.Recipes[m.Recipe];
         foreach (var o in recipe.Outputs)
-            if (net.MachineOutCount(m.Id, o.Item) + o.Count > 2 * o.Count) return (StallState.OutputFull, o.Item);
+            if (net.MachineOutCount(m.Id, o.Item) + o.Count > 2 * o.Count)
+                return net.FilterDeadEndItem(m.Id) is var held and >= 0 ? (StallState.FilterBlocked, held) : (StallState.OutputFull, o.Item);
         foreach (var i in recipe.Inputs)
             if (net.MachineInCount(m.Id, i.Item) < i.Count) return Starved(net, m.Id, i.Item);
         if (def.Role == MachineRole.Drill)
@@ -194,5 +195,17 @@ public sealed class ProductionTracker
     }
 
     private static (StallState, int) Starved(BeltNetwork net, int machine, int item) =>
-        net.FeedingSegmentCount(machine) == 0 ? (StallState.NoBelt, item) : (StallState.MissingInput, item);
+        net.FeedingSegmentCount(machine) == 0 ? (StallState.NoBelt, item)
+        : net.WaitingInputItem(machine) is var wrong and >= 0 && wrong != item && !Takes(net, machine, wrong) ? (StallState.WrongItem, wrong) // a mixed belt jams the input (ADR 0072)
+        : (StallState.MissingInput, item);
+
+    private static bool Takes(BeltNetwork net, int machine, int item)
+    {
+        var content = net.Content!;
+        var m = net.GetMachineInfo(machine);
+        var def = content.Machines[m.Type];
+        if (def.Turret is { } t) return t.AmmoItem == item;
+        if (def.Repairer is { } r) return r.Item == item;
+        return m.Recipe < 0 || content.Recipes[m.Recipe].Inputs.Any(i => i.Item == item);
+    }
 }

@@ -6,7 +6,8 @@ public readonly record struct ItemSample(int Segment, int Pos, ushort Type);
 /// <summary>Read-only geometry of a segment, for rendering.</summary>
 public readonly record struct SegmentInfo(
     int Id, int OriginX, int OriginY, int OriginZ, int DirX, int DirY, int DirZ,
-    int LengthCells, int Length, int Speed, BeltTier Tier, int Structure = 0);
+    int LengthCells, int Length, int Speed, BeltTier Tier, int Structure = 0,
+    bool Bridge = false, RouteMode Route = RouteMode.Even, Dir RouteDir = Dir.PosX, int RouteItem = -1);
 
 /// <summary>
 /// A network of belt segments with sources and sinks. Fully deterministic: fixed tick, integer
@@ -98,12 +99,13 @@ public sealed partial class BeltNetwork
         }
     }
 
-    public int AddSegment(int x, int y, int z, int dx, int dy, int dz, int lengthCells, BeltTier tier, int structure = 0)
+    public int AddSegment(int x, int y, int z, int dx, int dy, int dz, int lengthCells, BeltTier tier, int structure = 0, bool bridge = false)
     {
+        if (bridge && lengthCells != BridgeRules.Length) throw new ArgumentOutOfRangeException(nameof(lengthCells), "A bridge is three cells long.");
         CheckLocal(structure, x, y, z);
         if (lengthCells > 0) CheckLocal(structure, x + (long)dx * (lengthCells - 1), y + (long)dy * (lengthCells - 1), z + (long)dz * (lengthCells - 1));
         int id = _segs.Count;
-        _segs.Add(new BeltSegment(id, x, y, z, dx, dy, dz, lengthCells, tier, structure));
+        _segs.Add(new BeltSegment(id, x, y, z, dx, dy, dz, lengthCells, tier, structure) { Bridge = bridge });
         _alive++;
         _dirty = true;
         StructureVersion++;
@@ -148,6 +150,7 @@ public sealed partial class BeltNetwork
         if (_segs[to]!.FedBy >= 0) throw new InvalidOperationException("A segment fed by a machine cannot have input segments.");
         if (s.OutCount >= 2) throw new InvalidOperationException("A segment supports at most two outputs.");
         if (s.OutCount == 1 && s.Out[0] == to) throw new InvalidOperationException("Both outputs cannot target the same segment.");
+        if (LinksUnderBridge(from, to)) throw new InvalidOperationException("A bridge does not link to the cell it passes over.");
         s.Out[s.OutCount++] = to;
         _segs[to]!.Inputs.Add(from);
         _dirty = true;
@@ -165,6 +168,104 @@ public sealed partial class BeltNetwork
         FixMergeTurn(t);
         _dirty = true;
         StructureVersion++;
+    }
+
+    /// <summary>True when linking the two would join a bridge to the cell it passes over, which is under its deck and not beside its ends.</summary>
+    public bool LinksUnderBridge(int from, int to)
+    {
+        var s = Get(from);
+        var t = Get(to);
+        if (s.Structure != t.Structure) return false;
+        int n = s.Length / Units.CellUnits - 1;
+        return (s.Bridge && s.Middle == (t.OriginX, t.OriginY, t.OriginZ))
+            || (t.Bridge && t.Middle == (s.OriginX + s.DirX * n, s.OriginY + s.DirY * n, s.OriginZ + s.DirZ * n));
+    }
+
+    /// <summary>The bridge that passes over a local cell of a structure, or -1.</summary>
+    public int BridgeOver(int structure, int x, int y, int z)
+    {
+        foreach (var s in _segs)
+            if (s is { Bridge: true } && s.Structure == structure && s.Middle == (x, y, z)) return s.Id;
+        return -1;
+    }
+
+    /// <summary>
+    /// Sets how a split belt shares its items (ADR 0072). Even takes no side and no item, priority takes a side, a filter takes a side and an item.
+    /// The rule is kept whatever happens to the outputs: a filter never sends an item the wrong way, even with one side gone.
+    /// </summary>
+    public void SetRoute(int segment, RouteMode mode, Dir dir = Dir.PosX, int item = -1)
+    {
+        var s = Get(segment);
+        if (!Enum.IsDefined(mode) || !Dirs.IsValid(dir)) throw new ArgumentOutOfRangeException(nameof(mode));
+        if (mode == RouteMode.Even) dir = Dir.PosX;
+        if (mode != RouteMode.Filter) item = -1;
+        else if (Content is null || (uint)item >= (uint)Content.Items.Count) throw new ArgumentOutOfRangeException(nameof(item));
+        if (s.Route == mode && s.RouteDir == dir && s.RouteItem == item) return;
+        s.Route = mode;
+        s.RouteDir = dir;
+        s.RouteItem = item;
+        StructureVersion++;
+    }
+
+    /// <summary>The item held at the end of a belt that feeds the machine and cannot get in, or -1.</summary>
+    public int WaitingInputItem(int machine)
+    {
+        foreach (int id in GetMachine(machine).InputsFrom)
+        {
+            var s = _segs[id]!;
+            if (s.Count > 0 && s.Pos[s.Head] >= s.Length) return s.Type[s.Head];
+        }
+        return -1;
+    }
+
+    /// <summary>The item that a filter downstream of the machine's output belts holds because no output of it takes that item, or -1.</summary>
+    public int FilterDeadEndItem(int machine)
+    {
+        var m = GetMachine(machine);
+        var seen = new HashSet<int>();
+        var queue = new Queue<int>();
+        for (int k = 0; k < m.OutCount; k++) queue.Enqueue(m.OutBelts[k]);
+        while (queue.Count > 0)
+        {
+            int id = queue.Dequeue();
+            if (!seen.Add(id)) continue;
+            var s = _segs[id]!;
+            if (s.Route == RouteMode.Filter && s.OutCount > 0 && s.Count > 0 && s.Pos[s.Head] >= s.Length)
+            {
+                bool any = false;
+                for (int k = 0; k < s.OutCount; k++) any |= Takes(s, _segs[s.Out[k]]!, s.Type[s.Head]);
+                if (!any) return s.Type[s.Head];
+            }
+            for (int k = 0; k < s.OutCount; k++) queue.Enqueue(s.Out[k]);
+        }
+        return -1;
+    }
+
+    private static bool Takes(BeltSegment s, BeltSegment target, int type) =>
+        s.Route != RouteMode.Filter || s.IsMarked(target) == (type == s.RouteItem);
+
+    /// <summary>The output slot a segment tries at its <paramref name="t"/>-th attempt: round-robin, or the marked output first under priority.</summary>
+    private int OutputSlot(BeltSegment s, int t)
+    {
+        if (s.Route != RouteMode.Priority || s.OutCount < 2) return (s.RoundRobin + t) % s.OutCount;
+        int marked = s.IsMarked(_segs[s.Out[1]]!) ? 1 : 0;
+        return (marked + t) % s.OutCount;
+    }
+
+    /// <summary>The segment the front item of <paramref name="s"/> is heading for, or -1: what a merge asks to know who is waiting for it.</summary>
+    private int HeadingFor(BeltSegment s)
+    {
+        if (s.OutCount == 0) return -1;
+        if (s.Route == RouteMode.Even) return s.Out[s.RoundRobin % s.OutCount];
+        int first = -1;
+        for (int t = 0; t < s.OutCount; t++)
+        {
+            var target = _segs[s.Out[OutputSlot(s, t)]]!;
+            if (!Takes(s, target, s.Type[s.Head])) continue;
+            if (target.CanAccept) return target.Id;
+            if (first < 0) first = target.Id;
+        }
+        return first;
     }
 
     public bool IsConnected(int from, int to)
@@ -260,7 +361,7 @@ public sealed partial class BeltNetwork
     {
         var s = Get(id);
         return new SegmentInfo(s.Id, s.OriginX, s.OriginY, s.OriginZ, s.DirX, s.DirY, s.DirZ,
-            s.Length / Units.CellUnits, s.Length, s.Speed, s.Tier, s.Structure);
+            s.Length / Units.CellUnits, s.Length, s.Speed, s.Tier, s.Structure, s.Bridge, s.Route, s.RouteDir, s.RouteItem);
     }
 
     /// <summary>Copies every item into <paramref name="dst"/> and returns how many were written.</summary>
@@ -309,6 +410,7 @@ public sealed partial class BeltNetwork
             Mix(s.DirX); Mix(s.DirY); Mix(s.DirZ);
             if (s.Structure != 0) Mix(s.Structure); // mixed only when non-zero so worlds without structures hash as before
             Mix(s.Length); Mix((int)s.Tier);
+            if (s.Bridge || s.Route != RouteMode.Even) { Mix(-900); Mix(s.Bridge ? 1 : 0); Mix((int)s.Route); Mix((int)s.RouteDir); Mix(s.RouteItem); } // ADR 0072
             Mix(s.IsSink ? 1 : 0); Mix(s.SourcePattern?.Length ?? -1);
             Mix(s.MachineOut); Mix(s.FedBy);
             Mix(s.OutCount);
@@ -382,6 +484,8 @@ public sealed partial class BeltNetwork
                 if (s.Inputs.Count > 0 || s.SourcePattern is not null) Fail($"segment {id} is fed by a machine and also has other inputs");
                 if (!IsMachineAlive(s.FedBy) || Array.IndexOf(_machines[s.FedBy]!.OutBelts, id, 0, _machines[s.FedBy]!.OutCount) < 0) Fail($"segment {id} has a broken machine input link");
             }
+            if (s.Bridge && s.Length != BridgeRules.Length * Units.CellUnits) Fail($"bridge {id} is not three cells long");
+            if ((s.Route == RouteMode.Filter) != (s.RouteItem >= 0)) Fail($"segment {id} has a bad routing rule");
             if (s.OutCount is < 0 or > 2) Fail($"segment {id} has {s.OutCount} outputs");
             for (int k = 0; k < s.OutCount; k++)
             {
@@ -536,9 +640,9 @@ public sealed partial class BeltNetwork
 
         for (int t = 0; t < s.OutCount; t++)
         {
-            int slot = (s.RoundRobin + t) % s.OutCount;
+            int slot = OutputSlot(s, t);
             var target = _segs[s.Out[slot]]!;
-            if (!target.CanAccept) continue;
+            if (!Takes(s, target, s.Type[s.Head]) || !target.CanAccept) continue;
             if (target.Inputs.Count > 1 && HigherPriorityInputWaiting(s, target)) continue;
 
             int pos = overflow;
@@ -577,7 +681,7 @@ public sealed partial class BeltNetwork
             var other = _segs[target.Inputs[(target.MergeTurn + r) % n]]!;
             if (other.LastMoved == Tick) continue; // already processed: it either went through or could not
             if (other.Count > 0 && other.Pos[other.Head] + other.Speed >= other.Length
-                && other.OutCount > 0 && other.Out[other.RoundRobin % other.OutCount] == target.Id)
+                && HeadingFor(other) == target.Id)
                 return true;
         }
         return false;

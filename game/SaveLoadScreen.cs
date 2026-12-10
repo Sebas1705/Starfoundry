@@ -389,6 +389,8 @@ public partial class SaveLoadScreen : Control
         name.CustomMinimumSize = new Vector2(320, 0);
         _detail.AddChild(name);
 
+        // why it cannot be opened comes before the details, so it is read without scrolling (at 960x540 the end of the column is below the fold)
+        if (e.Meta is { } bad && _ctx.Compat(bad) != SaveCompat.Ok) _detail.AddChild(ProblemLabel(Loc.T(SaveCompatibility.Key(_ctx.Compat(bad)))));
         if (e.Meta is { } m)
         {
             var grid = new GridContainer { Columns = 2 };
@@ -411,7 +413,6 @@ public partial class SaveLoadScreen : Control
             Row("saves.d.system", m.System);
             Row("saves.d.date", SaveText.Date(e.When));
             _detail.AddChild(grid);
-            if (_ctx.Compat(m) != SaveCompat.Ok) _detail.AddChild(ProblemLabel(Loc.T(SaveCompatibility.Key(_ctx.Compat(m)))));
         }
         else _detail.AddChild(ProblemLabel(Loc.T(SaveCompatibility.Key(e.Problem ?? SaveProblem.Corrupt))));
         var file = UiKit.Text(11, UiTheme.Dim);

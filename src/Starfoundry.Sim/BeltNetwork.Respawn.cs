@@ -363,6 +363,8 @@ public sealed partial class BeltNetwork
         {
             if (seg is null || seg.Structure != station.Id) continue;
             if (paid && Content.Belts[(int)seg.Tier] is { } belt) Add(belt.CostPerCell, seg.Length / Units.CellUnits);
+            if (paid && seg.Bridge) Add(Content.BridgeCost, 1);
+            if (paid && seg.Route == RouteMode.Filter) Add(Content.FilterCost, 1);
             for (int k = 0; k < seg.Count; k++) { int item = seg.Type[seg.Index(k)]; if (item < total.Length) total[item]++; }
         }
 

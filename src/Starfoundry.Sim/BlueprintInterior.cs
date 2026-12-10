@@ -4,7 +4,13 @@ namespace Starfoundry.Sim;
 public readonly record struct BlueprintMachine(int X, int Y, int Z, int Type, int Recipe, int Turn = 0);
 
 /// <summary>A straight belt segment of a station blueprint: its first cell, direction, length in cells and tier.</summary>
-public readonly record struct BlueprintBelt(int X, int Y, int Z, Dir Dir, int Length, BeltTier Tier);
+public readonly record struct BlueprintBelt(
+    int X, int Y, int Z, Dir Dir, int Length, BeltTier Tier,
+    bool Bridge = false, RouteMode Route = RouteMode.Even, Dir RouteDir = Dir.PosX, int RouteItem = -1)
+{
+    /// <summary>The segment without its routing rule: what decides whether a blueprint keeps a belt or builds another (a rule change keeps it, ADR 0072).</summary>
+    public BlueprintBelt Frame => this with { Route = RouteMode.Even, RouteDir = Dir.PosX, RouteItem = -1 };
+}
 
 /// <summary>What a blueprint link joins: the end of one belt to the start of another (two of them off one belt make a splitter), the end of a belt to a machine, or a machine to the start of a belt.</summary>
 public enum BlueprintLinkKind : byte { BeltToBelt = 0, BeltToMachine = 1, MachineToBelt = 2 }
@@ -60,7 +66,7 @@ public sealed partial class BeltNetwork
             if (!IsAlive(id)) continue;
             var s = GetSegmentInfo(id);
             if (s.Structure != structure) continue;
-            belts.Add(new BlueprintBelt(s.OriginX, s.OriginY, s.OriginZ, DirOf(s.DirX, s.DirY, s.DirZ), s.LengthCells, s.Tier));
+            belts.Add(new BlueprintBelt(s.OriginX, s.OriginY, s.OriginZ, DirOf(s.DirX, s.DirY, s.DirZ), s.LengthCells, s.Tier, s.Bridge, s.Route, s.RouteDir, s.RouteItem));
             sids.Add(id);
         }
         machineIds = mids.ToArray();

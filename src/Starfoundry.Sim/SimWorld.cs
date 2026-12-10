@@ -123,7 +123,7 @@ public sealed partial class SimWorld
         {
             if (!network.IsAlive(id)) continue;
             var info = network.GetSegmentInfo(id);
-            if (!TryClaim(info.Id, info.OriginX, info.OriginY, info.OriginZ, info.DirX, info.DirY, info.DirZ, info.LengthCells, info.Structure))
+            if (!TryClaim(info.Id, info.OriginX, info.OriginY, info.OriginZ, info.DirX, info.DirY, info.DirZ, info.LengthCells, info.Structure, info.Bridge))
                 throw new ArgumentException($"Segment {id} overlaps another segment.", nameof(network));
         }
         for (int id = 0; id < network.MachineIdLimit; id++)
@@ -162,7 +162,8 @@ public sealed partial class SimWorld
         foreach (var d in Network.TakeDestroyedMachines()) ReleaseMachineCells(d.Structure, d.X, d.Y, d.Z, d.Type, d.Turn);
         // So do belts that fell with a destroyed module or station.
         foreach (var d in Network.TakeDestroyedSegments())
-            for (int k = 0; k < d.LengthCells; k++) RemoveCell(d.Structure, Key(d.OriginX + d.DirX * k, d.OriginY + d.DirY * k, d.OriginZ + d.DirZ * k));
+            for (int k = 0; k < d.LengthCells; k++)
+                if (!(d.Bridge && k == 1)) RemoveCell(d.Structure, Key(d.OriginX + d.DirX * k, d.OriginY + d.DirY * k, d.OriginZ + d.DirZ * k));
     }
 
     public void Step(int ticks)
@@ -228,6 +229,7 @@ public sealed partial class SimWorld
             var cells = Of(s.Structure);
             for (int k = 0; k < s.LengthCells; k++)
             {
+                if (s.Bridge && k == 1) continue; // the deck does not occupy its cell
                 long key = Key(s.OriginX + s.DirX * k, s.OriginY + s.DirY * k, s.OriginZ + s.DirZ * k);
                 if (!cells.TryAdd(key, id))
                     throw new InvalidOperationException($"Segment {id} overlaps another segment or machine.");
@@ -321,6 +323,10 @@ public sealed partial class SimWorld
     private ItemStack[] BeltCost(BeltTier tier) =>
         Network.Content?.Belts[(int)tier]?.CostPerCell ?? System.Array.Empty<ItemStack>();
 
+    /// <summary>What a segment cost beyond its cells: the bridge frame and the filter fitting (ADR 0072).</summary>
+    private ItemStack[] PartCost(SegmentInfo s) => Network.Content is not { } c ? System.Array.Empty<ItemStack>()
+        : (s.Bridge ? c.BridgeCost : System.Array.Empty<ItemStack>()).Concat(s.Route == RouteMode.Filter ? c.FilterCost : System.Array.Empty<ItemStack>()).ToArray();
+
     private Reject ApplySingle(int player, Command command, List<int> created, List<int> machines)
     {
         switch (command)
@@ -337,6 +343,7 @@ public sealed partial class SimWorld
                 Release(info);
                 Network.RemoveSegment(id);
                 if (Campaign) Network.RefundAt(player, info.Structure, BeltCost(info.Tier), info.LengthCells);
+                if (Campaign && PartCost(info) is { Length: > 0 } parts) Network.RefundAt(player, info.Structure, parts);
                 return Reject.None;
             }
 
@@ -357,7 +364,7 @@ public sealed partial class SimWorld
                 int lastY = f.OriginY + f.DirY * (f.LengthCells - 1);
                 int lastZ = f.OriginZ + f.DirZ * (f.LengthCells - 1);
                 int manhattan = Math.Abs(t.OriginX - lastX) + Math.Abs(t.OriginY - lastY) + Math.Abs(t.OriginZ - lastZ);
-                if (manhattan != 1) return Reject.NotAdjacent;
+                if (manhattan != 1 || Network.LinksUnderBridge(from, to)) return Reject.NotAdjacent;
                 Network.Connect(from, to);
                 return Reject.None;
             }
@@ -974,6 +981,7 @@ public sealed partial class SimWorld
         var cells = CellsFor(p.Structure, create: true)!;
         long key = Key(p.X, p.Y, p.Z);
         if (cells.ContainsKey(key)) return Reject.Overlap;
+        if (Network.BridgeOver(p.Structure, p.X, p.Y, p.Z) >= 0) return Reject.Overlap; // nothing but a belt across passes under a bridge
 
         if (Campaign)
         {
@@ -1019,7 +1027,12 @@ public sealed partial class SimWorld
 
         var cells = CellsFor(p.Structure, create: true)!;
         for (int k = 0; k < p.Length; k++)
-            if (cells.ContainsKey(Key(p.X + dx * k, p.Y + dy * k, p.Z + dz * k))) return Reject.Overlap;
+        {
+            int cx = p.X + dx * k, cy = p.Y + dy * k, cz = p.Z + dz * k;
+            if (cells.ContainsKey(Key(cx, cy, cz))) return Reject.Overlap;
+            int over = Network.BridgeOver(p.Structure, cx, cy, cz);
+            if (over >= 0 && (dy != 0 || Network.GetSegmentInfo(over) is var deck && deck.DirX * dx + deck.DirZ * dz != 0)) return Reject.Overlap; // only a belt across passes under
+        }
 
         if (Campaign)
         {
@@ -1236,7 +1249,7 @@ public sealed partial class SimWorld
         if (structure != 0 && cells.Count == 0) _structCells.Remove(structure);
     }
 
-    private bool TryClaim(int id, int x, int y, int z, int dx, int dy, int dz, int length, int structure = 0)
+    private bool TryClaim(int id, int x, int y, int z, int dx, int dy, int dz, int length, int structure = 0, bool bridge = false)
     {
         if (structure != 0 && length > 0)
         {
@@ -1247,6 +1260,7 @@ public sealed partial class SimWorld
         var cells = CellsFor(structure, create: true)!;
         for (int k = 0; k < length; k++)
         {
+            if (bridge && k == 1) continue; // a bridge passes over its middle cell (ADR 0072)
             if (!cells.TryAdd(Key(x + dx * k, y + dy * k, z + dz * k), id)) return false;
         }
         return true;
@@ -1255,6 +1269,6 @@ public sealed partial class SimWorld
     private void Release(SegmentInfo s)
     {
         for (int k = 0; k < s.LengthCells; k++)
-            RemoveCell(s.Structure, Key(s.OriginX + s.DirX * k, s.OriginY + s.DirY * k, s.OriginZ + s.DirZ * k));
+            if (!(s.Bridge && k == 1)) RemoveCell(s.Structure, Key(s.OriginX + s.DirX * k, s.OriginY + s.DirY * k, s.OriginZ + s.DirZ * k));
     }
 }

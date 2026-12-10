@@ -64,7 +64,12 @@ public static class BlueprintDesignFormat
         foreach (var m in it.Machines)
             sb.Append("machine=").Append(I(m.X)).Append(',').Append(I(m.Y)).Append(',').Append(I(m.Z)).Append(',').Append(content.Machines[m.Type].Id).Append(',').Append(m.Recipe < 0 ? "-" : content.Recipes[m.Recipe].Id).Append('\n');
         foreach (var b in it.Belts)
-            sb.Append("belt=").Append(I(b.X)).Append(',').Append(I(b.Y)).Append(',').Append(I(b.Z)).Append(',').Append(b.Dir).Append(',').Append(I(b.Length)).Append(',').Append(b.Tier).Append('\n');
+        {
+            sb.Append("belt=").Append(I(b.X)).Append(',').Append(I(b.Y)).Append(',').Append(I(b.Z)).Append(',').Append(b.Dir).Append(',').Append(I(b.Length)).Append(',').Append(b.Tier);
+            if (b.Bridge || b.Route != RouteMode.Even) // ADR 0072: four more fields, only when there is something to say
+                sb.Append(',').Append(b.Bridge ? 1 : 0).Append(',').Append(b.Route).Append(',').Append(b.RouteDir).Append(',').Append(b.RouteItem < 0 ? "-" : content.Items[b.RouteItem].Id);
+            sb.Append('\n');
+        }
         foreach (var l in it.Links)
         {
             (int X, int Y, int Z) F, T;
@@ -140,10 +145,19 @@ public static class BlueprintDesignFormat
                 }
                 case "belt":
                 {
-                    if (f.Length != 6 || !Int(f[0], out int x) || !Int(f[1], out int y) || !Int(f[2], out int z) || !Int(f[4], out int len)) return null;
+                    if (f.Length is not (6 or 10) || !Int(f[0], out int x) || !Int(f[1], out int y) || !Int(f[2], out int z) || !Int(f[4], out int len)) return null;
                     if (!Enum.TryParse<Dir>(f[3], out var dir) || !Enum.IsDefined(dir) || !Enum.TryParse<BeltTier>(f[5], out var tier) || !Enum.IsDefined(tier) || len < 1 || len > SimWorld.MaxSegmentCells) return null;
                     if (!beltCells.Add((x, y, z))) return null;
-                    belts.Add(new BlueprintBelt(x, y, z, dir, len, tier));
+                    var belt = new BlueprintBelt(x, y, z, dir, len, tier);
+                    if (f.Length == 10)
+                    {
+                        if (f[6] is not ("0" or "1") || !Enum.TryParse<RouteMode>(f[7], out var mode) || !Enum.IsDefined(mode) || !Enum.TryParse<Dir>(f[8], out var side) || !Enum.IsDefined(side)) return null;
+                        int item = -1;
+                        if (f[9] != "-") { item = content.Items.Select((it, i) => (it, i)).FirstOrDefault(p => p.it.Id == f[9]) is { it: not null } found ? found.i : -1; if (item < 0) return null; }
+                        if ((mode == RouteMode.Filter) != (item >= 0) || (f[6] == "1" && len != BridgeRules.Length)) return null;
+                        belt = belt with { Bridge = f[6] == "1", Route = mode, RouteDir = side, RouteItem = item };
+                    }
+                    belts.Add(belt);
                     break;
                 }
                 case "link":

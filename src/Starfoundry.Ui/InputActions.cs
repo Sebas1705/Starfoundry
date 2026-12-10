@@ -113,6 +113,10 @@ public static class InputActions
         new("bpDelete", new[] { "Delete", "X" }, Bp, HelpGroup.Blueprint, "tool:demolish"),
         new("bpMirror", new[] { "M" }, Bp, HelpGroup.Blueprint, "tool:mirror"),
         new("bpUpgrade", new[] { "U" }, Bp, HelpGroup.Blueprint, "tool:add"),
+        new("bpJunction", new[] { "Y" }, Bp, HelpGroup.Blueprint, "tool:pick"), // the floor plan's split belts (ADR 0072)
+        new("bpRoute", new[] { "H" }, Bp, HelpGroup.Blueprint, "belt:mk1"),
+        new("bpRouteSide", new[] { "J" }, Bp, HelpGroup.Blueprint, "tool:mirror"),
+        new("bpRouteItem", new[] { "K", "L" }, Bp, HelpGroup.Blueprint, "tool:store"),
         new("bpNudge", new[] { "Up", "Down", "Left", "Right" }, Bp, HelpGroup.Blueprint, "tool:move"),
         new("bpView", new[] { "T" }, Bp, HelpGroup.Blueprint, "tool:layer"),
         new("bpWalk", new[] { "B" }, Bp, HelpGroup.Blueprint, "tool:walk"),
@@ -240,7 +244,7 @@ public static class InputActions
     private static string CapText(string cap) => cap.StartsWith('@') ? Loc.T("key.cap." + cap[1..]) : cap;
 
     /// <summary>The F1 help: the intro and mouse text (not key bindings), then every action by group, generated from the table in the current language.</summary>
-    public static string HelpText(int lineWidth = 118)
+    public static string HelpText(int lineWidth = 126)
     {
         var sb = new StringBuilder();
         sb.Append(Loc.T("help.title")).Append("\n\n").Append(Loc.T("help.intro")).Append('\n');

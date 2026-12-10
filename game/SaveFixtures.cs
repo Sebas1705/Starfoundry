@@ -46,6 +46,9 @@ public static class SaveFixtures
         Put("from-the-future", Base("Saved by a newer game", SaveKind.Manual, SaveReasons.Manual, 900_000) with { }, null);
         // The one above gets a newer log version: rewrite it with the version raised.
         folder.Write("from-the-future", folder.Read("from-the-future") with { Meta = folder.Read("from-the-future").Meta with { LogVersion = CommandCodec.CurrentLogVersion + 1 } });
+        // The same log format, but a state laid out differently (ADR 0071): "made by another version of the game".
+        Put("other-version", Base("Made by another version of the game", SaveKind.Manual, SaveReasons.Manual, 950_000));
+        folder.Write("other-version", folder.Read("other-version") with { Meta = folder.Read("other-version").Meta with { StateLayout = SaveGame.StateLayout ^ 1UL } });
         byte[] damaged = SaveFile.Pack(new SaveParts(Base("Damaged", SaveKind.Manual, SaveReasons.Manual, 1_000_000), thumb, "", payload));
         damaged[damaged.Length / 2] ^= 0x55;
         File.WriteAllBytes(folder.PathOf("damaged-file"), damaged); n++;

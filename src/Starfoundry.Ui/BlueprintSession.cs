@@ -101,6 +101,7 @@ public sealed class BlueprintSession
         _selection.Clear(); Carrying = null; Kind = null; Tool = BlueprintTool.Select;
         FloorModule = null; PlanSelection = null;
         Interior.SetModules(k => Draft.Modules.TryGetValue(k, out var kind) ? kind : null, net.FreeBuilding, (a, b) => Draft.SameFloor(a, b));
+        Interior.CanBridge = net.HasAbility(Ability.Bridges);
         if (ship >= 0)
         {
             var st = net.GetStructure(ship);
@@ -398,7 +399,7 @@ public sealed class BlueprintSession
             case PlanTool.Select: PlanSelection = Interior.IsFree(cell) ? null : cell; Changed?.Invoke(); break;
             case PlanTool.Machine:
                 if (PlanMachine < 0) why = "designer.hint";
-                else if (Interior.MachineAt(cell) is not null) { PlanSelection = cell; Changed?.Invoke(); }
+                else if (Interior.MachineAt(cell) is not null || (Interior.BeltAt(cell) is { } split && Interior.IsJunction(split))) { PlanSelection = cell; Changed?.Invoke(); } // a click on a split belt selects it, to route it
                 else why = Interior.PlaceMachine(cell, PlanMachine, DefaultRecipe(PlanMachine), PlanTurn);
                 break;
             case PlanTool.Belt: why = Interior.PlaceBelt(new[] { cell }, PlanTier); break;
@@ -411,8 +412,82 @@ public sealed class BlueprintSession
     /// <summary>A drag of the Belt tool from one cell to another: a belt along the grid-snapped path.</summary>
     public string? PlanDrag((int X, int Y, int Z) from, (int X, int Y, int Z) to, bool zFirst = false)
     {
+        Interior.CanBridge = _world().Network.HasAbility(Ability.Bridges);
         var why = Interior.PlaceBelt(InteriorDraft.DragPath(from, to, zFirst), PlanTier);
         LastMessageKey = why;
+        return why;
+    }
+
+    // ---- routing split belts (ADR 0072) ------------------------------------------------------------------------------
+
+    /// <summary>The split belt that is selected, or null.</summary>
+    public BlueprintBelt? SelectedJunction =>
+        PlanSelection is { } c && Interior.MachineAt(c) is null && Interior.BeltAt(c) is { } b && Interior.IsJunction(b) ? b : null;
+
+    /// <summary>True when the world may fit filters.</summary>
+    public bool CanFilter => _world().Network.HasAbility(Ability.Sorting);
+
+    /// <summary>Selects the next split belt of the open module (the keyboard's way to a junction). Returns false when it has none.</summary>
+    public bool SelectNextJunction()
+    {
+        var cells = Interior.Junctions().Select(BeltNetwork.LastCell).Where(c => FloorModule is { } m && StationGrid.ModuleOfCell(c.X, c.Y, c.Z) == m).OrderBy(c => c.Z).ThenBy(c => c.X).ToList();
+        if (cells.Count == 0) return false;
+        int at = SelectedJunction is { } b ? cells.IndexOf(BeltNetwork.LastCell(b)) : -1;
+        PlanTool = PlanTool.Select;
+        PlanSelection = cells[(at + 1) % cells.Count];
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>The next rule of the selected junction: even, priority, filter (skipped while it is not researched).</summary>
+    public string? CycleRoute()
+    {
+        if (SelectedJunction is not { } b) return Routed(PlanReasons.NoSplit);
+        var next = b.Route switch { RouteMode.Even => RouteMode.Priority, RouteMode.Priority when CanFilter => RouteMode.Filter, _ => RouteMode.Even };
+        return SetRouteMode(next);
+    }
+
+    public string? SetRouteMode(RouteMode mode)
+    {
+        if (SelectedJunction is not { } b) return Routed(PlanReasons.NoSplit);
+        if (mode == RouteMode.Filter && b.Route != RouteMode.Filter && !CanFilter) return Routed(PlanReasons.Locked);
+        var sides = Interior.OutputSides((b.X, b.Y, b.Z));
+        var side = b.Route != RouteMode.Even ? b.RouteDir : sides.Count > 0 ? sides[0] : b.Dir;
+        int item = mode == RouteMode.Filter ? (b.RouteItem >= 0 ? b.RouteItem : 0) : -1;
+        return Routed(Interior.SetRoute(PlanSelection!.Value, mode, side, item));
+    }
+
+    /// <summary>Moves the mark of a priority or filter rule to the other output.</summary>
+    public string? SwapRouteSide()
+    {
+        if (SelectedJunction is not { } b || b.Route == RouteMode.Even) return Routed(PlanReasons.NoSplit);
+        var sides = Interior.OutputSides((b.X, b.Y, b.Z));
+        if (sides.Count == 0) return Routed(PlanReasons.NoSplit);
+        var next = sides[(sides.IndexOf(b.RouteDir) + 1) % sides.Count];
+        return Routed(Interior.SetRoute(PlanSelection!.Value, b.Route, next, b.RouteItem));
+    }
+
+    /// <summary>Sets what the selected junction filters; it becomes a filter when it was not one.</summary>
+    public string? SetRouteItem(int item)
+    {
+        if (SelectedJunction is not { } b) return Routed(PlanReasons.NoSplit);
+        if (b.Route != RouteMode.Filter && SetRouteMode(RouteMode.Filter) is { } why) return why;
+        b = SelectedJunction!.Value;
+        return Routed(Interior.SetRoute(PlanSelection!.Value, RouteMode.Filter, b.RouteDir, item));
+    }
+
+    /// <summary>The previous or next item of the filter.</summary>
+    public string? StepRouteItem(int step)
+    {
+        if (SelectedJunction is not { } b) return Routed(PlanReasons.NoSplit);
+        int n = _content.Items.Count;
+        return SetRouteItem(b.Route == RouteMode.Filter ? ((b.RouteItem + step) % n + n) % n : step > 0 ? 0 : n - 1);
+    }
+
+    private string? Routed(string? why)
+    {
+        LastMessageKey = why;
+        Changed?.Invoke();
         return why;
     }
 

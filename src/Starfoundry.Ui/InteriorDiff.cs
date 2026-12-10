@@ -22,6 +22,10 @@ public sealed class InteriorDiff
     private InteriorDiff(IReadOnlyList<BlueprintMachine> am, IReadOnlyList<BlueprintMachine> rm, IReadOnlyList<BlueprintBelt> ab, IReadOnlyList<BlueprintBelt> rb)
     { AddedMachines = am; RemovedMachines = rm; AddedBelts = ab; RemovedBelts = rb; }
 
+    /// <summary>Filter fittings put on and taken off belts that stay (ADR 0072).</summary>
+    public int FiltersFitted { get; private init; }
+    public int FiltersTaken { get; private init; }
+
     public int Added => AddedMachines.Count + AddedBelts.Count;
     public int Removed => RemovedMachines.Count + RemovedBelts.Count;
     public bool IsEmpty => Added + Removed == 0;
@@ -30,13 +34,15 @@ public sealed class InteriorDiff
     {
         var om = original.Machines.ToDictionary(m => (m.X, m.Y, m.Z, m.Type));
         var dm = draft.Machines.ToDictionary(m => (m.X, m.Y, m.Z, m.Type));
-        var ob = new HashSet<BlueprintBelt>(original.Belts);
-        var db = new HashSet<BlueprintBelt>(draft.Belts);
+        var ob = original.Belts.ToDictionary(b => b.Frame);
+        var db = draft.Belts.ToDictionary(b => b.Frame);
+        var staying = db.Where(p => ob.ContainsKey(p.Key)).Select(p => (Was: ob[p.Key].Route == RouteMode.Filter, Is: p.Value.Route == RouteMode.Filter)).ToList();
         return new InteriorDiff(
             draft.Machines.Where(m => !om.ContainsKey((m.X, m.Y, m.Z, m.Type))).ToList(),
             original.Machines.Where(m => !dm.ContainsKey((m.X, m.Y, m.Z, m.Type))).ToList(),
-            draft.Belts.Where(b => !ob.Contains(b)).ToList(),
-            original.Belts.Where(b => !db.Contains(b)).ToList());
+            draft.Belts.Where(b => !ob.ContainsKey(b.Frame)).ToList(),
+            original.Belts.Where(b => !db.ContainsKey(b.Frame)).ToList())
+        { FiltersFitted = staying.Count(s => s.Is && !s.Was), FiltersTaken = staying.Count(s => s.Was && !s.Is) };
     }
 
     /// <summary>The state a machine cell is drawn in: added (green), removed (red) or neither.</summary>
@@ -60,6 +66,16 @@ public sealed class InteriorDiff
             foreach (var c in content.Belts[(int)b.Tier]?.CostPerCell ?? Array.Empty<ItemStack>()) price[c.Item] = price.GetValueOrDefault(c.Item) + c.Count * b.Length;
         foreach (var b in RemovedBelts)
             foreach (var c in content.Belts[(int)b.Tier]?.CostPerCell ?? Array.Empty<ItemStack>()) refund[c.Item] = refund.GetValueOrDefault(c.Item) + c.Count * b.Length / 2;
+        void Part(ItemStack[] cost, int fitted, int taken)
+        {
+            foreach (var c in cost)
+            {
+                if (fitted > 0) price[c.Item] = price.GetValueOrDefault(c.Item) + c.Count * fitted;
+                if (taken > 0) refund[c.Item] = refund.GetValueOrDefault(c.Item) + c.Count / 2 * taken;
+            }
+        }
+        Part(content.BridgeCost, AddedBelts.Count(b => b.Bridge), RemovedBelts.Count(b => b.Bridge));
+        Part(content.FilterCost, FiltersFitted + AddedBelts.Count(b => b.Route == RouteMode.Filter), FiltersTaken + RemovedBelts.Count(b => b.Route == RouteMode.Filter));
         return (price, refund);
     }
 }

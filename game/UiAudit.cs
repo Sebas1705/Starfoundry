@@ -131,7 +131,9 @@ public static class UiAudit
             int size = b.GetThemeFontSize("font_size");
             float iconW = b.Icon is { } ic ? Math.Min(ic.GetWidth(), b.GetThemeConstant("icon_max_width") is > 0 and var m ? m : 999) + b.GetThemeConstant("h_separation") : 0f;
             float inner = b.Size.X - (b.GetThemeStylebox("normal")?.GetMinimumSize().X ?? 0f);
-            float w = font.GetStringSize(b.Text, HorizontalAlignment.Left, -1, size).X + iconW;
+            // a button that wraps its text only has to fit its widest word
+            float w = (b.AutowrapMode == TextServer.AutowrapMode.Off ? font.GetStringSize(b.Text, HorizontalAlignment.Left, -1, size).X
+                : b.Text.Split(' ', '\n').Max(word => font.GetStringSize(word, HorizontalAlignment.Left, -1, size).X)) + iconW;
             if (w > inner + 0.75f)
             {
                 bool cuts = b.ClipText || b.TextOverrunBehavior != TextServer.OverrunBehavior.NoTrimming;
