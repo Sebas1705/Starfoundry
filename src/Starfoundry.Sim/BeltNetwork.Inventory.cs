@@ -511,17 +511,19 @@ public sealed partial class BeltNetwork
         return 0;
     }
 
-    /// <summary>The fuel a reactor takes when its slot is empty, by its feed source (ADR 0035). The default draws the station stock and the hold as reactors always did.</summary>
+    /// <summary>The fuel a reactor takes when its slot is empty, by its feed source (ADR 0035). The default draws the station storage, then the hold when it is aboard.</summary>
     private int TakeFedFuel(Structure s, (int Mx, int My, int Mz) key)
     {
         var mode = s.FeedSources.Count == 0 ? FeedSource.Hold : s.FeedSources.TryGetValue(key, out var f) ? f : FeedSource.Hold;
         int intervals = 0;
+        // ADR 0070: a station's reactor reaches the hold and the person only while the owner's ship is docked at it; a ship's reactor has both aboard.
+        bool aboard = s.Kind != StructureKind.Station || ShipDockedAt(s.Owner, s.Id);
         if (mode is FeedSource.Hold or FeedSource.HoldThenInventory)
         {
             intervals = TakeFuelFromStock(s); // the station's stock first: its reactors and a docked ship's burn it before the hold
-            if (intervals == 0) intervals = TakeFuel(s.Owner);
+            if (intervals == 0 && aboard) intervals = TakeFuel(s.Owner);
         }
-        if (intervals == 0 && mode is FeedSource.Inventory or FeedSource.HoldThenInventory) intervals = TakeFuelFromInventory(s.Owner);
+        if (intervals == 0 && aboard && mode is FeedSource.Inventory or FeedSource.HoldThenInventory) intervals = TakeFuelFromInventory(s.Owner);
         return intervals;
     }
 

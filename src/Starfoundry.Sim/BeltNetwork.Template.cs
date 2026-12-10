@@ -28,6 +28,8 @@ public sealed partial class BeltNetwork
         }
         if (owner >= 0)
             foreach (var h in template.Hold) GiveItems(owner, h.Item, h.Count);
+        if (kind == StructureKind.Station && template.Stock is { } stock)
+            foreach (var h in stock) GiveStock(id, h.Item, h.Count);
         return id;
     }
 

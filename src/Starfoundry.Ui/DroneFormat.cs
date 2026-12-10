@@ -32,7 +32,7 @@ public static class DroneFormat
         if (s.Bays <= 0) return DroneState.NoBays;
         if (s.Deposit < 0) return DroneState.Idle;
         if (!s.PowerOk) return DroneState.NoPower;
-        if (s.WaitingForHold) return DroneState.HoldFull;
+        if (s.WaitingForRoom) return DroneState.HoldFull;
         return s.Working ? DroneState.Working : DroneState.Idle;
     }
 

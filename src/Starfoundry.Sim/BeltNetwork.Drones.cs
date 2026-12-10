@@ -2,12 +2,12 @@ namespace Starfoundry.Sim;
 
 /// <summary>State of the drone bays of a structure. Rate is items per minute from the assigned deposit at the current power.</summary>
 /// <param name="Bays">Drone bay modules of the structure.</param>
-/// <param name="Working">True while bays are mining: assigned, powered and with room in the owner's hold.</param>
+/// <param name="Working">True while bays are mining: assigned, powered and with room for the ore.</param>
 /// <param name="Deposit">The assigned deposit, or -1.</param>
 /// <param name="RatePerMinute">Items per minute the bays deliver while working (0 when unassigned or without power).</param>
-/// <param name="WaitingForHold">True when the owner's hold is at its mining limit, so the bays wait.</param>
+/// <param name="WaitingForRoom">True when the storage the bays fill (the station's, or the owner's hold aboard a ship) has no room for the ore, so they wait.</param>
 /// <param name="PowerOk">True when the structure has some power (satisfaction above zero).</param>
-public readonly record struct DroneStatus(int Bays, bool Working, int Deposit, int RatePerMinute, bool WaitingForHold, bool PowerOk);
+public readonly record struct DroneStatus(int Bays, bool Working, int Deposit, int RatePerMinute, bool WaitingForRoom, bool PowerOk);
 
 public sealed partial class BeltNetwork
 {
@@ -31,7 +31,8 @@ public sealed partial class BeltNetwork
         if (!StructureRules || bays == 0 || s.DroneDeposit < 0) return new DroneStatus(bays, false, s.DroneDeposit, 0, false, powerOk);
 
         var d = _deposits[s.DroneDeposit];
-        bool waiting = s.Owner >= 0 && _players.TryGetValue(s.Owner, out var p) && !DroneHoldHasRoom(p);
+        bool waiting = HasStorage(structure) ? !StockAcceptsDelivery(structure, d.Item)
+            : s.Owner >= 0 && _players.TryGetValue(s.Owner, out var p) && !DroneHoldHasRoom(p);
         int interval = DroneInterval(d);
         int rate = powerOk ? (int)((long)bays * 60 * Units.TicksPerSecond * s.Satisfaction / ((long)interval * DroneProgressScale)) : 0;
         return new DroneStatus(bays, powerOk && !waiting && d.Remaining > 0, s.DroneDeposit, rate, waiting, powerOk);
@@ -74,9 +75,9 @@ public sealed partial class BeltNetwork
     }
 
     /// <summary>
-    /// Drone bays mine their structure's assigned deposit for the owner (structure worlds only). Each bay's progress grows by the
+    /// Drone bays mine their structure's assigned deposit for the owner (structure worlds only), into the station's storage or, aboard a ship, the hold. Each bay's progress grows by the
     /// structure's power satisfaction (per mille) every tick; at <c>interval * 100 / density</c> ticks' worth it takes one item from the
-    /// deposit into the owner's hold, or waits at full progress while the hold is at its mining limit. A deposit that is empty or out of
+    /// deposit, or waits at full progress while there is no room for it. A deposit that is empty or out of
     /// range is unassigned.
     /// </summary>
     private void StepDrones()
@@ -103,13 +104,14 @@ public sealed partial class BeltNetwork
                 long acc = progress + s.Satisfaction;
                 if (acc >= need)
                 {
-                    if (d.Remaining > 0 && DroneHoldHasRoom(owner, d.Item))
+                    bool stored = HasStorage(s.Id);
+                    if (d.Remaining > 0 && (stored ? StockAcceptsDelivery(s.Id, d.Item) : DroneHoldHasRoom(owner, d.Item)))
                     {
                         d.Remaining--;
                         MinedByDrones++;
                         CountProduced(d.Item, 1);
                         CountMined(d.Item, 1);
-                        AddToHold(owner, d.Item, 1);
+                        if (stored) DeliverToStock(s.Id, d.Item); else AddToHold(owner, d.Item, 1);
                         acc -= need;
                     }
                     else acc = need; // waits, ready to deliver as soon as there is room

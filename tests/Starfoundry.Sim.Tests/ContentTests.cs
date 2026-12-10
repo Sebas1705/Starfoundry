@@ -34,6 +34,7 @@ internal static class TestContent
         var shipped = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "content", "core.json")))!.AsObject();
         var templates = root["structure_templates"]!.AsObject();
         templates["cold_station"] = shipped["structure_templates"]!["cold_station"]!.DeepClone();
+        templates["siege_station"]!["stock"] = shipped["structure_templates"]!["siege_station"]!["stock"]!.DeepClone(); // ADR 0070: its machines and reactor work from the station's storage
         return root.ToJsonString();
     }
 

@@ -258,7 +258,7 @@ public class HullShapeTests
             using var ms = new MemoryStream();
             CommandCodec.WriteLog(ms, new List<LoggedCommand> { new LoggedCommand(5, 0, c) }, C.Hash, GameMode.Sandbox, Seed, threats: false, structures: true);
             var log = ms.ToArray();
-            Assert.Equal(41, log[4]);
+            Assert.Equal(42, log[4]);
             CommandCodec.ReadLog(new MemoryStream(log), out _, out _, out _, out _, out _, out _, out var rules);
             Assert.False(rules.LegacyHullShapes);
             var old = (byte[])log.Clone();

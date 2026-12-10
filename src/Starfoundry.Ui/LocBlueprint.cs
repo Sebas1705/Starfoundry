@@ -173,7 +173,7 @@ public static partial class Loc
         ["bp.cost.free"] = ("Sin coste: construcción libre", "No cost: free building"),
         ["bp.cost.none"] = ("Sin coste", "No cost"),
         ["bp.cost.missing"] = ("Faltan {0}", "Missing {0}"),
-        ["bp.cost.pays"] = ("Se paga de la bodega y, después, de la reserva de la estación", "Paid from the hold, then from the station stock"),
+        ["bp.cost.pays"] = ("Se paga del almacén de la estación y, si tu nave está allí, de la bodega", "Paid from the station storage, then from your hold if your ship is there"),
         ["bp.stats.title"] = ("Estadísticas", "Stats"),
         ["bp.stat.power"] = ("Balance de energía", "Power balance"),
         ["bp.stat.mass"] = ("Masa", "Mass"),

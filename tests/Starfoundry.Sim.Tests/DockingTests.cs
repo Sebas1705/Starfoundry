@@ -348,8 +348,9 @@ public class DockingTests
 
         var tight = Dockable(out _, out int st);
         Ok(tight, DockWest(st));
+        tight.Network.GiveStock(st, C.ItemIndex("core:quartz"), DockRules.CoreStockCapacity - 60);
         tight.Network.GiveItems(0, Ingot, 70);
-        Ok(tight, new TransferItems(Ingot, 0, true)); // the core holds 60: the rest stays
+        Ok(tight, new TransferItems(Ingot, 0, true)); // sixty lots are left in the core: the rest stays
         Assert.Equal(60, tight.Network.StockCount(st, Ingot));
         Assert.Equal(10, tight.Network.HoldCount(0, Ingot));
         Assert.Equal(Reject.NoRoom, Run(tight, new TransferItems(Ingot, 5, true)));
@@ -559,7 +560,7 @@ public class DockingTests
         var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, log, C.Hash, GameMode.Sandbox, Seed, structures: true);
         byte[] bytes = ms.ToArray();
-        Assert.Equal(41, bytes[4]);
+        Assert.Equal(42, bytes[4]);
         Assert.Equal(log, CommandCodec.ReadLog(new MemoryStream(bytes)));
 
         // Older logs cannot hold them: the reader refuses, even inside a batch.

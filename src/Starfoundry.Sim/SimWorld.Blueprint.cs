@@ -110,7 +110,7 @@ public sealed partial class SimWorld
         var report = new DesignReport(Reject.None, cost, refund, added.Count, removed.Count, moved, partsAdded, partsRemoved);
         if (!apply) return report;
 
-        if (cost.Length > 0) Network.PayDesign(player, structure, cost);
+        if (cost.Length > 0) Network.PayBuildAt(player, structure, cost);
         if (plan is not null)
         {
             // Everything was checked above; the snapshot only guards against a rule the checks missed, so a refusal can never leave half a blueprint.
@@ -140,7 +140,7 @@ public sealed partial class SimWorld
             if (Network.SpanRules) Network.SetSpans(structure, spanPlan.Next);
         if (Network.ShapeRules) Network.SetShapes(structure, shapePlan);
         }
-        if (refund.Length > 0) Network.Refund(player, refund);
+        if (refund.Length > 0) Network.RefundAt(player, structure, refund);
         foreach (var (kind, n) in addedByKind)
             for (int i = 0; i < n; i++) Network.CountModuleBuilt(kind);
         return report;

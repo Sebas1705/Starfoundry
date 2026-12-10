@@ -709,17 +709,23 @@ public sealed partial class BeltNetwork
             var def = Content.Machines[m.Type].Unloader;
             if (def is null || !m.Powered) continue; // an unpowered tick does not even count down the interval
             if (m.TurretCooldown > 0) m.TurretCooldown--;
-            if (m.TurretCooldown > 0 || m.OutCount == 0 || m.Owner < 0 || !_players.TryGetValue(m.Owner, out var p)) continue;
-            if (p.Hold[def.Item] <= def.Reserve) continue;
+            bool stored = HasStorage(m.Structure); // ADR 0070: a station's port works on the station's storage
+            Player? p = null;
+            if (m.TurretCooldown > 0 || m.OutCount == 0 || m.Owner < 0 || (!stored && !_players.TryGetValue(m.Owner, out p))) continue;
+            if ((stored ? StockCount(m.Structure, def.Item) : p!.Hold[def.Item]) <= def.Reserve) continue;
 
             for (int k = 0; k < m.OutCount; k++)
             {
                 int index = (m.RoundRobin + k) % m.OutCount;
                 var belt = _segs[m.OutBelts[index]]!;
                 if (!belt.CanAccept) continue;
-                p.Hold[def.Item]--;
-                p.HoldTotal--;
-                HoldOut++;
+                if (stored) _structures[m.Structure].Stock![def.Item]--;
+                else
+                {
+                    p!.Hold[def.Item]--;
+                    p.HoldTotal--;
+                    HoldOut++;
+                }
                 Spawned++;
                 belt.PushTail(belt.Count == 0 ? 0 : belt.TailPos - Units.ItemSpacing, (ushort)def.Item);
                 m.RoundRobin = (index + 1) % m.OutCount;
@@ -917,10 +923,20 @@ public sealed partial class BeltNetwork
         Mode == GameMode.Campaign && Content is { } c &&
             c.BeltGated[(int)tier] && !c.Research.Any(n => _level[n.Index] > 0 && n.UnlockBelts.Contains(tier));
 
-    /// <summary>A depot hands items to its owner's hold while there is room; when the hold is full the belt waits.</summary>
+    /// <summary>A depot puts items into its station's storage (aboard a ship, into the owner's hold) while there is room; when it is full the belt waits.</summary>
     private bool TryFeedDepot(Machine depot, BeltSegment s, int item)
     {
         if (depot.Owner < 0 || item >= Content!.Items.Count) return false;
+        if (HasStorage(depot.Structure))
+        {
+            if (!StockAcceptsDelivery(depot.Structure, item)) return false;
+            DeliverToStock(depot.Structure, item);
+            s.PopFront();
+            s.Passed++;
+            DepotDelivered++;
+            MachineInputsConsumed++;
+            return true;
+        }
         var p = GetOrCreatePlayer(depot.Owner);
         long capacity = HoldCapacityUnits(p), used = HoldLoadUnits(p) + HoldReservedUnits(p);
         if (used + ItemUnits(item) > capacity) return false;

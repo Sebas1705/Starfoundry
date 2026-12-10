@@ -1911,6 +1911,14 @@ public partial class Play
             case MachineRole.Lab:
                 return Net.CurrentResearch < 0 ? L("status.labNone") : L("status.labWorking", Loc.Name("research", _content.Research[Net.CurrentResearch].Id));
             case MachineRole.Depot:
+                if (Net.HasStorage(m.Structure)) // ADR 0070: a station's depot fills the station's storage
+                {
+                    foreach (var item in _content.Items)
+                        if (Net.StockCount(m.Structure, item.Index) >= Net.StockItemCap(m.Structure))
+                            return L("status.depotCap", Loc.Name("item", item.Id), Net.StockCount(m.Structure, item.Index));
+                    if (Net.StockTotal(m.Structure) * 100L >= (long)Net.StockCapacity(m.Structure) * PlayerRules.DepotHoldLimitPercent) return L("status.depotFull");
+                    return L("status.depotOk");
+                }
                 if (HoldReading.Of(Net, Player).Full) return L("status.depotFull");
                 foreach (var item in _content.Items)
                     if (Net.HoldCount(Player, item.Index) >= PlayerRules.DepotItemCap)
@@ -1924,7 +1932,8 @@ public partial class Play
             {
                 var un = def.Unloader!;
                 if (Net.MachineOutputCount(m.Id) == 0) return L("status.unloaderNoBelt");
-                int held = Net.HoldCount(Player, un.Item);
+                bool stored = Net.HasStorage(m.Structure);
+                int held = stored ? Net.StockCount(m.Structure, un.Item) : Net.HoldCount(Player, un.Item);
                 return held > un.Reserve ? L("status.unloaderReady", held, un.Reserve) : L("status.unloaderEmpty", un.Reserve);
             }
             case MachineRole.Repairer:

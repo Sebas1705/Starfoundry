@@ -52,6 +52,9 @@ Example (illustrative): `iron_plate = 2 iron_ingot -> 1 plate, 2.0 s, 60 kW`.
 ## Heat (tier 3 and up)
 Machines emit heat; **radiator panels** reject it into space at a rate depending on exposed surface. Overheated machines throttle. This is the signature constraint that ties factory layout to ship-like design thinking, and it feeds the Remnant detection mechanic (see [06-threats-combat](06-threats-combat.md)).
 
+## Station storage (implemented, [ADR 0070](../adr/0070-a-station-works-from-its-own-storage.md))
+A machine, a drone bay or a reactor of a station works on that station's storage; the ship's hold is aboard the ship. Depots and station drones fill the storage (at most two fifths of it for one item, 90 percent in total), ore and cargo ports and reactors take from it, building in the station is paid from it first and refunds go back to it. Items move between hold and storage only when the ship is docked or within reach. Core 600 lots, dock module 100, fabrication bay 200, cargo module its hold capacity. Ships keep using their hold.
+
 ## Ship logistics
 - **Supply routes:** a route is an ordered list of docks with load and unload rules (item filter, amount, trigger: when full, when below N, on timer).
 - Routes are assigned to ships by the player or by a **dispatcher** station module that auto-assigns idle haulers.

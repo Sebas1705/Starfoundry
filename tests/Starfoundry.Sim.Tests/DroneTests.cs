@@ -45,7 +45,7 @@ public class DroneTests
         Assert.Equal(1, st.Bays);
         Assert.True(st.Working);
         Assert.True(st.PowerOk);
-        Assert.False(st.WaitingForHold);
+        Assert.False(st.WaitingForRoom);
         Assert.Equal(50, st.RatePerMinute); // 60 s * 30 ticks / 36 ticks
         Assert.Equal(d, w.Network.AssignedDeposit(s));
         w.ValidateInvariants();
@@ -101,7 +101,7 @@ public class DroneTests
         Assert.Equal(limit, w.Network.HoldTotal(0)); // exactly one item fitted, then it waits
         Assert.True(start < limit);
         var st = w.Network.DroneStatus(s);
-        Assert.True(st.WaitingForHold);
+        Assert.True(st.WaitingForRoom);
         Assert.False(st.Working);
         // Room appears: the waiting bay delivers at once.
         w.Network.Pay(0, new[] { new ItemStack(Ore, 5) });

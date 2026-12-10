@@ -32,11 +32,11 @@ public static class PowerRules
 
 /// <summary>Power state of a structure as of the last tick. Burn remaining is the most ticks any burning reactor has left.</summary>
 public readonly record struct PowerStatus(
-    int Production, int Demand, int SatisfactionPermille, int BurnRemainingTicks, int HydrogenInHold, bool Burning, int FuelCellsInHold = 0);
+    int Production, int Demand, int SatisfactionPermille, int BurnRemainingTicks, int Hydrogen, bool Burning, int FuelCells = 0);
 
 public sealed partial class BeltNetwork
 {
-    /// <summary>Power of a structure: what its reactors produce, what its machines need, and the owner's hydrogen. Structure 0 and
+    /// <summary>Power of a structure: what its reactors produce, what its machines need, and the fuel they can reach. Structure 0 and
     /// worlds without structure rules are always fully powered.</summary>
     public PowerStatus PowerStatus(int structure)
     {
@@ -44,8 +44,10 @@ public sealed partial class BeltNetwork
         var s = GetStructure(structure);
         int burn = 0;
         foreach (int r in s.BurnRemaining.Values) burn = Math.Max(burn, r);
-        int hydrogen = s.Owner >= 0 && Content is { FuelItem: >= 0 } c ? HoldCount(s.Owner, c.FuelItem) : 0;
-        int cells = s.Owner >= 0 && Content is { FuelCellItem: >= 0 } cc ? HoldCount(s.Owner, cc.FuelCellItem) : 0;
+        // The fuel the reactors can reach: aboard a ship the hold; for a station its storage, plus the hold while the ship is docked there.
+        bool station = HasStorage(structure);
+        int Fuel(int item) => item < 0 || s.Owner < 0 ? 0 : !station ? HoldCount(s.Owner, item) : StockCount(structure, item) + (ShipDockedAt(s.Owner, structure) ? HoldCount(s.Owner, item) : 0);
+        int hydrogen = Fuel(Content?.FuelItem ?? -1), cells = Fuel(Content?.FuelCellItem ?? -1);
         if (!StructureRules) return new PowerStatus(0, 0, PowerRules.FullSatisfaction, 0, hydrogen, false, cells);
         return new PowerStatus(s.PowerProduction, s.PowerDemand, s.Satisfaction, burn, hydrogen, burn > 0, cells);
     }

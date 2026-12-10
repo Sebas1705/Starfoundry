@@ -58,7 +58,7 @@ public class BlueprintStationTests
         w.Step();
         CommandCodec.WriteLog(ms, w.Log, C.Hash, GameMode.Campaign, Seed, threats: false, structures: true);
         var bytes = ms.ToArray();
-        Assert.Equal(41, bytes[4]);
+        Assert.Equal(42, bytes[4]);
         var back = CommandCodec.ReadLog(new MemoryStream(bytes), out _, out _, out _, out _, out _, out _, out var rules);
         Assert.False(rules.LegacyBlueprint);
         var read = Assert.IsType<ApplyBlueprint>(back.Single().Command);
@@ -79,7 +79,7 @@ public class BlueprintStationTests
     }
 
     [Fact]
-    public void A_station_blueprint_adds_and_removes_modules_pays_hold_then_stock_and_refunds_half()
+    public void A_station_blueprint_adds_and_removes_modules_pays_storage_then_hold_and_refunds_half_into_storage()
     {
         var (w, st) = Make();
         var net = w.Network;
@@ -99,20 +99,20 @@ public class BlueprintStationTests
         Assert.Equal(needPlate, report.Cost.First(s => s.Item == plate).Count);
         Assert.Equal(Reject.None, Run(w, new ApplyBlueprint(st, draft)));
         Assert.Equal(ModuleKind.Defence, net.GetStructure(st).Modules[(0, 0, 1)]);
-        // plates: the hold pays first (it had holdPlate), the stock the rest; ingots the same
-        Assert.Equal(Math.Max(0, holdPlate - needPlate), net.HoldCount(0, plate));
-        Assert.Equal(stockPlate - Math.Max(0, needPlate - holdPlate), net.StockCount(st, plate));
-        Assert.Equal(Math.Max(0, holdIngot - needIngot), net.HoldCount(0, ingot));
-        Assert.Equal(stockIngot - Math.Max(0, needIngot - holdIngot), net.StockCount(st, ingot));
+        // ADR 0070: the station's storage pays first, the hold (the ship is at the station) the rest; ingots the same
+        Assert.Equal(Math.Max(0, stockPlate - needPlate), net.StockCount(st, plate));
+        Assert.Equal(holdPlate - Math.Max(0, needPlate - stockPlate), net.HoldCount(0, plate));
+        Assert.Equal(Math.Max(0, stockIngot - needIngot), net.StockCount(st, ingot));
+        Assert.Equal(holdIngot - Math.Max(0, needIngot - stockIngot), net.HoldCount(0, ingot));
         Assert.Equal(1, net.ModulesBuilt(ModuleKind.Defence));
 
-        // removing it refunds half, in the hold
-        int holdBefore = net.HoldCount(0, plate);
+        // removing it refunds half, into the station's storage
+        int stockBefore = net.StockCount(st, plate);
         var undo = Without(w, st, (0, 0, 1));
         var rep = w.CheckBlueprint(0, st, undo);
         Assert.Equal(needPlate / 2, rep.Refund.First(s => s.Item == plate).Count);
         Assert.Equal(Reject.None, Run(w, new ApplyBlueprint(st, undo)));
-        Assert.Equal(holdBefore + needPlate / 2, net.HoldCount(0, plate));
+        Assert.Equal(stockBefore + needPlate / 2, net.StockCount(st, plate));
         Assert.DoesNotContain(ModuleKind.Defence, net.GetStructure(st).Modules.Values);
         w.Network.ValidateInvariants();
     }

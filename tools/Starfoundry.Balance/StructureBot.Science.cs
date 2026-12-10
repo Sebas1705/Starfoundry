@@ -30,7 +30,7 @@ public sealed partial class StructureBot
         Goal("science: power for the wings");
         FetchCarbon(18, "carbon for two more station reactors");
         foreach (var (x, y, z) in new[] { (0, -1, 1), (1, -1, 1) })
-            if (Need(new[] { new ItemStack(Item("core:carbon"), 8) }, "carbon for a wing reactor")) PlaceModule(_station, x, y, z, ModuleKind.Reactor);
+            if (Need(new[] { new ItemStack(Item("core:carbon"), 8) }, "carbon for a wing reactor", at: _station)) PlaceModule(_station, x, y, z, ModuleKind.Reactor);
 
         // The plasma drive (ADR 0033) needs thrust vectoring, which needs ion thrusters: both are plates and carbon, so they come first.
         ResearchNow("core:ion_thrusters");
@@ -67,7 +67,7 @@ public sealed partial class StructureBot
     private void EnsureMetals(int science)
     {
         int need = science * 2 + 10;
-        if (Have("core:quartz") >= need && Have("core:nickel_ore") >= need) return;
+        if (Total("core:quartz") >= need && Total("core:nickel_ore") >= need) return;
         if (!Expedition("quartz and nickel ore for science", ("core:quartz", Math.Min(need + 40, 160)), ("core:nickel_ore", Math.Min(need + 40, 160))))
             Stuck("the science expedition did not bring enough quartz and nickel ore");
     }
@@ -75,8 +75,8 @@ public sealed partial class StructureBot
     /// <summary>Ice (two per biomass) and carbon (one) for the greenhouse; the home drones keep the ice coming, the rest is hand mined.</summary>
     private void EnsureBiomassInputs(int science)
     {
-        if (Have("core:carbon") < science + 20) FetchCarbon(science + 30, "carbon for biomass");
-        if (Have("core:ice") < science * 2 + 10 && FindDeposit(Item("core:ice"), 0) >= 0) Gather(Item("core:ice"), science * 2 + 30, "ice for biomass", 0);
+        if (Total("core:carbon") < science + 20) FetchCarbon(science + 30, "carbon for biomass");
+        if (Total("core:ice") < science * 2 + 10 && FindDeposit(Item("core:ice"), 0) >= 0) Gather(Item("core:ice"), science * 2 + 30, "ice for biomass", 0);
     }
 
     /// <summary>A wing of <paramref name="bays"/> fabrication bays side by side at module row z = <paramref name="mz"/>, starting in the column of the station core.</summary>

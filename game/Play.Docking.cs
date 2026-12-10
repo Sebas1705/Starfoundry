@@ -155,17 +155,28 @@ public partial class Play
         _transferToast = true;
     }
 
-    /// <summary>Period: moves the stock into the hold as far as it fits, the reactor fuel first.</summary>
+    /// <summary>Hydrogen the load key leaves the ship with; the rest stays in the storage for the station's own reactors.</summary>
+    private const int LoadFuelTarget = 40;
+
+    /// <summary>Period: moves the storage into the hold as far as it fits, the reactor fuel first (up to <see cref="LoadFuelTarget"/>). What the
+    /// station's own ports take stays where the factory needs it (ADR 0070); the inventory panel moves anything.</summary>
     private void LoadKey()
     {
         if (!IsDockedNow || !Net.TryGetDock(Player, out var dock)) return;
         int fuel = _content.FuelItem, cell = _content.FuelCellItem;
-        var order = new List<int>();
-        if (fuel >= 0) order.Add(fuel);
-        if (cell >= 0) order.Add(cell);
-        order.AddRange(_content.Items.Select(i => i.Index).Where(i => i != fuel && i != cell));
-        foreach (int i in order)
-            if (Net.StockCount(dock.Station, i) > 0) Send(new TransferItems(i, 0, false));
+        var taken = new HashSet<int>();
+        for (int id = 0; id < Net.MachineIdLimit; id++)
+            if (Net.IsMachineAlive(id) && Net.GetMachineInfo(id) is var m && m.Structure == dock.Station && _content.Machines[m.Type].Unloader is { } u)
+                taken.Add(u.Item);
+        foreach (int i in new[] { fuel, cell })
+        {
+            if (i < 0) continue;
+            int want = Math.Min(Net.StockCount(dock.Station, i), LoadFuelTarget - Net.HoldCount(Player, i));
+            if (want > 0) Send(new TransferItems(i, want, false));
+        }
+        foreach (var item in _content.Items)
+            if (item.Index != fuel && item.Index != cell && !taken.Contains(item.Index) && Net.StockCount(dock.Station, item.Index) > 0)
+                Send(new TransferItems(item.Index, 0, false));
         _transferToast = true;
     }
 

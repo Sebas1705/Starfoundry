@@ -8,6 +8,10 @@ How this file is kept: every pull request that a player can notice adds one line
 
 First public build: no version has been released yet (`VERSION` is 0.1.0). The list below summarises the work merged so far, from the conventional commits of `main`.
 
+### Changed
+
+- A station works from its own storage ([ADR 0070](docs/adr/0070-a-station-works-from-its-own-storage.md)): depots and station drones fill it, ore and cargo ports, reactors and building take from it, and the ship's hold counts only when the ship is there. Fly or dock to move ore, ice and fuel in; the inventory panel shows the storage from afar, and tips and status lines say why a station stalls. Station capacities grow (core 600). Command logs move to version 42 and older saves with factories are no longer loadable.
+
 ### Added
 
 - Production statistics ([ADR 0075](docs/adr/0075-production-statistics-read-the-simulation.md)): a Statistics tab in the ship computer (`F4`, rebindable) shows what was made and used of each item per minute over the last minute or five (`R`), and which machines are stalled and why (missing input, no input belt, full output, no or low power, no deposit, no research, no recipe), with the share of the time. It never scrolls: `PgUp`/`PgDn` turn the page. No save or command-log change.

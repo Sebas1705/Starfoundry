@@ -62,7 +62,7 @@ Act for the commanding player ([ADR 0005](../adr/0005-campaign-economy-hold-cost
 
 `StartMining` and `LinkDeposit` need the deposit to be revealed (NotDiscovered); `LinkDeposit` also needs the drill within 16 cells of it (OutOfRange). `StartMining` also needs the ship within 6 cells of the deposit (OutOfRange). In campaign mode, placing or removing belts and machines needs the ship within 24 cells (OutOfRange).
 
-In **campaign** mode the build commands also enforce costs and locks: `PlaceSegment` and `PlaceMachine` take their cost from the commanding player's hold (NotEnoughItems), reject locked belt tiers, machines and recipes (Locked), and `RemoveSegment` and `RemoveMachine` refund it. `SetSource` and the free extractor are sandbox only. Ship machine types cannot be placed in the world (NotPlaceable).
+In **campaign** mode the build commands also enforce costs and locks: `PlaceSegment` and `PlaceMachine` take their cost from the commanding player's hold, and for a station of a structure world from its storage first and then from the hold if the ship is there ([ADR 0070](../adr/0070-a-station-works-from-its-own-storage.md)) (NotEnoughItems), reject locked belt tiers, machines and recipes (Locked), and `RemoveSegment` and `RemoveMachine` refund it. `SetSource` and the free extractor are sandbox only. Ship machine types cannot be placed in the world (NotPlaceable).
 
 ## Rules
 - Commands apply at the start of the next tick, in submission order. Two commands for the same cell resolve by that order.

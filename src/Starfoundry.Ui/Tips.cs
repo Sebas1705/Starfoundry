@@ -42,6 +42,7 @@ public sealed class Tips
 
         // In priority order: what hurts first, then what helps.
         if (!_shown.Contains("needEngine") && net.StructureRules && ShipMissingEngineOrCockpit(net, player)) return Show("needEngine", "learn.needEngine", now);
+        if (!_shown.Contains("stationFuel") && net.StructureRules && DryStationWithFuelAboard(net, player)) return Show("stationFuel", "learn.stationFuel", now);
         if (!_shown.Contains("noFuel") && net.StructureRules && ShipHasReactor(net, player) && HydrogenInHold(net, player) <= 3) return Show("noFuel", "learn.noFuel", now);
         if (!_shown.Contains("lowPower") && net.StructureRules && net.ShipStructure(player) >= 0 && HydrogenInHold(net, player) == 0
             && net.ShipPower(player).SatisfactionPermille < PowerRules.FullSatisfaction) return Show("lowPower", "learn.lowPower", now);
@@ -60,6 +61,8 @@ public sealed class Tips
         // Structure worlds: ports are free and the starter ship already has an iron ore port, so the tip is about any other ore piling up in the hold.
         if (!_shown.Contains("portOre") && net.StructureRules && OreWithoutPort(net, player) is var ore and >= 0)
             return Show("portOre", "learn.portOre", now, Loc.Name("item", _content.Items[ore].Id), HoldCountOf(net, player, ore));
+        if (!_shown.Contains("unload") && net.StructureRules && OreTheStationWaitsFor(net, player) is var wanted and >= 0)
+            return Show("unload", "learn.unload", now, Loc.Name("item", _content.Items[wanted].Id));
         // Last: a free port of your station is close, and you have not been told you can dock.
         if (!_shown.Contains("dock") && net.StructureRules && net.TryFindDockCandidate(player, DockTipCells, out _)) return Show("dock", "learn.dock", now);
         if (!_shown.Contains("port") && !net.StructureRules && net.IsResearched(_content.ResearchIndex("core:jump_drive")) && !Has(net, MachineRole.Unloader)
@@ -115,6 +118,34 @@ public sealed class Tips
         foreach (var st in net.Structures())
             if (st.Owner == player && net.StationHasNoReactor(st.Id)) return true;
         return false;
+    }
+
+    /// <summary>A station reactor with nothing to burn while the ship carries hydrogen and is not docked there (ADR 0070).</summary>
+    private bool DryStationWithFuelAboard(BeltNetwork net, int player)
+    {
+        if (HydrogenInHold(net, player) == 0) return false;
+        int cracked = _content.FuelItem, cell = _content.FuelCellItem;
+        foreach (var st in net.Structures())
+        {
+            if (st.Owner != player || st.Kind != StructureKind.Station || !st.Modules.Values.Any(ModuleKindIds.IsReactor)) continue;
+            if (net.TryGetDock(player, out var dock) && dock.Station == st.Id) continue;
+            var power = net.PowerStatus(st.Id);
+            if (!power.Burning && (cracked < 0 || net.StockCount(st.Id, cracked) == 0) && (cell < 0 || net.StockCount(st.Id, cell) == 0)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>An item a station port waits for (its storage has none) while the hold carries a load of it; returns the item index, or -1.</summary>
+    private int OreTheStationWaitsFor(BeltNetwork net, int player)
+    {
+        for (int id = 0; id < net.MachineIdLimit; id++)
+        {
+            if (!net.IsMachineAlive(id)) continue;
+            var m = net.GetMachineInfo(id);
+            if (!net.HasStorage(m.Structure) || net.GetStructure(m.Structure).Owner != player || _content.Machines[m.Type].Unloader is not { Item: >= 0 } u) continue;
+            if (net.StockCount(m.Structure, u.Item) <= u.Reserve && net.HoldCount(player, u.Item) >= PortTipOreCount * 2) return u.Item;
+        }
+        return -1;
     }
 
     /// <summary>Ore held in quantity that has no port to put it on a belt (structure worlds); returns its item index, or -1.</summary>

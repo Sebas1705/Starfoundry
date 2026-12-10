@@ -11,7 +11,7 @@ public static partial class Loc
         ["item.core:resonant_crystal"] = ("cristal resonante", "resonant crystal"),
         ["item.core:focus_lens"] = ("lente de enfoque", "focus lens"),
         ["machine.core:crystal_unloader"] = ("puerto de cristal", "crystal port"),
-        ["build.desc.core:crystal_unloader"] = ("Saca cristales resonantes de tu bodega a una cinta (para la lente de enfoque).", "Takes resonant crystals out of your hold onto a belt (for the focus lens)."),
+        ["build.desc.core:crystal_unloader"] = ("Saca cristales resonantes del almacén de la estación a una cinta (para la lente de enfoque).", "Takes resonant crystals out of the station storage onto a belt (for the focus lens)."),
         ["recipe.core:make_carbon_fiber"] = ("tejer fibra de carbono", "weave carbon fibre"),
         ["recipe.core:make_composite_plate"] = ("fabricar placa compuesta", "make composite plate"),
         ["recipe.core:make_coolant"] = ("destilar refrigerante", "distil coolant"),

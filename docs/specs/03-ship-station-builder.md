@@ -27,6 +27,8 @@ Sockets are typed (internal, external, hardpoint, engine, utility). Modules decl
 - **Utility:** scanner, sensor mast, repair beam, cloak plate (tier 4).
 - **Cosmetic:** paint, decals, lights, interior props.
 
+A station keeps its own storage, which its factory works from; a ship keeps its hold ([ADR 0070](../adr/0070-a-station-works-from-its-own-storage.md)). A station blueprint is paid from the storage first, then from the hold if the ship is there.
+
 ## Stats model
 Derived, not hand-set, so trade-offs are real:
 - mass = hull + sum(modules + cargo carried)

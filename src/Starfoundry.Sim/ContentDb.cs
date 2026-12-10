@@ -1065,7 +1065,7 @@ public sealed class ContentDb
     private static StructureTemplate LoadTemplate(JsonElement t, string owner, StructureContent kinds, List<MachineDef> machineDefs,
         List<RecipeDef> recipeDefs, Dictionary<string, BeltTier> beltIds, Dictionary<string, int> itemIds, bool floorBuilding)
     {
-        RequireObject(t, owner, "modules", "machines", "belts", "hold", "spans");
+        RequireObject(t, owner, "modules", "machines", "belts", "hold", "spans", "stock");
         var kindNames = Enum.GetValues<ModuleKind>().ToDictionary(ModuleKindIds.Id);
         var modules = new List<TemplateModule>();
         var moduleKinds = new Dictionary<(int, int, int), ModuleKind>();
@@ -1214,7 +1214,8 @@ public sealed class ContentDb
         var hold = t.TryGetProperty("hold", out _) ? Stacks(t, "hold", owner, itemIds, allowEmpty: true, max: MaxCostStack) : System.Array.Empty<ItemStack>();
         long capacity = moduleKinds.Values.Sum(k => (long)kinds.HoldCapacity(k)), held = hold.Sum(s => (long)s.Count);
         if (held > capacity) throw new InvalidDataException($"The starting hold of {owner} ({held} items) is larger than its cargo capacity ({capacity}).");
-        return new StructureTemplate(modules.ToArray(), machines.ToArray(), belts.ToArray(), hold, spans.Count > 0 ? spans.ToArray() : null);
+        var stock = t.TryGetProperty("stock", out _) ? Stacks(t, "stock", owner, itemIds, allowEmpty: true, max: MaxCostStack) : System.Array.Empty<ItemStack>();
+        return new StructureTemplate(modules.ToArray(), machines.ToArray(), belts.ToArray(), hold, spans.Count > 0 ? spans.ToArray() : null, stock.Length > 0 ? stock : null);
     }
 
     internal static int IntInternal(JsonElement e, string name, string owner, int min, int max) => Int(e, name, owner, min, max);
@@ -1412,6 +1413,7 @@ public sealed class ContentDb
             Mix(ship.Belts.Length);
             foreach (var b in ship.Belts) { Mix(b.X); Mix(b.Y); Mix(b.Z); Mix((int)b.Dir); Mix(b.Length); Mix((int)b.Tier); Mix(b.From); Mix(b.To); }
             if (ship.Hold.Length > 0) MixStacks(ship.Hold);
+            if (ship.Stock is { } start) { Mix(-70); MixStacks(start); }
             // Large modules and turned machines hash only when present, so older templates hash as before.
             if (ship.Spans is { Length: > 0 }) { Mix(-71); foreach (var sp in ship.Spans) { Mix(sp.Mx); Mix(sp.My); Mix(sp.Mz); Mix(sp.Size); } }
             foreach (var m in ship.Machines) if (m.Turn != 0) { Mix(-72); MixStr(m.Name); Mix(m.Turn); }
