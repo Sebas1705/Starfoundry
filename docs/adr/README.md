@@ -74,6 +74,7 @@ One decision per file, `NNNN-slug.md`. An accepted ADR is never rewritten; add a
 | [0068](0068-a-lost-ship-is-rebuilt-and-a-lost-station-leaves-salvage.md) | A lost ship is rebuilt and a lost station leaves salvage; log version 40 | accepted | 2026-12-04 |
 | [0069](0069-a-shorter-opening-fair-outliers-and-research-that-does-something.md) | A shorter opening, fairer outliers and research that does something; log version 41 | accepted | 2026-12-04 |
 | [0070](0070-a-station-works-from-its-own-storage.md) | A station works from its own storage; log version 42 | accepted | 2026-12-10 |
+| [0071](0071-saves-are-a-state-snapshot-and-a-command-tail.md) | A save is a snapshot of the whole state plus the command tail: load time no longer grows with play time; saves do not outlive a change of the state layout | accepted | 2026-12-10 |
 | [0075](0075-production-statistics-read-the-simulation.md) | Production statistics are read from the running world; the simulation only counts what is used, outside the state hash | accepted | 2026-12-10 |
 
 ## Template

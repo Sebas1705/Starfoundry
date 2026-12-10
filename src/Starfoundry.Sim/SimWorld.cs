@@ -20,9 +20,9 @@ public sealed partial class SimWorld
     /// <summary>Occupied local cells of every structure other than 0, with the same value encoding as <see cref="_cells"/>.
     /// Sorted by structure id; an entry exists only while it holds at least one cell.</summary>
     private readonly SortedDictionary<int, Dictionary<long, int>> _structCells = new();
-    private readonly Queue<(int Player, Command Command)> _queue = new();
-    private readonly List<LoggedCommand> _log = new();
-    private readonly List<CommandResult> _results = new();
+    [NotSaved] private readonly Queue<(int Player, Command Command)> _queue = new(); // a save carries it in its command tail
+    [NotSaved] private readonly List<LoggedCommand> _log = new();
+    [NotSaved] private readonly List<CommandResult> _results = new();
 
     /// <summary>The underlying network. Read it freely (rendering, queries); change it only through commands.</summary>
     public BeltNetwork Network { get; }
@@ -38,6 +38,9 @@ public sealed partial class SimWorld
     public IReadOnlyList<LoggedCommand> Log => _log;
 
     public int PendingCommands => _queue.Count;
+
+    /// <summary>Commands submitted and not applied yet, as they would be logged by the next tick.</summary>
+    internal IEnumerable<LoggedCommand> Pending => _queue.Select(q => new LoggedCommand(Network.Tick, q.Player, q.Command));
 
     public SimWorld(ContentDb? content = null, GameMode mode = GameMode.Sandbox) : this(new BeltNetwork(content, mode)) { }
 
@@ -110,7 +113,7 @@ public sealed partial class SimWorld
         WorldRules? rules = null) =>
         Replay(log, ticks, initial: CreateScenario(content, catalog, scenarioId, seed, rules));
 
-    private readonly List<int> _revealed = new();
+    [NotSaved] private readonly List<int> _revealed = new();
 
     /// <summary>Wraps an existing network (for example a scenario), indexing the cells its segments and machines occupy.</summary>
     public SimWorld(BeltNetwork network)

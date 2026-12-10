@@ -19,7 +19,7 @@ public class SaveFilesTests : IDisposable
     private SaveFolder Folder() => new(_dir);
 
     private static SaveMeta Meta(string name, SaveKind kind = SaveKind.Manual, string game = "g1", long at = 1000, string reason = SaveReasons.Manual) =>
-        new() { Name = name, Kind = kind, Reason = reason, GameId = game, SavedAt = at, Seed = 42, Ticks = 900, Wave = 2, System = "Vega-3", Preset = "normal", PlaySeconds = 65.5, ContentHash = 0xABCDEF0123456789UL, LogVersion = CommandCodec.CurrentLogVersion };
+        new() { Name = name, Kind = kind, Reason = reason, GameId = game, SavedAt = at, Seed = 42, Ticks = 900, Wave = 2, System = "Vega-3", Preset = "normal", PlaySeconds = 65.5, ContentHash = 0xABCDEF0123456789UL, LogVersion = CommandCodec.CurrentLogVersion, StateLayout = SaveGame.StateLayout };
 
     private static SaveParts Parts(string name, SaveKind kind = SaveKind.Manual, string game = "g1", long at = 1000, string reason = SaveReasons.Manual, byte[]? payload = null) =>
         new(Meta(name, kind, game, at, reason), new byte[] { 1, 2, 3 }, "goals text", payload ?? new byte[] { 9, 8, 7, 6 });
@@ -87,7 +87,7 @@ public class SaveFilesTests : IDisposable
     public void A_replayed_slot_gives_the_same_checksum()
     {
         var (bytes, checksum, tick) = RealSave(threats: true, steps: 200);
-        var packed = SaveFile.Pack(new SaveParts(Meta("Real") with { Ticks = tick, ContentHash = SaveFile.ContentHashOf(bytes), LogVersion = SaveFile.LogVersionOf(bytes) }, Array.Empty<byte>(), "", bytes));
+        var packed = SaveFile.Pack(new SaveParts(Meta("Real") with { Ticks = tick, ContentHash = SaveFile.ContentHashOf(bytes), LogVersion = SaveFile.LogVersionOf(bytes), StateLayout = SaveFile.StateLayoutOf(bytes) }, Array.Empty<byte>(), "", bytes));
         var parts = SaveFile.Unpack(packed);
         var world = SaveGame.Read(new MemoryStream(parts.Payload), C, out var info);
         Assert.Equal(checksum, world.Checksum());
@@ -262,12 +262,12 @@ public class SaveFilesTests : IDisposable
     {
         var m = Meta("x") with { ContentHash = 777, LogVersion = 26 };
         ulong? Known(string? scenario) => scenario is null or "known" ? 777UL : null;
-        Assert.Equal(SaveCompat.Ok, SaveCompatibility.Check(m, Known, 26));
-        Assert.Equal(SaveCompat.OtherContent, SaveCompatibility.Check(m with { ContentHash = 5 }, Known, 26));
-        Assert.Equal(SaveCompat.NewerFormat, SaveCompatibility.Check(m with { LogVersion = 27 }, Known, 26));
-        Assert.Equal(SaveCompat.Ok, SaveCompatibility.Check(m with { LogVersion = 12 }, Known, 26)); // older logs replay with their legacy rules
-        Assert.Equal(SaveCompat.UnknownScenario, SaveCompatibility.Check(m with { ScenarioId = "gone" }, Known, 26));
-        Assert.Equal(SaveCompat.Ok, SaveCompatibility.Check(m with { ScenarioId = "known" }, Known, 26));
+        Assert.Equal(SaveCompat.Ok, SaveCompatibility.Check(m, Known, 26, SaveGame.StateLayout));
+        Assert.Equal(SaveCompat.OtherContent, SaveCompatibility.Check(m with { ContentHash = 5 }, Known, 26, SaveGame.StateLayout));
+        Assert.Equal(SaveCompat.NewerFormat, SaveCompatibility.Check(m with { LogVersion = 27 }, Known, 26, SaveGame.StateLayout));
+        Assert.Equal(SaveCompat.Ok, SaveCompatibility.Check(m with { LogVersion = 12 }, Known, 26, SaveGame.StateLayout)); // older logs replay with their legacy rules
+        Assert.Equal(SaveCompat.UnknownScenario, SaveCompatibility.Check(m with { ScenarioId = "gone" }, Known, 26, SaveGame.StateLayout));
+        Assert.Equal(SaveCompat.Ok, SaveCompatibility.Check(m with { ScenarioId = "known" }, Known, 26, SaveGame.StateLayout));
         foreach (var c in new[] { SaveCompat.OtherContent, SaveCompat.UnknownScenario, SaveCompat.NewerFormat })
             Assert.DoesNotContain("⟦", Loc.T(SaveCompatibility.Key(c)));
         foreach (var p in Enum.GetValues<SaveProblem>())

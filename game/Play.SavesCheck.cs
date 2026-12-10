@@ -11,7 +11,7 @@ namespace Starfoundry.Game;
 /// <summary>
 /// <c>--saves-check [--ui-lang=es|en]</c>: the headless check of the save slots in the real game scene (ADR 0049). It uses a throwaway saves folder
 /// (<c>user://saves-check</c>) and prints <c>SAVESCHECK PASS|FAIL</c> lines and <c>SAVESCHECK RESULT fails=N</c>; the exit code is 1 on any failure. It covers:
-/// writing and loading a manual, a quick and an automatic save and the checksum after the replay; the ring of checkpoints; the end screen's target; the screen's
+/// writing and loading a manual, a quick and an automatic save and the checksum after the load; the ring of checkpoints; the end screen's target; the screen's
 /// named nodes and its flows (a name that exists is not overwritten by accident, Overwrite and Delete ask first and No changes nothing, rename, duplicate);
 /// a damaged file and a save of other content are refused with the file untouched; the research queue travelling with its slot (ADR 0067); the migration of the single-file saves; and the layout of the screen in
 /// Spanish and English at four window sizes (no text cut or overlapping, every named control on screen).
@@ -81,7 +81,7 @@ public partial class Play
             _paused = false;
             SaveStore.Skew = 0;
 
-            // ---- a manual save, a change, a load: the replay gives the saved checksum -----------------------------------------------
+            // ---- a manual save, a change, a load: the load gives the saved checksum -----------------------------------------------
             _world.Submit(Player, new Scan());
             _world.Step(45);
             ulong checksum1 = _world.Checksum();
@@ -95,7 +95,7 @@ public partial class Play
             _world.Step(90);
             Check("the world moved on", _world.Checksum() != checksum1);
             bool loaded = LoadSave(one!);
-            Check("load by replay gives the saved checksum", loaded && _world.Checksum() == checksum1 && _world.Tick == tick1, $"tick {_world.Tick} vs {tick1}");
+            Check("load gives the saved checksum", loaded && _world.Checksum() == checksum1 && _world.Tick == tick1, $"tick {_world.Tick} vs {tick1}");
 
             // ---- quick save and quick load use their own slot --------------------------------------------------------------------
             _world.Step(30);
@@ -206,6 +206,8 @@ public partial class Play
             folder.Write("alien", good with { Meta = good.Meta with { Name = "Alien", ContentHash = good.Meta.ContentHash ^ 1UL } });
             Check("a save of other content is flagged", CompatOf(folder.Read("alien").Meta) == SaveCompat.OtherContent);
             Check("a save of other content is refused and kept", !LoadSave("alien", out string? why2) && why2 is { Length: > 0 } && folder.Exists("alien"), why2 ?? "");
+            folder.Write("other-version", good with { Meta = good.Meta with { Name = "Other version", StateLayout = SaveGame.StateLayout ^ 1 } });
+            Check("a save of another version is flagged, refused and kept", CompatOf(folder.Read("other-version").Meta) == SaveCompat.OtherVersion && !LoadSave("other-version") && folder.Exists("other-version"));
             folder.Write("future", good with { Meta = good.Meta with { Name = "Future", LogVersion = CommandCodec.CurrentLogVersion + 3 } });
             Check("a save from a newer format is refused and kept", CompatOf(folder.Read("future").Meta) == SaveCompat.NewerFormat && !LoadSave("future") && folder.Exists("future"));
             Check("the world was not changed by the refused loads", _world.Tick > 0);
@@ -220,7 +222,7 @@ public partial class Play
             Check("an old single-file save is wrapped", report.Wrapped == 1 && wrapped is not null, wrapped ?? "none");
             Check("the original is kept in the legacy folder", File.Exists(Path.Combine(folder.Root, "legacy", "quicksave.sfsave")) && !File.Exists(Path.Combine(folder.Root, "quicksave.sfsave")));
             _world.Step(30);
-            Check("a migrated save replays to the same checksum", LoadSave(wrapped!) && _world.Checksum() == checksumLegacy);
+            Check("a migrated save loads to the same checksum", LoadSave(wrapped!) && _world.Checksum() == checksumLegacy);
 
             // ---- the research queue travels with the slot (ADR 0067) ------------------------------------------------------------------
             int NodeOf(string id) => _content.ResearchIndex(id);

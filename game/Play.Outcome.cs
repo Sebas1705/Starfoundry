@@ -64,7 +64,7 @@ public partial class Play
         }
         else
         {
-            var last = LastCheckpoint(); // the newest save of this game that this build can replay, a quick save included
+            var last = LastCheckpoint(); // the newest save of this game that this build can load, a quick save included
             note = L(last is null ? "end.defeat.noSave" : "end.defeat.note");
             choices.Add(new EndScreen.Choice(L("end.loadLast"), () => LoadLastAfterDefeat(), last is not null));
             choices.Add(new EndScreen.Choice(L("end.newGame"), NewGameFromEnd));

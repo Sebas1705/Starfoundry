@@ -10,6 +10,7 @@ First public build: no version has been released yet (`VERSION` is 0.1.0). The l
 
 ### Changed
 
+- Saves hold the state of the world instead of its whole history ([ADR 0071](docs/adr/0071-saves-are-a-state-snapshot-and-a-command-tail.md)): loading takes the same short time after ten minutes and after many hours, and files no longer grow with play time. Saves made before are not loadable, and a save is refused (and kept) by a version of the game whose simulation differs.
 - A station works from its own storage ([ADR 0070](docs/adr/0070-a-station-works-from-its-own-storage.md)): depots and station drones fill it, ore and cargo ports, reactors and building take from it, and the ship's hold counts only when the ship is there. Fly or dock to move ore, ice and fuel in; the inventory panel shows the storage from afar, and tips and status lines say why a station stalls. Station capacities grow (core 600). Command logs move to version 42 and older saves with factories are no longer loadable.
 
 ### Added

@@ -1,6 +1,6 @@
 # Saves: slots, checkpoints and the Save/Load screen (2026-11-28)
 
-Status: built, a *proposal* for the player-facing rules ([ADR 0049](../adr/0049-save-slots-checkpoints-and-slot-files.md)); nobody has played with it by hand yet. It builds on [ADR 0016](../adr/0016-saves-are-the-command-log-replayed.md): a save is still the command log replayed, and the simulation is untouched. Everything below is client and file format.
+Status: built, a *proposal* for the player-facing rules ([ADR 0049](../adr/0049-save-slots-checkpoints-and-slot-files.md)); nobody has played with it by hand yet. A save was first the command log replayed ([ADR 0016](../adr/0016-saves-are-the-command-log-replayed.md)); since [ADR 0071](../adr/0071-saves-are-a-state-snapshot-and-a-command-tail.md) it is a snapshot of the state plus the command tail. Slots, checkpoints and screens are as described here.
 
 ## What a save point is
 A *save point* is any file in the saves folder. They differ in who makes them and how long they live.
@@ -31,7 +31,7 @@ Each block is a 4-byte length and its bytes. The metadata is `key=value` lines: 
 
 - **Atomic write**: temporary file, flush to disk, copy the old one to `.bak`, rename over the slot. A crash leaves the old or the new file, never half of one. Leftover `.tmp` files are removed at start.
 - **Corruption**: any changed byte, a cut file, a bad length or a wrong magic is found by the checksum when the folder is listed; such a file is shown as "Archivo ilegible / Unreadable file" with the reason and is never loaded, rotated away or deleted by the game.
-- **Other content**: the metadata holds the content hash the log was recorded with (the scenario's header hash for a scenario game) and the log version. A save whose hash differs from this build's, from a scenario this build does not have, or from a newer log format is shown with a specific explanation, its Load button disabled, and the file untouched. (Older log versions load: they replay with their legacy rules.)
+- **Other content**: the metadata holds the content hash the log was recorded with (the scenario's header hash for a scenario game), the log version and the state layout. A save whose hash differs from this build's, from a scenario this build does not have, from a newer log format or from a build with another state layout is shown with a specific explanation, its Load button disabled, and the file untouched. (Saves made before ADR 0071 are shown as made by another version.)
 - **Migration**: the first start wraps the old `quicksave.sfsave`, `autosave.sfsave`, `autosave.prev.sfsave`, `victory.sfsave` and any other `*.sfsave` (with their `.goals`) into slots (quick, checkpoints, victory, manual), reads each back to check it, and moves the originals to `saves/legacy/`. Nothing is deleted. An unreadable old file is moved there too and counted.
 - **Settings**: `settings.cfg` remembers `last_save=<id>`; Continue loads it if it still exists and this build can load it, else the newest loadable save.
 - **Scripted runs** (every flag except `--agent`, `--menu-shot`, `--ui-lang`, `--content` and `--continue`) use `user://saves-scripted`; the audits use `saves-audit` and `--saves-check` uses `saves-check`, all rebuilt or ignored, none touching the player's saves or `last_save`. `--saves-dir=path` forces a folder; `--no-saves` writes nothing.
@@ -53,8 +53,16 @@ Main menu: **Continue** (the last used save, with its name and play time), **Loa
 ## Numbers (Debug build, headless, the owner's PC; the container work is the same in Release)
 - Writing a save (building the bytes, the pack with its checksum, the atomic write): about 3 ms for the small world of the check. The container itself: **0.5 ms to pack and 0.3 ms to check a 600 KB save** with a 12 KB screenshot (SHA-256 included), so a long campaign's file adds well under a millisecond.
 - Listing 53 files: 9 ms cold, 7 ms when nothing changed (every file is opened once to verify it, then cached by size and time).
-- Loading is unchanged: it is the replay, [1.35 s in Release for a 47-minute game](performance-baseline.md).
-- A real screenshot of the cockpit (320 px wide JPEG, quality 0.78) is 16.6 KB, so a small slot file is about 17 KB (measured by `--saves-shot` in a window); a long campaign's file is its log (54.6 KB for the 47-minute bot game, [performance baseline](performance-baseline.md)) plus that.
+- Loading restores the state, so it does not grow with play time (ADR 0071). Release, best of several runs, one desktop PC. "Before" is the same game as a command log (the old file) and the time to replay it; the pilot gave one command a second after the 90 minutes a bot played, with 37 machines:
+
+| Game time | Commands | Before: file | Before: load | After: file | After: save | After: load |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.5 h | 3,788 | 169 KB | 3.8 s | 14 KB | 8 ms | 9 ms |
+| 4 h | 12,788 | 394 KB | 14 s | 14 KB | 8 ms | 9 ms |
+| 14 h | 48,788 | 1.3 MB | 32 s | 15 KB | 3 ms | 5 ms |
+
+- A world with 2,000 drills and 98,000 items on belts: 113 KB (1.4 MB before compression), 21 ms to save, 33 ms to load. These times are the `SaveGame` bytes only; the game adds the screenshot, the slot file and rebuilding what it draws.
+- A real screenshot of the cockpit (320 px wide JPEG, quality 0.78) is 16.6 KB, so a small slot file is about 17 KB (measured by `--saves-shot` in a window); a long campaign's file is its compressed state (tens of KB) plus that.
 
 ## Not verified, to look at
 - The screen has been seen in pictures at 1280x720 in Spanish only; nobody has used it with a mouse and a keyboard. Check: the row text at 1920x1080, whether six checkpoints are the right number, whether the 30 s gap is too long or too short, and whether the toast "Checkpoint: before a wave" is welcome or noise.

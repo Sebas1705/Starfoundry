@@ -77,18 +77,18 @@ public static class SaveStore
         SettingsStore.SetLastSave(id);
     }
 
-    /// <summary>The content hash a replay of a game of this scenario needs, or null when the scenario is not in this game.</summary>
+    /// <summary>The content hash a load of a game of this scenario needs, or null when the scenario is not in this game.</summary>
     public static Func<string?, ulong?> ExpectedHash(ContentDb content, ScenarioCatalog catalog) => scenarioId =>
         scenarioId is null ? content.Hash : catalog.Find(scenarioId) is { } s ? s.HeaderHash(content) : null;
 
     public static SaveCompat Check(SaveMeta meta, ContentDb content, ScenarioCatalog catalog) =>
-        SaveCompatibility.Check(meta, ExpectedHash(content, catalog), CommandCodec.CurrentLogVersion);
+        SaveCompatibility.Check(meta, ExpectedHash(content, catalog), CommandCodec.CurrentLogVersion, SaveGame.StateLayout);
 
-    /// <summary>What a Continue should load: the slot used last, else the newest that this content can replay. Null when there is none.</summary>
+    /// <summary>What a Continue should load: the slot used last, else the newest that this build can load. Null when there is none.</summary>
     public static SaveEntry? ContinueTarget(ContentDb content, ScenarioCatalog catalog) =>
         SaveList.ContinueTarget(Folder.List(), LastUsed, m => Check(m, content, catalog) == SaveCompat.Ok);
 
-    /// <summary>The header of a slot's save (its galaxy, scenario and rules) without replaying it, or null when it cannot be read.</summary>
+    /// <summary>The header of a slot's save (its galaxy, scenario and rules) without loading it, or null when it cannot be read.</summary>
     public static SaveInfo? PeekInfo(string id)
     {
         try { return SaveGame.Peek(new MemoryStream(Folder.Read(id).Payload)); }

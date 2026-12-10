@@ -19,8 +19,8 @@ public sealed record SaveParts(SaveMeta Meta, byte[] Thumbnail, string Goals, by
 
 /// <summary>
 /// The container of one save slot (ADR 0049): <c>SFSL</c>, a format byte, then length-prefixed blocks (metadata text, thumbnail, goals text, the
-/// <c>SaveGame</c> bytes) and a SHA-256 of everything before it. The checksum makes a truncated or edited file recognisable without replaying it.
-/// The payload is exactly what <c>SaveGame.Write</c> produces, so replaying a slot is the same code as before. Files written by older versions
+/// <c>SaveGame</c> bytes) and a SHA-256 of everything before it. The checksum makes a truncated or edited file recognisable without loading it.
+/// The payload is exactly what <c>SaveGame.Write</c> produces, so loading a slot is the same code as loading a bare save. Files written by older versions
 /// (a bare <c>SFSV</c> save) are recognised by <see cref="IsLegacy"/> and wrapped once by the migration.
 /// </summary>
 public static class SaveFile
@@ -79,8 +79,12 @@ public static class SaveFile
     /// <summary>True for a bare <c>SaveGame</c> file, the only format of versions before the slots.</summary>
     public static bool IsLegacy(byte[] bytes) => bytes.Length >= LegacyMagic.Length && bytes.AsSpan(0, LegacyMagic.Length).SequenceEqual(LegacyMagic);
 
-    // The fixed layout of a SaveGame payload: "SFSV", version, ticks (8), checksum (8), player (4), then the command log: "SFCL", version, content hash (8)...
-    private const int LogHeaderAt = 4 + 1 + 8 + 8 + 4;
+    // The fixed layout of a SaveGame payload: "SFSV", version, ticks (8), checksum (8), player (4), state layout (8), then the command log: "SFCL", version, content hash (8)...
+    private const int StateLayoutAt = 4 + 1 + 8 + 8 + 4;
+    private const int LogHeaderAt = StateLayoutAt + 8;
+
+    /// <summary>The world state layout inside a <c>SaveGame</c> payload, or 0 when it is too short to say.</summary>
+    public static ulong StateLayoutOf(byte[] payload) => payload.Length >= LogHeaderAt ? BitConverter.ToUInt64(payload, StateLayoutAt) : 0;
 
     /// <summary>The command log version inside a <c>SaveGame</c> payload, or 0 when it is too short to say.</summary>
     public static int LogVersionOf(byte[] payload) => payload.Length > LogHeaderAt + 4 ? payload[LogHeaderAt + 4] : 0;

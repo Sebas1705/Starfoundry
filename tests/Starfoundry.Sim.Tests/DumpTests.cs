@@ -91,7 +91,7 @@ public class DumpTests
     [Fact]
     public void A_dump_survives_save_and_load()
     {
-        // The starter ship carries 20 hydrogen; the test dumps 5 of it (a test-only choice) and replays the log.
+        // The starter ship carries 20 hydrogen; the test dumps 5 of it (a test-only choice) and saves.
         var core = TestContent.Core;
         var w = SimWorld.CreateGalaxy(core, GameMode.Sandbox, Seed, threats: false, stationRules: false, structures: true);
         w.Network.EnsurePlayer(0);
@@ -106,7 +106,6 @@ public class DumpTests
         Assert.Equal(w.Checksum(), loaded.Checksum());
         Assert.Equal(w.Network.HoldCount(0, h), loaded.Network.HoldCount(0, h));
         Assert.True(before - 5 >= loaded.Network.HoldCount(0, h));
-        Assert.Contains(loaded.Log, l => l.Command is DumpItems);
     }
 
     [Fact]

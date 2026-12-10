@@ -14,6 +14,8 @@ public static class SaveSlots
         InvalidDataException when e.Message.StartsWith("The save was made with other game content", StringComparison.Ordinal) => "toast.loadFailed.content",
         InvalidDataException when e.Message.StartsWith("The save belongs to the scenario", StringComparison.Ordinal) => "toast.loadFailed.scenario",
         InvalidDataException when e.Message.StartsWith("Unsupported log version", StringComparison.Ordinal) => "toast.loadFailed.newer",
+        InvalidDataException when e.Message.StartsWith("The save was made by another version", StringComparison.Ordinal)
+            || e.Message.StartsWith("Unsupported save version", StringComparison.Ordinal) => "toast.loadFailed.version",
         _ => "toast.loadFailed.corrupt",
     };
 }
