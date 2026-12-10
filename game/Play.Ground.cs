@@ -39,7 +39,7 @@ public partial class Play
     private void DropToWorldAt(ContainerRef from, int slot, int count, float side)
     {
         var dir = -_camera.GlobalTransform.Basis.Z;
-        var at = Standing ? AimOrigin() + new Vector3(dir.X, 0f, dir.Z).Normalized() * 1.2f + Vector3.Down * 0.9f : AimOrigin() + dir * 4f + Vector3.Down * 3.5f;
+        var at = AimOrigin() + (Standing ? ShipBasis * (new Basis(Vector3.Up, _yaw) * new Vector3(0f, -0.9f, -1.2f)) : dir * 4f + ShipBasis * Vector3.Down * 3.5f);
         at += _camera.GlobalTransform.Basis.X * side;
         var atUnits = View.ToUnitsTrunc(at);
         var stack = Net.ContainerStacks(Player, from);
