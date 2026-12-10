@@ -6,8 +6,8 @@
   "name_en": "Heavy Foundry",
   "description_es": "Una estación con módulos grandes y máquinas de varias celdas: aliméntala con mineral y saca placas por lotes.",
   "description_en": "A station with large modules and multi-cell machines: feed it ore and pull plates out by the batch.",
-  "briefing_es": "Esta estación se construyó en grande: un taller de tres por tres módulos con el suelo unido, sin paredes entre sus celdas, y una fundidora grande que se come cuatro de mineral cada dos segundos y medio. Una prensa larga, girada a lo largo del taller, cruza la junta del suelo y saca placas de tres en tres. Tú solo tienes que mantener la bodega llena de mineral: el puerto de mineral lo toma de ahí.",
-  "briefing_en": "This station was built big: a three by three module workshop with one joined floor, no walls between its cells, and a large smelter that eats four ore every two and a half seconds. A long press, turned along the workshop, crosses the floor seam and turns out plates three at a time. All you have to do is keep the hold stocked with ore: the ore port takes it from there.",
+  "briefing_es": "Esta estación se construyó en grande: un taller de tres por tres módulos con el suelo unido, sin paredes entre sus celdas, y una fundidora grande que se come cuatro de mineral cada dos segundos y medio. Una prensa larga, girada a lo largo del taller, cruza la junta del suelo y saca placas de tres en tres. Tú solo tienes que traer mineral: atraca (U), descárgalo en el almacén de la estación (,) y el puerto de mineral lo toma de ahí.",
+  "briefing_en": "This station was built big: a three by three module workshop with one joined floor, no walls between its cells, and a large smelter that eats four ore every two and a half seconds. A long press, turned along the workshop, crosses the floor seam and turns out plates three at a time. All you have to do is bring ore: dock (U), unload it into the station storage (,) and the ore port takes it from there.",
   "rules": {
     "preset": "relaxed",
     "threats_enabled": false,
@@ -36,8 +36,8 @@
   },
   "story": [
     { "trigger": "start",
-      "text_es": "La fundidora, la prensa y el depósito ya están tendidos sobre el suelo del taller. Mina mineral y deja que el puerto lo tome de la bodega: el taller grande hace el resto.",
-      "text_en": "The smelter, the press and the depot are already laid across the workshop floor. Mine ore and let the port take it from the hold: the big workshop does the rest." },
+      "text_es": "La fundidora, la prensa y el depósito ya están tendidos sobre el suelo del taller. Mina mineral, descárgalo en el almacén de la estación y deja que el puerto lo tome de ahí: el taller grande hace el resto.",
+      "text_en": "The smelter, the press and the depot are already laid across the workshop floor. Mine ore, unload it into the station storage and let the port take it from there: the big workshop does the rest." },
     { "trigger": "goal:mine_ore",
       "text_es": "Ciento cincuenta de mineral. La fundidora ya no espera al mineral; ahora manda la prensa.",
       "text_en": "One hundred and fifty ore. The smelter no longer waits on ore; now the press sets the pace." },

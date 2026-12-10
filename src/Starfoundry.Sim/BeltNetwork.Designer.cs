@@ -56,15 +56,7 @@ public sealed partial class BeltNetwork
         return DockPoseOverlaps(probe, ship.OriginX, ship.OriginY, ship.OriginZ);
     }
 
-    /// <summary>Items the owner can spend at a shipyard: the hold plus the stock of the station the ship is docked at. True when both together cover the stacks.</summary>
-    internal bool CanPayDesign(int player, int station, ItemStack[] net)
-    {
-        foreach (var s in net)
-            if (HoldCount(player, s.Item) + StockCount(station, s.Item) < s.Count) return false;
-        return true;
-    }
-
-    /// <summary>Pays the stacks from the hold first and from the station stock for the rest (the caller has checked <see cref="CanPayDesign"/>).</summary>
+    /// <summary>Pays the stacks from the hold first and from the station stock for the rest (the caller has checked <see cref="CanPayAt"/>).</summary>
     internal void PayDesign(int player, int station, ItemStack[] net)
     {
         var st = _structures[station];

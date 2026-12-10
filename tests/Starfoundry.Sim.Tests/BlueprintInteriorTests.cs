@@ -55,7 +55,7 @@ public partial class BlueprintInteriorTests
         using var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, w.Log, C.Hash, GameMode.Campaign, Seed, threats: false, structures: true);
         var bytes = ms.ToArray();
-        Assert.Equal(41, bytes[4]);
+        Assert.Equal(42, bytes[4]);
         var back = CommandCodec.ReadLog(new MemoryStream(bytes), out _, out _, out _, out _, out _, out _, out var rules);
         Assert.False(rules.LegacyInterior);
         var read = Assert.IsType<ApplyBlueprint>(back.Single().Command);
@@ -129,24 +129,25 @@ public partial class BlueprintInteriorTests
         Assert.Equal(2, report.PartsRemoved);
         var beltCost = C.Belts[(int)BeltTier.Mk1]!.CostPerCell;
         int item = beltCost[0].Item;
-        int held = net.HoldCount(0, item);
+        int held = net.StockCount(st, item) + net.HoldCount(0, item);
         Assert.Equal(Reject.None, Run(w, new ApplyBlueprint(st, Modules(w, st), next)));
         Assert.True(net.IsMachineAlive(smelterId)); // the kept smelter is the same machine
         Assert.Equal(2, net.MachineCount);
         Assert.Equal(0, net.SegmentCount);
-        Assert.True(net.HoldCount(0, item) >= held); // refunds went to the hold
+        int net0 = report.Refund.Where(s => s.Item == item).Sum(s => s.Count) - report.Cost.Where(s => s.Item == item).Sum(s => s.Count);
+        Assert.Equal(held + net0, net.StockCount(st, item) + net.HoldCount(0, item)); // paid and refunded exactly what the editor showed
         Assert.Equal(next.Machines, net.ReadInterior(st).Machines);
         Assert.Empty(net.ReadInterior(st).Links);
         net.ValidateInvariants();
         w.ValidateInvariants();
-        // taking the wall away gives half of its price back, into the hold
+        // taking the wall away gives half of its price back, into the station storage
         var smelterOnly = new BlueprintInterior(new[] { M(10, 0, 2, "core:smelter") }, Array.Empty<BlueprintBelt>(), Array.Empty<BlueprintLink>());
         var takeBack = w.CheckBlueprint(0, st, Modules(w, st), smelterOnly);
         Assert.Empty(takeBack.Cost);
         Assert.NotEmpty(takeBack.Refund);
-        int wallItem = takeBack.Refund[0].Item, heldBefore = net.HoldCount(0, wallItem);
+        int wallItem = takeBack.Refund[0].Item, heldBefore = net.StockCount(st, wallItem);
         Assert.Equal(Reject.None, Run(w, new ApplyBlueprint(st, Modules(w, st), smelterOnly)));
-        Assert.Equal(heldBefore + takeBack.Refund[0].Count, net.HoldCount(0, wallItem));
+        Assert.Equal(heldBefore + takeBack.Refund[0].Count, net.StockCount(st, wallItem));
         Assert.Equal(takeBack.Refund[0].Count, C.Machines[Type("core:wall")].Cost.First(c => c.Item == wallItem).Count / 2);
         // a recipe change on a kept machine is a SetRecipe, not a rebuild
         int smelt = C.RecipeIndex("core:smelt_iron");

@@ -2148,6 +2148,7 @@
         { "at": [0, 1, 1], "kind": "reactor" }
       ],
       "hold": [],
+      "stock": [{ "item": "core:hydrogen", "count": 60 }, { "item": "core:iron_ore", "count": 150 }, { "item": "core:iron_ingot", "count": 60 }],
       "machines": [
         { "id": "ore_port", "machine": "core:ore_unloader", "at": [0, 0, 8] },
         { "id": "smelter", "machine": "core:smelter", "at": [3, 0, 8], "recipe": "core:smelt_iron" },
@@ -2187,6 +2188,7 @@
         { "at": [0, 0, 1], "kind": "workshop" }
       ],
       "hold": [],
+      "stock": [{ "item": "core:iron_ore", "count": 80 }, { "item": "core:hydrogen", "count": 10 }],
       "machines": [
         { "id": "ore_port", "machine": "core:ore_unloader", "at": [0, 0, 9] },
         { "id": "smelter", "machine": "core:smelter", "at": [3, 0, 9], "recipe": "core:smelt_iron" },
@@ -2281,6 +2283,7 @@
         { "at": [0, 0, 1], "size": 3 }
       ],
       "hold": [],
+      "stock": [{ "item": "core:hydrogen", "count": 60 }],
       "machines": [
         { "id": "ore_port", "machine": "core:ore_unloader", "at": [0, 0, 10] },
         { "id": "smelter", "machine": "core:large_smelter", "at": [3, 0, 10], "recipe": "core:smelt_iron_bulk" },

@@ -40,7 +40,8 @@ public sealed partial class StructureBot
         if (here < 0) { Stuck("jump attempted in deep space"); return false; }
         if (Have("core:carbon") < cost + 10)
         {
-            if (!Gather(Item("core:carbon"), cost * 3 + 10, "the next jumps", here)) { Stuck($"no carbon for a jump out of system {here}"); return false; }
+            Load("core:carbon", cost * 3 + 10);
+            if (Have("core:carbon") < cost + 10 && !Gather(Item("core:carbon"), cost * 3 + 10, "the next jumps", here, () => Have("core:carbon") >= cost * 3 + 10)) { Stuck($"no carbon for a jump out of system {here}"); return false; }
         }
         Cmd(new StopMining());
         _mineTarget = -1;
@@ -142,7 +143,7 @@ public sealed partial class StructureBot
         WaitUntil(() => Net.EnemyCount == 0, 180);
         // Every reactor burns a hydrogen every 30 s wherever the ship is, so the hold carries the fuel for the whole trip.
         if (Hydrogen < 50 && !_refuelling) { Refuel(60); WaitUntil(() => Hydrogen >= 45, 240); }
-        if (Have("core:carbon") < JumpCarbon * 6) Gather(Item("core:carbon"), JumpCarbon * 8, "the jumps of the trip");
+        BoardSupplies(60, JumpCarbon * 8, "the jumps of the trip");
         if (!Need(new[] { new ItemStack(Item("core:carbon"), JumpCarbon * 4) }, "carbon for the trip", 1, 240)) return false;
 
         // Pack for the trip: the hold carries a quarter less than its size and the ore comes first, so spare ingots and plates stay behind
@@ -156,7 +157,7 @@ public sealed partial class StructureBot
         }
         Pack();
 
-        bool Satisfied((string Item, int Count) w) => Have(w.Item) >= w.Count;
+        bool Satisfied((string Item, int Count) w) => Total(w.Item) >= w.Count;
         int guard = 0;
         while (!wanted.All(Satisfied) && guard++ < 24)
         {
@@ -166,7 +167,7 @@ public sealed partial class StructureBot
             {
                 if (CurrentSystem == 0) continue;
                 if (SystemsWith(Item(w.Item)).Contains(CurrentSystem))
-                    Gather(Item(w.Item), w.Count, $"the expedition ({w.Item})", CurrentSystem, () => Have(w.Item) >= w.Count || Net.HoldAtMiningLimit(0));
+                    Gather(Item(w.Item), w.Count, $"the expedition ({w.Item})", CurrentSystem, () => Total(w.Item) >= w.Count || Net.HoldAtMiningLimit(0));
             }
             open = wanted.Where(w => !Satisfied(w)).ToArray();
             if (open.Length == 0) break;

@@ -334,14 +334,29 @@ public sealed partial class StructureBot
         return best;
     }
 
-    /// <summary>Waits until the hold can pay the cost. Mining and the factory run meanwhile. False after the timeout (recorded as stuck).</summary>
-    private bool Need(ItemStack[] cost, string what, int times = 1, int maxSeconds = 2400)
+    /// <summary>Waits until the cost can be paid where the work is: on a station its storage and the hold, elsewhere the hold (loaded from the
+    /// station when needed). Mining and the factory run meanwhile. False after the timeout (recorded as stuck).</summary>
+    private bool Need(ItemStack[] cost, string what, int times = 1, int maxSeconds = 2400, int at = -1)
     {
         foreach (var s in cost)
             if (s.Count * times > PlayerRules.DepotItemCap && Net.HoldMaxOf(0, s.Item) < s.Count * times)
                 Stuck($"{what} costs {s.Count * times} {_c.Items[s.Item].Id}, more than the hold can ever carry");
-        if (WaitUntil(() => Net.CanPay(0, cost, times), maxSeconds)) return true;
-        Stuck($"could not afford {what} within {maxSeconds / 60} minutes (hold: {string.Join(", ", cost.Select(c => $"{_c.Items[c.Item].Id.Split(':')[1]} {Net.HoldCount(0, c.Item)}/{c.Count * times}"))})");
+        bool Ready()
+        {
+            if (at >= 0 && at == _station && StationUp)
+            {
+                if (!cost.All(s => Total(s.Item) >= (long)s.Count * times)) return false;
+                // What the storage does not cover comes out of the hold, which takes the ship being there.
+                if (cost.Any(s => Stored(s.Item) < (long)s.Count * times) && !Net.HoldAtStation(0, at)) ReachStation();
+                return true;
+            }
+            if (cost.All(s => Total(s.Item) >= (long)s.Count * times))
+                foreach (var s in cost)
+                    if (Net.HoldCount(0, s.Item) < s.Count * times) Load(_c.Items[s.Item].Id, s.Count * times);
+            return Net.CanPay(0, cost, times);
+        }
+        if (WaitUntil(Ready, maxSeconds)) return true;
+        Stuck($"could not afford {what} within {maxSeconds / 60} minutes (hold: {string.Join(", ", cost.Select(c => $"{_c.Items[c.Item].Id.Split(':')[1]} {Net.HoldCount(0, c.Item)}+{Stored(c.Item)}/{c.Count * times}"))})");
         return false;
     }
 
@@ -410,7 +425,7 @@ public sealed partial class StructureBot
         int type = Machine(machine);
         int r = recipe is null ? -1 : Recipe(recipe);
         if (NoTurrets && machine == "core:turret") return -1; // a "never builds turrets" player (telemetry fuzzing)
-        if (!Need(_c.Machines[type].Cost, machine)) return -1;
+        if (!Need(_c.Machines[type].Cost, machine, at: st)) return -1;
         EnsureRange(st, x, y, z);
         // ADR 0044: in a new world a station's machines, belts, turrets and walls reach it through its blueprint (its interior plus the new part).
         bool blueprint = Net.InteriorBlueprintRules && Net.GetStructure(st).Kind == StructureKind.Station;
@@ -450,7 +465,7 @@ public sealed partial class StructureBot
     private int PlaceBelt(int st, int x, int y, int z, Dir dir, int len)
     {
         var cost = _c.Belts.First(b => b is not null && b.Tier == BeltTier.Mk1)!.CostPerCell;
-        if (!Need(cost.Select(c => new ItemStack(c.Item, c.Count * len)).ToArray(), "a belt")) return -1;
+        if (!Need(cost.Select(c => new ItemStack(c.Item, c.Count * len)).ToArray(), "a belt", at: st)) return -1;
         EnsureRange(st, x, y, z);
         bool blueprint = Net.InteriorBlueprintRules && Net.GetStructure(st).Kind == StructureKind.Station;
         var res = Act(blueprint ? WithInterior(st, i => new BlueprintInterior(i.Machines, i.Belts.Append(new BlueprintBelt(x, y, z, dir, len, BeltTier.Mk1)).ToArray(), i.Links)) : new PlaceSegmentIn(st, x, y, z, dir, len, BeltTier.Mk1));
@@ -495,7 +510,7 @@ public sealed partial class StructureBot
     private int PlaceModule(int st, int mx, int my, int mz, ModuleKind kind)
     {
         var kinds = _c.Structures!;
-        if (!Need(kinds.ModuleCost(kind), $"a {kind} module")) return -1;
+        if (!Need(kinds.ModuleCost(kind), $"a {kind} module", at: st)) return -1;
         var s = Net.GetStructure(st);
         if (s.Modules.ContainsKey((mx, my, mz))) return 0;
         var (ox, oy, oz) = Origin(mx, my, mz);
@@ -531,7 +546,7 @@ public sealed partial class StructureBot
         return (s, outBelt);
     }
 
-    /// <summary>Ore port, smelter, depot on one row of a bay: 0.5 ingots a second into the hold.</summary>
+    /// <summary>Ore port, smelter, depot on one row of a bay: 0.5 ingots a second into the station storage.</summary>
     private bool IngotLine(int st, int ox, int oy, int oz, int y, int z)
     {
         var (s, belt) = SmelterRow(st, ox, oy, oz, y, z, 6);
@@ -558,6 +573,7 @@ public sealed partial class StructureBot
         _ingotSmelters.Add(smelter);
         _starterDepot = depot;
         if (Link(st, port, ox + 1, oy, oz, Dir.PosX, 2, smelter) < 0 || Link(st, smelter, ox + 4, oy, oz, Dir.PosX, 4, depot) < 0) return false;
+        _factoryWired = true;
         WaitUntil(() => Net.DepotDelivered > 0, 120);
         int asm = PlaceMachine(st, ox + 3, oy, oz + 2, "core:assembler", "core:iron_plate");
         if (asm < 0) return false;
@@ -617,7 +633,7 @@ public sealed partial class StructureBot
         return Link(st, port, ox + 1, oy, oz + z, Dir.PosX, 2, bay) < 0 ? -1 : bay;
     }
 
-    /// <summary>The ice loop of a bay: ice port, belt, cracker and a belt into a depot of its own on row <paramref name="row"/>, so hydrogen reaches the hold.</summary>
+    /// <summary>The ice loop of a bay: ice port, belt, cracker and a belt into a depot of its own on row <paramref name="row"/>, so hydrogen reaches the station storage.</summary>
     private bool IceLoop(int st, int ox, int oy, int oz, int row = 3)
     {
         int port = PlaceMachine(st, ox, oy, oz + row, "core:ice_unloader");

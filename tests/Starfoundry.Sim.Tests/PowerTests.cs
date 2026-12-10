@@ -68,7 +68,7 @@ public class PowerTests
         Assert.Equal(15, p.Production); // not burning: the emergency trickle
         Assert.False(p.Burning);
         Assert.Equal(0, p.BurnRemainingTicks);
-        Assert.Equal(0, p.HydrogenInHold);
+        Assert.Equal(0, p.Hydrogen);
         Assert.Equal(10, p.Demand);
         Assert.Equal(1000, p.SatisfactionPermille);
         w.Network.ValidateInvariants();
@@ -116,7 +116,7 @@ public class PowerTests
         var p = w.Network.PowerStatus(s);
         Assert.True(p.Burning);
         Assert.Equal(output, p.Production);
-        Assert.Equal(2, p.HydrogenInHold);
+        Assert.Equal(2, p.Hydrogen);
         Assert.Equal(interval - 1, p.BurnRemainingTicks);
         Assert.Equal(1000, p.SatisfactionPermille); // nothing to power: full
 
@@ -274,7 +274,7 @@ public class PowerTests
         Assert.Equal(28, p.Demand); // ore port 2 + smelter 10 + assembler 15 + depot 1
         Assert.Equal(1000, p.SatisfactionPermille);
         Assert.True(p.Burning);
-        Assert.Equal(19, p.HydrogenInHold);
+        Assert.Equal(19, p.Hydrogen);
         Assert.Equal(p, n.PowerStatus(n.ShipStructure(0)));
         w.Step(3000);
         Assert.Equal(1000, n.ShipPower(0).SatisfactionPermille);

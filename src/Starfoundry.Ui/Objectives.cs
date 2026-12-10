@@ -89,7 +89,7 @@ public sealed class ObjectiveTracker
 
     private static readonly Objective[] StructuresOrder =
     {
-        Objective.Fly, Objective.Mine, Objective.Refine, Objective.FoundStation, Objective.FabBay, Objective.WatchFactory, Objective.Dock, Objective.MakeFuel, Objective.AddModule,
+        Objective.Fly, Objective.Mine, Objective.Refine, Objective.FoundStation, Objective.FabBay, Objective.Dock, Objective.WatchFactory, Objective.MakeFuel, Objective.AddModule,
         Objective.Defend, Objective.Research, Objective.Scan, Objective.Salvage, Objective.Automate, Objective.Upgrade, Objective.Expand,
     };
 
@@ -207,7 +207,9 @@ public sealed class ObjectiveTracker
     private bool Has(BeltNetwork net, int player, string itemId, int count)
     {
         var item = _content.Items.FirstOrDefault(i => i.Id == itemId);
-        return item is not null && net.HoldCount(player, item.Index) >= count;
+        if (item is null) return false;
+        // What a depot makes in a station stays in its storage (ADR 0070), so that counts too.
+        return net.HoldCount(player, item.Index) + net.Structures().Where(s => s.Owner == player && s.Kind == StructureKind.Station).Sum(s => net.StockCount(s.Id, item.Index)) >= count;
     }
 
     private static bool AnyMachine(BeltNetwork net, Func<MachineInfo, bool> test)

@@ -14,6 +14,7 @@ public sealed record TemplateBelt(int X, int Y, int Z, Dir Dir, int Length, Belt
 /// A structure that is built whole at world creation, at no cost: its modules, machines and belts in local cells.
 /// Part of the content (and so of the content hash); see <c>structure_templates</c> in the content file.
 /// </summary>
+/// <param name="Stock">Items a station's storage starts with (ADR 0070); null or empty for none.</param>
 /// <param name="Hold">Items the owner's hold starts with (for example the starter ship's hydrogen).</param>
 /// <param name="Spans">Large modules (ADR 0051): squares of 2 or 3 module cells of one kind that share one floor. Null for most templates.</param>
-public sealed record StructureTemplate(TemplateModule[] Modules, TemplateMachine[] Machines, TemplateBelt[] Belts, ItemStack[] Hold, DesignSpan[]? Spans = null);
+public sealed record StructureTemplate(TemplateModule[] Modules, TemplateMachine[] Machines, TemplateBelt[] Belts, ItemStack[] Hold, DesignSpan[]? Spans = null, ItemStack[]? Stock = null);

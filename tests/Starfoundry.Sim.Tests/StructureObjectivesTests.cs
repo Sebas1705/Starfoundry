@@ -11,7 +11,7 @@ public class StructureObjectivesTests
 
     private static readonly Objective[] StructuresOrder =
     {
-        Objective.Fly, Objective.Mine, Objective.Refine, Objective.FoundStation, Objective.FabBay, Objective.WatchFactory, Objective.Dock, Objective.MakeFuel, Objective.AddModule,
+        Objective.Fly, Objective.Mine, Objective.Refine, Objective.FoundStation, Objective.FabBay, Objective.Dock, Objective.WatchFactory, Objective.MakeFuel, Objective.AddModule,
         Objective.Defend, Objective.Research, Objective.Scan, Objective.Salvage, Objective.Automate, Objective.Upgrade, Objective.Expand,
     };
 

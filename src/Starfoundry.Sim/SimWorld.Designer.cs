@@ -121,7 +121,7 @@ public sealed partial class SimWorld
 
     /// <summary>
     /// The price of a module change, shared by the ship designer and the blueprint editor so both give one answer: a module that only moves (a removal and an addition of one
-    /// kind cancel) costs nothing, the rest pays in full and a removed module refunds half; the hold pays first and the stock of <paramref name="station"/> the rest.
+    /// kind cancel) costs nothing, the rest pays in full and a removed module refunds half; the ship designer takes the hold first, then the storage of <paramref name="station"/>; station work the other way round.
     /// </summary>
     private (Dictionary<ModuleKind, int> AddedByKind, ItemStack[] Cost, ItemStack[] Refund, int Moved, bool Affordable) PriceDesign(
         int player, int station, StructureContent kinds, IReadOnlyDictionary<(int Mx, int My, int Mz), ModuleKind> old,
@@ -148,6 +148,7 @@ public sealed partial class SimWorld
         bool pays = Campaign && !Network.Rules.FreeBuild;
         var cost = pays ? net.Where(kv => kv.Value > 0).Select(kv => new ItemStack(kv.Key, kv.Value)).ToArray() : NoStacks;
         var refund = pays ? net.Where(kv => kv.Value < 0).Select(kv => new ItemStack(kv.Key, -kv.Value)).ToArray() : NoStacks;
-        return (addedByKind, cost, refund, moved, !pays || Network.CanPayDesign(player, station, cost));
+        // ADR 0070: station work is paid from the station's storage and, when the ship is there, the hold; a shipyard always has the ship docked.
+        return (addedByKind, cost, refund, moved, !pays || Network.CanPayAt(player, station, cost));
     }
 }

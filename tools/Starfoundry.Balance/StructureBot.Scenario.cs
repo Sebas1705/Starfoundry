@@ -42,7 +42,7 @@ public sealed partial class StructureBot
                 PlayColdFuel();
                 break;
             case "03_under_siege":
-                _factoryUp = true; // the pre-built station factory feeds the hold
+                _factoryUp = true; // the pre-built station factory feeds the station storage
                 PlaySiege();
                 break;
             case "06_salvage_run":
@@ -112,10 +112,14 @@ public sealed partial class StructureBot
     private void DockAndStore(string item, int count)
     {
         Goal("dock at the station and unload " + item);
-        if (count > 0 && !WaitUntil(() => Net.HoldCount(0, Item(item)) >= count, 240)) { Stuck($"the hold never held {count} of {item}"); return; }
+        int station = Net.Structures().First(s => s.Kind == StructureKind.Station && s.Owner == 0).Id;
+        // The station's depot may have stored enough on its own (ADR 0070): then there is nothing to carry over.
+        bool stored = count > 0 && Net.StockCount(station, Item(item)) >= count;
+        if (!stored && count > 0 && !WaitUntil(() => Net.HoldCount(0, Item(item)) >= count || Net.StockCount(station, Item(item)) >= count, 600)) { Stuck($"neither the hold nor the station ever had {count} of {item}"); return; }
+        stored = count > 0 && Net.StockCount(station, Item(item)) >= count;
         if (!DockAtStation()) return;
         Milestone("Docked at the station");
-        Failed(Cmd(new TransferItems(Item(item), count, true)), "TransferItems");
+        if (!stored) Failed(Cmd(new TransferItems(Item(item), count, true)), "TransferItems");
         Milestone("Items stored in the station stock");
         Wait(1); // let the goals see the docked ship before it leaves
         Cmd(new Undock());
@@ -175,14 +179,14 @@ public sealed partial class StructureBot
 
     /// <summary>
     /// Level 08: the station is pre-built with a large workshop and multi-cell machines (large smelter, a turned long assembler across the floor seam, ADR 0050/0051). Its ore port takes
-    /// ore from the hold, so the bot only hand-mines and lets the factory run; nothing else is built.
+    /// ore from the station storage, so the bot hand-mines, unloads it there and lets the factory run; nothing else is built.
     /// </summary>
     private void PlayHeavyFoundry()
     {
         _station = Net.Structures().First(s => s.Kind == StructureKind.Station && s.Owner == 0).Id;
         _factoryUp = true; // the pre-built press line replaces the workbench
         MineIron();
-        Goal("heavy foundry: keep the hold stocked, the station press does the rest");
+        Goal("heavy foundry: keep the station stocked with ore, its press does the rest");
     }
 
     private void PlayHullBreach()

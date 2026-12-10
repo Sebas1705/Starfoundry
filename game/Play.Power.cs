@@ -62,8 +62,8 @@ public partial class Play
         _fuelRow.Visible = vital.HasFlag(HudRow.FuelTime);
         long left = PowerFormat.TimeLeftTicks(st, BurnInterval);
         var fuelColour = left < PowerFormat.LowFuelSeconds * Units.TicksPerSecond ? colour == GoodColor ? PowerAmber : colour : UiTheme.Text;
-        _fuelRow.Card = new ItemCardSpec(CardScope.Hold, st.HydrogenInHold, 0, -1, PowerFormat.FuelLine(st, BurnInterval));
-        _fuelRow.SetText("item:core:hydrogen", left <= 0 ? $"{st.HydrogenInHold}  -" : $"{st.HydrogenInHold}  ·  {PowerFormat.Clock(left)}", left <= 0 ? BadColor : fuelColour, PowerFormat.FuelLine(st, BurnInterval));
+        _fuelRow.Card = new ItemCardSpec(CardScope.Hold, st.Hydrogen, 0, -1, PowerFormat.FuelLine(st, BurnInterval));
+        _fuelRow.SetText("item:core:hydrogen", left <= 0 ? $"{st.Hydrogen}  -" : $"{st.Hydrogen}  ·  {PowerFormat.Clock(left)}", left <= 0 ? BadColor : fuelColour, PowerFormat.FuelLine(st, BurnInterval));
 
         switch (_fuelWatch.Update(st, reactor, BurnInterval))
         {

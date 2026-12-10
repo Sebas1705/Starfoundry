@@ -333,7 +333,7 @@ public sealed partial class SimWorld
                 if (Campaign && !InBuildRange(player, info.Structure, info.OriginX, info.OriginY, info.OriginZ)) return Reject.OutOfRange;
                 Release(info);
                 Network.RemoveSegment(id);
-                if (Campaign) Network.Refund(player, BeltCost(info.Tier), info.LengthCells);
+                if (Campaign) Network.RefundAt(player, info.Structure, BeltCost(info.Tier), info.LengthCells);
                 return Reject.None;
             }
 
@@ -416,7 +416,7 @@ public sealed partial class SimWorld
                 if (Campaign && !InBuildRange(player, m.Structure, m.X, m.Y, m.Z)) return Reject.OutOfRange;
                 ReleaseMachineCells(m.Structure, m.X, m.Y, m.Z, m.Type, m.Turn);
                 Network.RemoveMachine(id);
-                if (Campaign) Network.Refund(player, Network.Content!.Machines[m.Type].Cost);
+                if (Campaign) Network.RefundAt(player, m.Structure, Network.Content!.Machines[m.Type].Cost);
                 return Reject.None;
             }
 
@@ -974,8 +974,8 @@ public sealed partial class SimWorld
 
         if (Campaign)
         {
-            if (!Network.CanPayBuild(player, def.Cost)) return Reject.NotEnoughItems;
-            Network.PayBuild(player, def.Cost);
+            if (!Network.CanPayBuildAt(player, p.Structure, def.Cost)) return Reject.NotEnoughItems;
+            Network.PayBuildAt(player, p.Structure, def.Cost);
         }
 
         int id = Network.AddMachine(p.X, p.Y, p.Z, p.Type, p.Recipe, player, p.Structure);
@@ -1021,8 +1021,8 @@ public sealed partial class SimWorld
         if (Campaign)
         {
             var cost = BeltCost(p.Tier);
-            if (!Network.CanPayBuild(player, cost, p.Length)) return Reject.NotEnoughItems;
-            Network.PayBuild(player, cost, p.Length);
+            if (!Network.CanPayBuildAt(player, p.Structure, cost, p.Length)) return Reject.NotEnoughItems;
+            Network.PayBuildAt(player, p.Structure, cost, p.Length);
         }
 
         int id = Network.AddSegment(p.X, p.Y, p.Z, dx, dy, dz, p.Length, p.Tier, p.Structure);
@@ -1065,8 +1065,8 @@ public sealed partial class SimWorld
         if (Campaign)
         {
             var cost = kinds.ModuleCost(p.Kind);
-            if (!Network.CanPayBuild(player, cost)) return Reject.NotEnoughItems;
-            Network.PayBuild(player, cost);
+            if (!Network.CanPayBuildAt(player, p.Structure, cost)) return Reject.NotEnoughItems;
+            Network.PayBuildAt(player, p.Structure, cost);
         }
         Network.AddStructureModuleUnchecked(p.Structure, p.Mx, p.My, p.Mz, p.Kind);
         Network.CountModuleBuilt(p.Kind);
@@ -1108,7 +1108,7 @@ public sealed partial class SimWorld
 
         Network.RemoveStructureModuleUnchecked(r.Structure, r.Mx, r.My, r.Mz);
         if (Campaign)
-            Network.Refund(player, kinds.ModuleCost(kind).Select(c => new ItemStack(c.Item, c.Count / 2)).Where(c => c.Count > 0).ToArray());
+            Network.RefundAt(player, r.Structure, kinds.ModuleCost(kind).Select(c => new ItemStack(c.Item, c.Count / 2)).Where(c => c.Count > 0).ToArray());
         return Reject.None;
     }
 

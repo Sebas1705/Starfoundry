@@ -10,10 +10,13 @@ public static class DockRules
     public const int MaxSpeedUnitsPerTick = 12;
 
     /// <summary>Items a station core keeps in the station stock.</summary>
-    public const int CoreStockCapacity = 60;
+    public const int CoreStockCapacity = 600;
 
     /// <summary>Items each dock module adds to the stock of its station.</summary>
-    public const int DockStockCapacity = 40;
+    public const int DockStockCapacity = 100;
+
+    /// <summary>What a fabrication bay (workshop module) adds to a station's storage (ADR 0070).</summary>
+    public const int WorkshopStockCapacity = 200;
 
     /// <summary>A docked ship regains module hit points this many times as often as a free one, and does so under the station's power.</summary>
     public const int RepairSpeedup = 3;
@@ -467,6 +470,7 @@ public sealed partial class BeltNetwork
         {
             if (kind == ModuleKind.Core) total += DockRules.CoreStockCapacity;
             else if (kind == ModuleKind.Dock) total += DockRules.DockStockCapacity;
+            else if (kind == ModuleKind.Workshop) total += DockRules.WorkshopStockCapacity;
             else if (kind == ModuleKind.Cargo) total += Content?.Structures?.HoldCapacity(kind) ?? 0;
         }
         return total;

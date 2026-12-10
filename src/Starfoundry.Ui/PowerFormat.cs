@@ -45,7 +45,7 @@ public static class PowerFormat
 
     /// <summary>Ticks of power left: the hydrogen in the hold times the burn interval, plus what the reactor still has burning.</summary>
     public static long TimeLeftTicks(PowerStatus status, int burnIntervalTicks = DefaultBurnIntervalTicks) =>
-        (long)Math.Max(0, status.HydrogenInHold) * Math.Max(0, burnIntervalTicks) + Math.Max(0, status.BurnRemainingTicks);
+        (long)Math.Max(0, status.Hydrogen) * Math.Max(0, burnIntervalTicks) + Math.Max(0, status.BurnRemainingTicks);
 
     /// <summary>Green at 1000 per mille or more, amber from 500 to 999, red below 500.</summary>
     public static PowerBand Band(int satisfactionPermille) =>
@@ -69,7 +69,7 @@ public static class PowerFormat
         long left = TimeLeftTicks(status, burnIntervalTicks);
         return left <= 0
             ? Loc.T("hud.power.noFuel")
-            : Loc.T("hud.power.fuel", status.HydrogenInHold, Physical.StackMass("core:hydrogen", status.HydrogenInHold, Loc.Culture), Clock(left));
+            : Loc.T("hud.power.fuel", status.Hydrogen, Physical.StackMass("core:hydrogen", status.Hydrogen, Loc.Culture), Clock(left));
     }
 }
 

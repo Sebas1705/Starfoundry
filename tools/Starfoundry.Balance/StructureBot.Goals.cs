@@ -26,7 +26,7 @@ public sealed partial class StructureBot
 
     private static int FloorCell(long units) => (int)Math.Floor(units / (double)Cell);
 
-    private int Hydrogen => Net.HoldCount(0, Item("core:hydrogen"));
+    private int Hydrogen => Total("core:hydrogen");
     private int Have(string item) => Net.HoldCount(0, Item(item));
 
     /// <summary>True when a wave is fighting, warned, or the alert meter will fill within <paramref name="seconds"/>.</summary>
@@ -47,6 +47,7 @@ public sealed partial class StructureBot
         FetchCarbon(8, "carbon for the station reactor");
         StationPower();
         BuildBay();
+        SettleBesideStation();
         MoreIngotLines(2);
         HydrogenLoop();
         StationDefence();
@@ -159,7 +160,7 @@ public sealed partial class StructureBot
             bool ok = WaitUntil(() =>
             {
                 MakeRoom(item);
-                return enough?.Invoke() ?? (Net.HoldCount(0, item) >= count || Net.DepositRemaining(dep) <= 0);
+                return enough?.Invoke() ?? (Total(item) >= count || Net.DepositRemaining(dep) <= 0);
             }, 300);
             if (!ok) Stuck($"could not hand-mine {count} {_c.Items[item].Id} in 5 minutes (hold {Net.HoldTotal(0)}/{Net.HoldCapacity(0)}, mining limit {PlayerRules.MiningHoldLimitPercent}%)");
             if (system == 0) GoHome();
@@ -222,7 +223,7 @@ public sealed partial class StructureBot
     private int _hygieneDumps;
     private readonly List<int> _ingotSmelters = new();
     private int _starterAssembler = -1;
-    private bool _smeltersOff, _platesOff;
+    private bool _smeltersOff, _platesOff, _spareLinesOff;
 
     /// <summary>
     /// Ore is the scarce thing (hand mining gives about two a second), so the player switches off the lines that only fill the hold with
@@ -230,12 +231,19 @@ public sealed partial class StructureBot
     /// </summary>
     private void ManageStock()
     {
-        int ingots = Have("core:iron_ingot"), plates = Have("core:iron_plate");
+        int ingots = Total("core:iron_ingot"), plates = Total("core:iron_plate");
+        // The extra ingot lines only fill the storage once it holds plenty of ingots, and the ore is worth more in the plate lines.
+        if (_ingotSmelters.Count > 1 && (!_spareLinesOff && ingots >= 150 || _spareLinesOff && ingots <= 60))
+        {
+            _spareLinesOff = !_spareLinesOff;
+            foreach (int s in _ingotSmelters.Skip(1))
+                if (Net.IsMachineAlive(s)) Cmd(new SetRecipe(s, _spareLinesOff ? -1 : Recipe("core:smelt_iron")));
+        }
         // The starter smelter also feeds the plate assembler that builds need plates from: it stays on while plates are short.
         if (!_smeltersOff && ingots >= 70 && plates >= 30 || _smeltersOff && (ingots <= 36 || plates < 20))
         {
             _smeltersOff = !_smeltersOff;
-            foreach (int s in _ingotSmelters)
+            foreach (int s in _ingotSmelters.Take(_spareLinesOff ? 1 : _ingotSmelters.Count))
                 if (Net.IsMachineAlive(s)) Cmd(new SetRecipe(s, _smeltersOff ? -1 : Recipe("core:smelt_iron")));
             Say(_smeltersOff ? "ingot stock is plenty: ingot lines switched off" : "ingot stock is low: ingot lines switched on");
         }
@@ -272,8 +280,9 @@ public sealed partial class StructureBot
     private void FetchCarbon(int count, string why)
     {
         Goal("fetch carbon: " + why);
-        if (Have("core:carbon") >= count) return;
-        Gather(Item("core:carbon"), count, why);
+        // The jump reserve aboard is not spare: the ports only get what is above it (ADR 0070).
+        if (Total("core:carbon") - CarbonKeep >= count) return;
+        Gather(Item("core:carbon"), count + CarbonKeep, why);
     }
 
     // ---- 2: the station ---------------------------------------------------------------------------------
@@ -320,7 +329,7 @@ public sealed partial class StructureBot
     {
         if (_station < 0) return;
         Goal("2b station: reactor module (a station with machines needs one) and hydrogen in the hold");
-        if (!Need(new[] { new ItemStack(Item("core:carbon"), 8) }, "carbon for the station reactor")) return;
+        if (!Need(new[] { new ItemStack(Item("core:carbon"), 8) }, "carbon for the station reactor", at: _station)) return;
         PlaceModule(_station, 0, -1, 0, ModuleKind.Reactor);
     }
 
@@ -345,7 +354,7 @@ public sealed partial class StructureBot
         _refuelling = true;
         try
         {
-            int ice = Net.HoldCount(0, Item("core:ice"));
+            int ice = Total("core:ice");
             if (Hydrogen + ice / 2 >= target - 8) return; // the cracker is still working through the ice already in the hold
             string before = _goal;
             if (FindDeposit(Item("core:ice"), 0) < 0)
@@ -358,7 +367,7 @@ public sealed partial class StructureBot
                 return;
             }
             Goal("refuel: hand-mine ice (hydrogen low)");
-            Gather(Item("core:ice"), 60, "hydrogen", 0, () => Hydrogen + Net.HoldCount(0, Item("core:ice")) / 2 >= target);
+            Gather(Item("core:ice"), 60, "hydrogen", 0, () => Hydrogen + Total("core:ice") / 2 >= target);
             _goal = before;
         }
         finally { _refuelling = false; }
@@ -381,7 +390,7 @@ public sealed partial class StructureBot
     private void ShipReactor()
     {
         Goal("a second reactor module on the station");
-        if (!Need(new[] { new ItemStack(Item("core:carbon"), 8) }, "carbon for the second station reactor")) return;
+        if (!Need(new[] { new ItemStack(Item("core:carbon"), 8) }, "carbon for the second station reactor", at: _station)) return;
         if (_station >= 0) PlaceModule(_station, R2.X, R2.Y, R2.Z, ModuleKind.Reactor);
     }
 
@@ -437,7 +446,7 @@ public sealed partial class StructureBot
         {
             Reinforce();
             // The home ice runs out (each reactor burns two hydrogen, four ice, a minute): fetch ice from an ice field while there is time.
-            if (Net.HasAbility(Ability.Jump) && _iceLoopBuilt && !_inExpedition && NowSeconds >= _nextIceTripAt && HomeIceLeft() < 160 && Have("core:ice") < 40)
+            if (Net.HasAbility(Ability.Jump) && _iceLoopBuilt && !_inExpedition && NowSeconds >= _nextIceTripAt && HomeIceLeft() < 160 && Total("core:ice") < 40)
             {
                 _nextIceTripAt = NowSeconds + 15 * 60;
                 Expedition("ice for the reactors (the home ice is nearly gone)", ("core:ice", 140));
@@ -452,9 +461,9 @@ public sealed partial class StructureBot
         // No third reactor: each burns 2 hydrogen a minute (4 ice) and the home ice is finite, so a station at 83 percent power is the cheaper choice.
         // ADR 0039: the ship carries no turrets, so the station takes all of the defence: up to four ammo batteries on the bay beside the defence module
         // (rows 4, 6, 2 and 0 of the bay floor) and a repair bay on the core floor.
-        if (_stationBatteries < 1 && _station >= 0 && Net.HoldCount(0, Item("core:iron_plate")) >= 14) StationDefence();
+        if (_stationBatteries < 1 && _station >= 0 && Total("core:iron_plate") >= 14) StationDefence();
         if (_stationBatteries < 1) return;
-        bool Rich() => Net.HoldCount(0, Item("core:iron_plate")) >= 14 && Net.HoldCount(0, Item("core:iron_ingot")) >= 40;
+        bool Rich() => Total("core:iron_plate") >= 14 && Total("core:iron_ingot") >= 40;
         var (ox, oy, oz) = Origin(S1.X, S1.Y, S1.Z);
         if (waves >= 1 && !_stationRepair && Rich())
         {
@@ -650,7 +659,7 @@ public sealed partial class StructureBot
                 "core:nickel_plate" => ("core:nickel_ore", 2),
                 _ => (id, 1),
             };
-            if (need <= 0 || Have(raw) >= need * perItem) continue;
+            if (need <= 0 || Total(raw) - (raw == "core:carbon" ? CarbonKeep : 0) >= need * perItem) continue;
             Stuck($"research {_c.Research[node].Id} stalled {need} {id} short while the hold has {Have(raw)} {raw}: something else spent it; mining more");
             if (raw is "core:quartz" or "core:nickel_ore" or "core:titanium_ore" && !_inExpedition && Net.HasAbility(Ability.Jump))
             {
@@ -658,7 +667,7 @@ public sealed partial class StructureBot
                 Expedition($"{raw} the stalled research still needs", (raw, Have(raw) + need * perItem + 30));
                 continue;
             }
-            if (SystemsWith(c.Item).Contains(0) || c.Item == Item("core:carbon")) Gather(c.Item, need + 6, "a stalled research");
+            if (SystemsWith(c.Item).Contains(0) || c.Item == Item("core:carbon")) Gather(c.Item, need + 6 + (c.Item == Item("core:carbon") ? CarbonKeep : 0), "a stalled research");
         }
     }
 

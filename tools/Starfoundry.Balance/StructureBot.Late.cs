@@ -67,7 +67,7 @@ public sealed partial class StructureBot
         WaitUntil(() => !WaveSoon(60), 240);
         WaitUntil(() => Net.EnemyCount == 0, 180);
         if (Hydrogen < 40 && !_refuelling) { Refuel(50); WaitUntil(() => Hydrogen >= 35, 240); }
-        if (Have("core:carbon") < JumpCarbon * 2 + 5) Gather(Item("core:carbon"), JumpCarbon * 2 + 15, "the first jump");
+        BoardSupplies(40, JumpCarbon * 2 + 15, "the first jump");
         int next = Net.Galaxy!.Systems[0].Lanes.FirstOrDefault(n => Net.IsSystemKnown(n), -1);
         if (next < 0) { Stuck("no neighbouring system on the star map for the first jump"); return; }
         _inExpedition = true;
@@ -109,7 +109,7 @@ public sealed partial class StructureBot
         Goal("more laboratories on the station: reactors and bays with plate lines");
         FetchCarbon(18, "carbon for two more station reactors");
         foreach (var (x, y, z) in new[] { (1, -1, 0), (2, -1, 0) })
-            if (Need(new[] { new ItemStack(Item("core:carbon"), 8) }, "carbon for a station reactor")) PlaceModule(_station, x, y, z, ModuleKind.Reactor);
+            if (Need(new[] { new ItemStack(Item("core:carbon"), 8) }, "carbon for a station reactor", at: _station)) PlaceModule(_station, x, y, z, ModuleKind.Reactor);
         for (int i = 0; i < StationLabLines; i++)
         {
             var (bx, by, bz) = Origin(3 + i, 0, 0);
@@ -173,18 +173,18 @@ public sealed partial class StructureBot
     {
         if (_dronesOnIce && Net.StructureExists(_ship) && _iceDeposit >= 0)
         {
-            int ice = Have("core:ice");
+            int ice = Total("core:ice");
             if (!_icePaused && (ice >= IceStock || Hydrogen >= 45)) { Cmd(new AssignDrones(_ship, -1)); _icePaused = true; }
             else if (_icePaused && ice <= 12 && Hydrogen < 40 && Net.DepositRemaining(_iceDeposit) > 0) { Cmd(new AssignDrones(_ship, _iceDeposit)); _icePaused = false; }
         }
         if (!_dronesOnIron || _station < 0 || !Net.StructureExists(_station) || _homeDeposit < 0) return;
-        int ore = Have("core:iron_ore");
+        int ore = Total("core:iron_ore");
         if (!_dronesPaused && ore >= DroneOreStock) { Cmd(new AssignDrones(_station, -1)); _dronesPaused = true; }
-        else if (_dronesPaused && ore <= DroneOreStock / 3 && Net.DepositRemaining(_homeDeposit) > 0) { Cmd(new AssignDrones(_station, _homeDeposit)); _dronesPaused = false; }
+        else if (_dronesPaused && ore <= DroneOreStock * 2 / 3 && Net.DepositRemaining(_homeDeposit) > 0) { Cmd(new AssignDrones(_station, _homeDeposit)); _dronesPaused = false; }
     }
 
-    /// <summary>Raw iron ore the hold may hold before the station's drones are taken off the deposit.</summary>
-    public int DroneOreStock { get; init; } = 90;
+    /// <summary>Raw iron ore at home (mostly the station's storage, where the drones deliver) before the station's drones are taken off the deposit.</summary>
+    public int DroneOreStock { get; init; } = 150;
 
     /// <summary>Drone bays on the station that mine the home iron (the ship's bays go to ice or carbon only when a stock runs low).</summary>
     public int DroneBaysOnIron { get; init; } = 2;

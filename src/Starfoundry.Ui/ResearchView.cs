@@ -71,7 +71,8 @@ public static class ResearchView
         foreach (var c in cost)
         {
             int got = done ? c.Count : Math.Min(c.Count, net.ResearchProgress(node.Index, c.Item));
-            lines.Add(new ResearchCostLine(c.Item, content.Items[c.Item].Id, c.Count, got, net.HoldCount(player, c.Item)));
+            lines.Add(new ResearchCostLine(c.Item, content.Items[c.Item].Id, c.Count, got, net.HoldCount(player, c.Item)
+                + net.Structures().Where(s => s.Owner == player && s.Kind == StructureKind.Station).Sum(s => net.StockCount(s.Id, c.Item)))); // ADR 0070: ports feed the laboratories from station storage
             needed += c.Count;
             delivered += got;
         }

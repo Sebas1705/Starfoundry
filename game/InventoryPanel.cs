@@ -243,8 +243,11 @@ public partial class InventoryPanel : Control
         foreach (var s in net.Structures())
         {
             if (s.Owner != me) continue;
-            if (s.Kind == StructureKind.Station && net.CheckReach(me, ContainerRef.Stock(s.Id)) == Reject.None)
-                yield return new InventoryTab(ContainerRef.Stock(s.Id), Loc.T("inv.tab.stock"), "tool:stock", Loc.T("inv.stock.title"));
+            // ADR 0070: a station out of reach keeps its storage in sight (nothing can be moved), so a stalled factory can be understood from afar.
+            if (s.Kind == StructureKind.Station)
+                yield return net.CheckReach(me, ContainerRef.Stock(s.Id)) == Reject.None
+                    ? new InventoryTab(ContainerRef.Stock(s.Id), Loc.T("inv.tab.stock"), "tool:stock", Loc.T("inv.stock.title"))
+                    : new InventoryTab(ContainerRef.Stock(s.Id), Loc.T("inv.tab.stockAway"), "tool:stock", Loc.T("inv.stock.remote"));
             foreach (var (key, kind) in s.Modules)
                 if (ModuleKindIds.IsReactor(kind) && net.CheckReach(me, ContainerRef.Reactor(s.Id, key.Mx, key.My, key.Mz)) == Reject.None)
                     reactors.Add(new InventoryTab(ContainerRef.Reactor(s.Id, key.Mx, key.My, key.Mz), "", "module:" + ModuleKindIds.Id(kind), Loc.T("inv.reactor.title")));
@@ -432,7 +435,7 @@ public partial class InventoryPanel : Control
         }
         if (_tabs.Count == 1 && _tabs[0].Ref.Kind == ContainerKind.Hold && Net.StructureRules)
         {
-            var note = new FitLabel(3, UiTheme.Small, UiTheme.Caption);
+            var note = new FitLabel(2, UiTheme.Small, UiTheme.Caption);
             note.AddThemeColorOverride("font_color", UiTheme.Dim);
             note.FitWidth = columns * _tile + (columns - 1) * 4f;
             note.SetFit(Loc.T("inv.stock.none"));
@@ -442,7 +445,7 @@ public partial class InventoryPanel : Control
 
     private void BuildList(int columns, List<(int Slot, int Item, int Count)> stacks)
     {
-        _right.AddChild(Heading(Loc.T(_other.Kind == ContainerKind.Hold ? "inv.hold.title" : "inv.stock.title")));
+        _right.AddChild(Heading(_other.Kind == ContainerKind.Hold ? Loc.T("inv.hold.title") : _tabs.First(t => SameTab(t.Ref, _other)).Tip));
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
         _gauge = new GaugeBar(60f, 8f);

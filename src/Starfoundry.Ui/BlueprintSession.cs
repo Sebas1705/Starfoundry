@@ -140,13 +140,13 @@ public sealed class BlueprintSession
         get { var n = _world().Network; return n.Mode == GameMode.Campaign && !n.Rules.FreeBuild; }
     }
 
-    /// <summary>Items that can be spent on a design: the hold plus the stock of the station the ship is docked at.</summary>
+    /// <summary>Items that can be spent on a design: for a station its storage, plus the hold when the ship is there (ADR 0070); for the ship the hold plus the storage of the shipyard it is docked at.</summary>
     public int Available(int item)
     {
         var n = _world().Network;
+        if (StructureKind == StructureKind.Station) return n.AvailableFor(_player, StructureId, item);
         int have = n.HoldCount(_player, item);
-        if (StructureKind == StructureKind.Station) have += n.StockCount(StructureId, item); // a station blueprint pays from the hold, then this station's stock
-        else if (n.TryGetShipyard(_player, out int station)) have += n.StockCount(station, item);
+        if (n.TryGetShipyard(_player, out int station)) have += n.StockCount(station, item);
         return have;
     }
 

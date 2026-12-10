@@ -6,8 +6,8 @@
   "name_en": "Cold Fuel",
   "description_es": "Catorce unidades de hidrógeno y reactores hambrientos: fabrica combustible y da energía a una estación con su fábrica apagada.",
   "description_en": "Fourteen units of hydrogen and hungry reactors: make fuel and power a station whose factory is switched off.",
-  "briefing_es": "El reactor quema hidrógeno y solo nos quedan catorce unidades. La estación de al lado tiene fábrica y bahía, pero ningún reactor: sin energía no trabaja, y la nave no lleva fábrica. Mina carbono y dale a la estación su reactor; luego coloca un craqueador en la bahía, mina hielo y mantén las luces encendidas. Si te sobra tiempo, atraca en ella y deja lingotes en su almacén.",
-  "briefing_en": "The reactor burns hydrogen and we have fourteen units left. The station next door has a factory and a bay but no reactor: no power, no work, and the ship carries no factory. Mine carbon and give the station its reactor; then put a cracker in the bay, mine ice and keep the lights on. If you have time to spare, dock at it and leave ingots in its stock.",
+  "briefing_es": "El reactor quema hidrógeno y solo nos quedan catorce unidades. La estación de al lado tiene fábrica y bahía, pero ningún reactor: sin energía no trabaja, y la nave no lleva fábrica. Mina carbono y dale a la estación su reactor; luego coloca un craqueador en la bahía, mina hielo y mantén las luces encendidas. Las máquinas de la estación trabajan con su almacén: atraca (U) para descargar allí el mineral y el hielo (,).",
+  "briefing_en": "The reactor burns hydrogen and we have fourteen units left. The station next door has a factory and a bay but no reactor: no power, no work, and the ship carries no factory. Mine carbon and give the station its reactor; then put a cracker in the bay, mine ice and keep the lights on. The station machines work from its storage: dock (U) to unload ore and ice into it (,).",
   "rules": { "preset": "relaxed", "threats_enabled": false },
   "start": {
     "structures": [
@@ -33,13 +33,13 @@
       { "id": "never_dry", "type": "keep_fuel",
         "text_es": "No dejes ningún reactor sin combustible", "text_en": "Never let a reactor run out of fuel" },
       { "id": "dock_stock", "type": "stock", "item": "core:iron_ingot", "count": 20,
-        "text_es": "Atraca en la estación y descarga 20 lingotes de hierro en su almacén", "text_en": "Dock at the station and unload 20 iron ingots into its stock" }
+        "text_es": "Reúne 20 lingotes de hierro en el almacén de la estación", "text_en": "Have 20 iron ingots in the station storage" }
     ]
   },
   "story": [
     { "trigger": "start",
-      "text_es": "Catorce de hidrógeno y cada reactor se come uno cada treinta segundos. La estación no tiene reactor: mina carbono y constrúyeselo. Hay placas para un craqueador: coloca el puerto de hielo y el craqueador en el suelo de la bahía, y mina hielo.",
-      "text_en": "Fourteen hydrogen and every reactor eats one every thirty seconds. The station has no reactor: mine carbon and build it one. There are plates for a cracker in the hold: put an ice port and a cracker on the bay floor, and mine ice." },
+      "text_es": "Catorce de hidrógeno y cada reactor se come uno cada treinta segundos. La estación no tiene reactor: mina carbono y constrúyeselo. En su almacén quedan 10 de hidrógeno para arrancarlo. Hay placas para un craqueador: coloca el puerto de hielo y el craqueador en el suelo de la bahía, y mina hielo.",
+      "text_en": "Fourteen hydrogen and every reactor eats one every thirty seconds. The station has no reactor: mine carbon and build it one. Its storage still holds 10 hydrogen to start it with. There are plates for a cracker in the hold: put an ice port and a cracker on the bay floor, and mine ice." },
     { "trigger": "time:240",
       "text_es": "Queda poco combustible. Después, los reactores solo gotean energía. Craquea hielo ya.",
       "text_en": "Fuel is running low. After that the reactors only trickle power. Crack some ice now." },
@@ -47,8 +47,8 @@
       "text_es": "Hidrógeno en la cinta. Ahora que sabemos fabricarlo, el reactor de la estación tiene con qué arder: sin él, su fábrica sigue apagada.",
       "text_en": "Hydrogen on the belt. Now that we can make it, the station reactor has something to burn: without it, its factory stays dark." },
     { "trigger": "goal:dock_stock",
-      "text_es": "Atracados y con el almacén lleno. Lo que dejas en la estación sigue ahí aunque la nave se vaya.",
-      "text_en": "Docked and stocked. What you leave in the station stays there even when the ship leaves." },
+      "text_es": "Lingotes en el almacén. Lo que hay en la estación sigue ahí aunque la nave se vaya.",
+      "text_en": "Ingots in storage. What is in the station stays there even when the ship leaves." },
     { "trigger": "fail:never_dry",
       "text_es": "Reactor en seco. Sobrevivimos, pero apunta el fallo.",
       "text_en": "Dry reactor. We survived, but note the failure." },

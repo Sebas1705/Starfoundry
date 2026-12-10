@@ -22,7 +22,7 @@ public static class CommandCodec
     /// <summary>Version 2 added the content hash to the header, version 3 the game mode, version 4 the galaxy seed, version 5 the threat flag.</summary>
     /// Version 6 added the station-rules flag (bit 1); the structures flag (bit 2) uses a bit that version 6 left free,
     /// so logs written before it simply read as structures off and the version stays 6.
-    private const byte LogVersion = 41;
+    private const byte LogVersion = 42;
     /// <summary>The newest command log version this build writes and reads (the save screen compares a save's version with it).</summary>
     public static int CurrentLogVersion => LogVersion;
     /// Version 7 added the world rules block (flags bit 3, written only for non-default rules). Version 8 added the scenario id (flags bit 4).
@@ -34,6 +34,7 @@ public static class CommandCodec
     /// Version 17 added the SetAim command (tag 59) and ADR 0036: free fire with projectiles and recoil, hold overflow, regrowing deposits and the resource density rule. Logs of versions 5 to 16 read with <see cref="WorldRules.LegacyFeel"/> and <see cref="WorldRules.LegacyResources"/> on, so they replay as recorded; the reader refuses SetAim in them.
     /// Version 19 added dropping items and picking them up by hand (ADR 0038): the DropItems and PickUp commands (tags 60 and 61). The reader refuses them in logs of versions 5 to 18; the world rules do not change.
     /// Version 23 added the antenna variants (short and long range sensors, the comms antenna) and the heavy cannon (ADR 0042): scanner and navigation reach from fitted antennas, stacking with diminishing returns, and a slow heavy gun volley. It adds no command. Logs of versions 5 to 22 read with <see cref="WorldRules.LegacyArms"/> on, so they replay as recorded. (Version 22 belongs to the dock module.)
+    /// Version 42 gave stations their own storage (ADR 0070): depots, ports, drones and station reactors no longer work on the owner's hold from a distance. It adds no command and no legacy flag: an older log that built a factory no longer replays to its checksum and its save is refused.
     /// Version 40 changed death (ADR 0068): a lost ship is rebuilt and a lost station leaves salvage, unless the world is hardcore. It adds no command. Logs of versions 5 to 39 read with <see cref="WorldRules.LegacyDeath"/> on, so they replay as recorded.
     /// Version 41 changed research (ADR 0069): the ship hull bonus raises the hit points of ship modules. It adds no command. Logs of versions 5 to 40 read with <see cref="WorldRules.LegacyResearch"/> on.
     /// Version 39 changed the waves (ADR 0066): what does not fit under the enemy cap becomes hit points of the enemies that spawn, and the first wave of a system is held while no turret there holds ammunition. It adds no command. Logs of versions 5 to 38 read with <see cref="WorldRules.LegacyWaveStrength"/> and <see cref="WorldRules.LegacyFirstWave"/> on, so they replay as recorded.

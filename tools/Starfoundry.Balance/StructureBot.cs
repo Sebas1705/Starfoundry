@@ -280,10 +280,11 @@ public sealed partial class StructureBot
         {
             ApproachDeposit(_mineTarget);
         }
-        // A sensible player does not let raw ore pile up in the hold: hand mining of the home iron pauses at a stock the lines use soon.
-        int ore = Have("core:iron_ore");
-        if (_mineTarget == _homeDeposit && _homeDeposit >= 0 && ore >= OreStock) { if (Net.MiningDeposit(0) >= 0) Cmd(new StopMining()); _orePaused = true; }
-        else if (_orePaused && ore <= OreStock / 3) _orePaused = false;
+        Logistics();
+        // A sensible player does not mine ore without end: hand mining of the home iron pauses at a stock the lines use soon.
+        int ore = Total("core:iron_ore");
+        if (_mineTarget == _homeDeposit && _homeDeposit >= 0 && ore >= (_dronesOnIron ? OreStock : StationUp ? OreStock * 3 : OreStock)) { if (Net.MiningDeposit(0) >= 0) Cmd(new StopMining()); _orePaused = true; }
+        else if (_orePaused && ore <= (_dronesOnIron ? OreStock / 3 : StationUp ? OreStock : OreStock / 3)) _orePaused = false;
         bool paused = _orePaused && _mineTarget == _homeDeposit;
         if (_mineTarget >= 0 && !paused && Net.InMineRange(0, _mineTarget) && Net.MiningDeposit(0) != _mineTarget && Net.DepositRemaining(_mineTarget) > 0)
             Cmd(new StartMining(_mineTarget));
@@ -291,7 +292,7 @@ public sealed partial class StructureBot
         HoldHygiene();
         ManageStock();
         ManageDrones();
-        if (_iceLoopBuilt && !_refuelling && _gatherDepth == 0 && Hydrogen < 12 && Net.CurrentSystem(0) == 0 && (Net.EnemyCount == 0 || Hydrogen < 6)) Refuel();
+        if (_iceLoopBuilt && !_refuelling && _gatherDepth == 0 && Hydrogen < 20 && Net.CurrentSystem(0) == 0 && (Net.EnemyCount == 0 || Hydrogen < 10)) Refuel(48); // two tanks to fill: the ship's hold and the station's storage
         if (_station >= 0 && !Net.Structures().Any(s => s.Id == _station))
         {
             Stuck("the station was destroyed");
@@ -319,6 +320,7 @@ public sealed partial class StructureBot
         string st = _station >= 0 && Net.StructureExists(_station) ? $" station={Net.PowerStatus(_station).SatisfactionPermille}" : "";
         if (Net.CurrentResearch >= 0)
             st += " research " + _c.Research[Net.CurrentResearch].Id.Replace("core:", "") + " " + string.Join("/", Net.ResearchCost(Net.CurrentResearch).Select(c => $"{Net.ResearchProgress(Net.CurrentResearch, c.Item)}of{c.Count}"));
+        if (StationUp) st += " stock[" + string.Join(" ", _c.Items.Select(i => $"{i.Id.Split(':')[1]}={Net.StockCount(_station, i.Index)}").Where(s => !s.EndsWith("=0"))) + "]";
         if (_lab >= 0 && Net.IsMachineAlive(_lab)) st += $" lab[in {Net.GetMachineInfo(_lab).InputItems}]";
         if (_dronesOnIron || _dronesOnIce) st += $" drones[iron {(_station >= 0 && Net.StructureExists(_station) ? Net.AssignedDeposit(_station) : -9)} paused={_dronesPaused} ice {Net.AssignedDeposit(_ship)} paused={_icePaused}] mining={Net.MiningDeposit(0)} target={_mineTarget} orePaused={_orePaused} sys={Net.CurrentSystem(0)}";
         Trace!.WriteLine($"[{StructureBotReport.Clock(Now)}] {_goal} | ship=({p.X / Cell},{p.Y / Cell},{p.Z / Cell}) hold[{p.HoldTotal}/{Net.HoldCapacity(0)}] {hold} | power {power.Production}/{power.Demand} sat={power.SatisfactionPermille}{st} | "
@@ -339,9 +341,9 @@ public sealed partial class StructureBot
             Say($"LOSS modules lost {_lastModulesLost}->{Net.ModulesLost}, machines lost {_lastMachinesLost}->{Net.MachinesLost}, ship hp {Net.StructureHpFraction(_ship)} permille, enemies {Net.EnemyCount}; ship modules [{ModuleList(_ship)}]; station [{(_station >= 0 ? ModuleList(_station) : "none")}]");
             _lastModulesLost = Net.ModulesLost; _lastMachinesLost = Net.MachinesLost;
         }
-        if (Net.HoldCount(0, Item("core:iron_ingot")) > 0) Milestone("First iron ingot in the hold");
-        if (Net.HoldCount(0, Item("core:iron_plate")) > 0) Milestone("First iron plate in the hold");
-        int hydrogen = Net.HoldCount(0, Item("core:hydrogen"));
+        if (Total("core:iron_ingot") > 0) Milestone("First iron ingot in the hold");
+        if (Total("core:iron_plate") > 0) Milestone("First iron plate in the hold");
+        int hydrogen = Total("core:hydrogen");
         if (_lastHydrogen >= 0 && hydrogen > _lastHydrogen) Milestone("Hydrogen loop: first hydrogen made from ice");
         _lastHydrogen = hydrogen;
         foreach (var s in Net.Structures())

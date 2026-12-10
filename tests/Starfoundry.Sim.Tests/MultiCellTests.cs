@@ -246,10 +246,10 @@ public class MultiCellTests
         Assert.Equal(Reject.None, Apply(w, st, turned));
         Assert.False(net.IsMachineAlive(id));
         // a belt may now take a cell the removed machine covered
-        var held = C.Machines[Large].Cost.ToDictionary(c => c.Item, c => net.HoldCount(0, c.Item));
+        var held = C.Machines[Large].Cost.ToDictionary(c => c.Item, c => net.StockCount(st, c.Item) + net.HoldCount(0, c.Item));
         Assert.Equal(Reject.None, Apply(w, st, I(Array.Empty<BlueprintMachine>(), new[] { B(2, 3, Dir.PosX, 3) })));
         Assert.Equal(0, net.MachineCount);
-        foreach (var c in C.Machines[Large].Cost) Assert.True(net.HoldCount(0, c.Item) >= held[c.Item] + c.Count / 2 - BeltUse(c.Item));
+        foreach (var c in C.Machines[Large].Cost) Assert.True(net.StockCount(st, c.Item) + net.HoldCount(0, c.Item) >= held[c.Item] + c.Count / 2 - BeltUse(c.Item));
         // the RemoveMachine command takes the whole machine and its cells
         Assert.Equal(Reject.None, Apply(w, st, I(new[] { M(2, 5, Large) })));
         int mid = 0;
@@ -312,7 +312,7 @@ public class MultiCellTests
         Assert.Equal(69, TagOf(new ApplyBlueprint(3, mods, plain, pieces)));
         using var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, new List<LoggedCommand> { new LoggedCommand(1, 0, new ApplyBlueprint(3, mods, withTurn)) }, C.Hash, GameMode.Campaign, Seed, threats: false, structures: true);
-        Assert.Equal(41, ms.ToArray()[4]);
+        Assert.Equal(42, ms.ToArray()[4]);
         Assert.True(CommandCodec.IsWellFormed(new ApplyBlueprint(3, mods, withTurn)));
         Assert.False(CommandCodec.IsWellFormed(new ApplyBlueprint(3, mods, I(new[] { M(2, 2, Large, -1, 4) }))));
         Assert.False(CommandCodec.IsWellFormed(new ApplyBlueprint(3, mods, I(new[] { M(2, 2, Large, -1, -1) }))));
@@ -326,7 +326,7 @@ public class MultiCellTests
         using var ms = new MemoryStream();
         CommandCodec.WriteLog(ms, w.Log, C.Hash, GameMode.Campaign, Seed, threats: false, structures: true, rules: w.Network.Rules);
         var bytes = ms.ToArray();
-        Assert.Equal(41, bytes[4]);
+        Assert.Equal(42, bytes[4]);
         var old = (byte[])bytes.Clone();
         old[4] = 27;
         var log = CommandCodec.ReadLog(new MemoryStream(old), out _, out _, out _, out _, out _, out _, out var rules);
