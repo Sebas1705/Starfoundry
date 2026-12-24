@@ -3,12 +3,23 @@ $script:Marker = '.sf-play-copy'
 
 function Get-RepoRoot { (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
 
+# The Godot version is read from the game's SDK reference (Godot.NET.Sdk/4.8.0), so there is one place to change it.
+# Godot names its releases without a trailing zero patch: the SDK 4.8.0 belongs to the engine 4.8.
+function Get-GodotVersion {
+    $csproj = Get-Content -Raw -LiteralPath (Join-Path (Get-RepoRoot) 'game\Starfoundry.Game.csproj')
+    if ($csproj -notmatch 'Godot\.NET\.Sdk/(\d+\.\d+(\.\d+)?)') { throw 'Could not read the Godot version from game/Starfoundry.Game.csproj' }
+    $Matches[1] -replace '^(\d+\.\d+)\.0$', '$1'
+}
+
+# GODOT_PATH, else the exact version the game needs: the portable copy of the release tools, then the winget package.
 function Get-GodotConsole {
     if ($env:GODOT_PATH -and (Test-Path $env:GODOT_PATH)) { return $env:GODOT_PATH }
-    $pk = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
-    $g = Get-ChildItem -Path $pk -Recurse -Filter 'Godot_v4.7*_mono_win64_console.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $g) { throw 'Godot 4.7 Mono console exe not found; set GODOT_PATH.' }
-    $g.FullName
+    $ver = Get-GodotVersion
+    foreach ($dir in "Starfoundry\release-tools\godot-$ver", 'Microsoft\WinGet\Packages') {
+        $g = Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA $dir) -Recurse -Filter "Godot_v$ver-stable_mono_win64_console.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($g) { return $g.FullName }
+    }
+    throw "Godot $ver Mono console exe not found; set GODOT_PATH."
 }
 
 function Get-Ffmpeg {

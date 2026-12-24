@@ -14,13 +14,14 @@ config/name="Starfoundry"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Godot/app_userdata/Starfoundry Belt Prototype"
 run/main_scene="res://MainMenu.tscn"
-config/features=PackedStringArray("4.7", "C#", "Forward Plus")
+config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/size/mode=2
+window/size/enable_toggle_fullscreen_shortcut=false
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/vsync/vsync_mode=0

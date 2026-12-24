@@ -22,7 +22,7 @@ public static class Credits
     /// <summary>Third-party libraries that ship with the game (name, licence, source).</summary>
     public static readonly IReadOnlyList<(string Name, string Licence, string Source)> Libraries = new[]
     {
-        ("Godot Engine 4.7 (.NET)", "MIT", "https://godotengine.org"),
+        ("Godot Engine 4.8 (.NET)", "MIT", "https://godotengine.org"),
         (".NET runtime", "MIT", "https://dotnet.microsoft.com"),
     };
 

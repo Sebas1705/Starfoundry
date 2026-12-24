@@ -117,10 +117,8 @@ try {
         Copy-Item -LiteralPath (Join-Path $repo 'content') -Destination $tmpContent -Recurse
         # The exporter wants game/<assembly>.sln. A permanent one would make `dotnet build game` ambiguous (a folder with a project and a
         # solution), so a throw-away solution that holds just the game project exists only for the export.
-        # SDK 10 (the default on GitHub runners) creates a .slnx unless told otherwise; the exporter only looks for .sln. SDK 8 has no
-        # --format switch and always writes .sln, so try the explicit form first and fall back to the plain one.
+        # SDK 10 creates a .slnx unless told otherwise, and the exporter of Godot 4.7 only looked for .sln.
         & dotnet new sln -n Starfoundry.Game -o $game --format sln --force *> $null
-        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $tmpSln)) { & dotnet new sln -n Starfoundry.Game -o $game --force *> $null }
         if (-not (Test-Path -LiteralPath $tmpSln)) { throw "dotnet new sln did not produce $tmpSln" }
         & dotnet sln $tmpSln add (Join-Path $game 'Starfoundry.Game.csproj') | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Could not create the temporary solution for the export' }

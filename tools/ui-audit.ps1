@@ -3,7 +3,7 @@
   Runs the text-fit audit of the game interface for Spanish and English and fails when any text overflows, is cut or overlaps.
   Per language it runs the in-game audit twice (the campaign and a scenario game: --ui-audit) and the menus audit (--ui-audit-menu).
 .PARAMETER Godot
-  Path to the Godot 4.7 Mono console executable (default: $env:GODOT, then the winget install location).
+  Path to the Godot Mono console executable (default: $env:GODOT, then the version the game uses, see tools/agent/common.ps1).
 .PARAMETER Sizes
   Window sizes to audit, comma separated.
 .PARAMETER Out
@@ -21,7 +21,8 @@ param(
 )
 $ErrorActionPreference = "Stop"
 if (-not $Godot) {
-  $Godot = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\GodotEngine.GodotEngine.Mono_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
+  . (Join-Path $PSScriptRoot "agent\common.ps1")
+  $Godot = Get-GodotConsole
 }
 $project = Join-Path (Split-Path $PSScriptRoot -Parent) "game"
 if (-not $Out) { $Out = Join-Path ([IO.Path]::GetTempPath()) "starfoundry-ui-audit" }

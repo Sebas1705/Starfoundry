@@ -3,7 +3,7 @@
 Everything in this repository so far was checked by tests and scripted players. Nobody has played the game by hand. This page is for the first person who does: how to run it, what to try, and how to turn the session into numbers that can be put next to the scripted player's.
 
 ## Run it
-You need the .NET 8 SDK and Godot 4.7.2 (Mono).
+You need the .NET 10 SDK and Godot 4.8 (Mono).
 
 ```powershell
 dotnet build game -c Debug
