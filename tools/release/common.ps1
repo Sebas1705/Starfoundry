@@ -1,7 +1,7 @@
 # Shared helpers for the tools/release scripts (dot-sourced). Windows PowerShell 5.1 compatible.
 # Nothing here downloads anything unless a caller passes the matching -Install* switch; see docs/release.md.
 
-. (Join-Path $PSScriptRoot '..\agent\common.ps1') # Get-RepoRoot, Get-GodotConsole
+. (Join-Path $PSScriptRoot '..\agent\common.ps1') # Get-RepoRoot, Get-GodotVersion, Get-GodotConsole
 
 $script:GodotReleases = 'https://github.com/godotengine/godot-builds/releases'
 
@@ -14,13 +14,6 @@ function Get-ProductVersion {
     $v = (Get-Content -LiteralPath $f -TotalCount 1).Trim()
     if ($v -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "VERSION must be a semantic version (1.2.3 or 1.2.3-rc.1), found '$v'" }
     $v
-}
-
-# The Godot version is read from the game's SDK reference (Godot.NET.Sdk/4.7.2), so there is one place to change it.
-function Get-GodotVersion {
-    $csproj = Get-Content -Raw -LiteralPath (Join-Path (Get-RepoRoot) 'game\Starfoundry.Game.csproj')
-    if ($csproj -notmatch 'Godot\.NET\.Sdk/(\d+\.\d+(\.\d+)?)') { throw 'Could not read the Godot version from game/Starfoundry.Game.csproj' }
-    $Matches[1]
 }
 
 function Get-TemplatesDir { Join-Path $env:APPDATA ('Godot\export_templates\{0}.stable.mono' -f (Get-GodotVersion)) }
@@ -108,7 +101,7 @@ function Resolve-Godot([string]$Explicit, [switch]$Install, [string]$ToolsDir) {
     $ver = Get-GodotVersion
     if (-not $ToolsDir) { $ToolsDir = Join-Path $env:LOCALAPPDATA 'Starfoundry\release-tools' }
     $folder = Join-Path $ToolsDir "godot-$ver"
-    $exe = Get-ChildItem -Path $folder -Recurse -Filter "Godot_v$ver*_mono_win64_console.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+    $exe = Get-ChildItem -Path $folder -Recurse -Filter "Godot_v$ver-stable_mono_win64_console.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($exe) { return $exe.FullName }
     if (-not $Install) {
         throw "Godot $ver Mono (console exe) not found. Set GODOT_PATH, pass -Godot, or pass -InstallGodot to download the portable build (official godot-builds release, verified)."
@@ -120,7 +113,7 @@ function Resolve-Godot([string]$Explicit, [switch]$Install, [string]$ToolsDir) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $folder)
     Remove-Item -LiteralPath $zip -Force
-    $exe = Get-ChildItem -Path $folder -Recurse -Filter "Godot_v$ver*_mono_win64_console.exe" | Select-Object -First 1
+    $exe = Get-ChildItem -Path $folder -Recurse -Filter "Godot_v$ver-stable_mono_win64_console.exe" | Select-Object -First 1
     if (-not $exe) { throw "The Godot archive did not contain the console executable." }
     $exe.FullName
 }

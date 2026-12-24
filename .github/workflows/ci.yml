@@ -50,7 +50,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          global-json-file: global.json
 
       - name: Test simulation (fast tier)
         run: dotnet test -c Release --filter "Tier!=Slow" --logger "trx;LogFileName=fast.trx" --results-directory test-results
@@ -82,7 +82,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          global-json-file: global.json
 
       - name: Test simulation (slow tier)
         run: dotnet test -c Release --filter "Tier=Slow" --logger "trx;LogFileName=slow.trx" --results-directory test-results

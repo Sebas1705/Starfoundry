@@ -77,6 +77,7 @@ One decision per file, `NNNN-slug.md`. An accepted ADR is never rewritten; add a
 | [0071](0071-saves-are-a-state-snapshot-and-a-command-tail.md) | A save is a snapshot of the whole state plus the command tail: load time no longer grows with play time; saves do not outlive a change of the state layout | accepted | 2026-12-10 |
 | [0072](0072-belt-routing-bridges-and-floor-plan-joins.md) | Belt routing, three-cell bridges and belt merges in the floor plan; log version 43 | accepted | 2026-12-10 |
 | [0075](0075-production-statistics-read-the-simulation.md) | Production statistics are read from the running world; the simulation only counts what is used, outside the state hash | accepted | 2026-12-10 |
+| [0076](0076-net-10-and-godot-4-8.md) | Build on .NET 10 and Godot 4.8, with the SDK pinned in `global.json` | accepted | 2026-12-24 |
 
 ## Template
 ```markdown

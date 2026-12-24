@@ -4,7 +4,7 @@ How a checkout becomes `Starfoundry.exe`, a portable zip and an installer, local
 
 ## Build everything locally
 
-Needs: Windows 10 or 11, the .NET 8 SDK, Godot 4.7.2 Mono (the winget one is found automatically, or set `GODOT_PATH`), the Godot export templates and Inno Setup 6. Windows PowerShell 5.1 is enough.
+Needs: Windows 10 or 11, the .NET 10 SDK, Godot 4.8 Mono (the winget one is found automatically, or set `GODOT_PATH`), the Godot export templates and Inno Setup 6. Windows PowerShell 5.1 is enough.
 
 ```powershell
 .\tools\release\build-windows.ps1                 # exe, zip, installer; prints what is missing and exits 2 if a tool is absent
@@ -16,13 +16,13 @@ Nothing is downloaded unless you ask. Switches that do, each printing what and f
 
 | Switch | What it downloads or installs |
 | --- | --- |
-| `-InstallTemplates` | `Godot_v4.7.2-stable_mono_export_templates.tpz` (1,202,598,411 bytes, about 1.2 GB) from the official `godotengine/godot-builds` release `4.7.2-stable`. The size is checked against the GitHub API and the SHA-512 against the release's `SHA512-SUMS.txt`; only the Windows x86_64 files (about 220 MB) are unpacked into `%APPDATA%\Godot\export_templates\4.7.2.stable.mono`. |
-| `-InstallGodot` | `Godot_v4.7.2-stable_mono_win64.zip` (about 117 MB), same release, same checks, into `%LOCALAPPDATA%\Starfoundry\release-tools` (or `$env:SF_TOOLS_DIR`). Only when no Godot is found. |
+| `-InstallTemplates` | `Godot_v4.8-stable_mono_export_templates.tpz` (1,184,517,225 bytes, about 1.2 GB) from the official `godotengine/godot-builds` release `4.8-stable`. The size is checked against the GitHub API and the SHA-512 against the release's `SHA512-SUMS.txt`; only the Windows x86_64 files (about 220 MB) are unpacked into `%APPDATA%\Godot\export_templates\4.8.stable.mono`. |
+| `-InstallGodot` | `Godot_v4.8-stable_mono_win64.zip` (about 101 MB), same release, same checks, into `%LOCALAPPDATA%\Starfoundry\release-tools` (or `$env:SF_TOOLS_DIR`). Only when no Godot is found. |
 | `-InstallInnoSetup` | `winget install --id JRSoftware.InnoSetup -e --scope user` (the installer comes from jrsoftware.org through the winget community repository), or `choco install innosetup -y` without winget. |
 
-Or do it by hand: the templates from the editor (Project, Export, Manage Export Templates, Download and Install) and Inno Setup from <https://jrsoftware.org/isdl.php>. The Godot version is read from `game/Starfoundry.Game.csproj` (`Godot.NET.Sdk/4.7.2`), so there is one place to change it.
+Or do it by hand: the templates from the editor (Project, Export, Manage Export Templates, Download and Install) and Inno Setup from <https://jrsoftware.org/isdl.php>. The Godot version is read from `game/Starfoundry.Game.csproj` (`Godot.NET.Sdk/4.8.0`), so there is one place to change it.
 
-What the script does, in order: reads `VERSION`; builds the solution (`dotnet build -c Release -m:1`, no shared compiler server, `DOTNET_PROCESSOR_COUNT=2` unless set); copies `content/` into `game/content` and a throw-away `game/Starfoundry.Game.sln` made with `dotnet new sln --format sln` (SDK 10, the default on GitHub runners, would write a `.slnx` that the Godot exporter does not look for; SDK 8 has no `--format` switch and the script falls back to the plain form; both files are removed afterwards, also on failure); exports the "Windows Desktop" preset headless; stamps the icon and the version information into both exes; adds `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` (generated from `ASSETS.md`), the font licences and a `README.txt`; lists the pack and fails if content, fonts or credits are missing or if dev-only files are in; runs the headless smoke test; zips; compiles the installer; writes the checksums; runs `dotnet build-server shutdown`. No game window opens at any point.
+What the script does, in order: reads `VERSION`; builds the solution (`dotnet build -c Release -m:1`, no shared compiler server, `DOTNET_PROCESSOR_COUNT=2` unless set); copies `content/` into `game/content` and a throw-away `game/Starfoundry.Game.sln` made with `dotnet new sln --format sln` (SDK 10 would otherwise write a `.slnx`, which the exporter did not look for in Godot 4.7; both files are removed afterwards, also on failure); exports the "Windows Desktop" preset headless; stamps the icon and the version information into both exes; adds `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` (generated from `ASSETS.md`), the font licences and a `README.txt`; lists the pack and fails if content, fonts or credits are missing or if dev-only files are in; runs the headless smoke test; zips; compiles the installer; writes the checksums; runs `dotnet build-server shutdown`. No game window opens at any point.
 
 ### Output layout
 
