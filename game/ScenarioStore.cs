@@ -66,6 +66,7 @@ public static class ScenarioStore
 
     private static void WriteText(string path, string text)
     {
+        if (SaveStore.IsScripted) return; // the audits win a scenario with a made-up result: it must never become the player's record
         try
         {
             int slash = path.LastIndexOf('/');
