@@ -22,6 +22,9 @@ public static class SaveStore
     private static SaveFolder? _folder;
     private static bool _prepared, _scripted;
 
+    /// <summary>True when the run uses a throwaway saves folder (a shot, an audit, a benchmark): it must not change any of the player's files.</summary>
+    public static bool IsScripted => _scripted;
+
     /// <summary>What the first start with this folder did to old saves (for a one-time message), or null.</summary>
     public static MigrationReport? Migrated { get; private set; }
 

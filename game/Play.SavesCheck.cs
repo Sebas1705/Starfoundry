@@ -81,6 +81,12 @@ public partial class Play
             _paused = false;
             SaveStore.Skew = 0;
 
+            // ---- a scripted run leaves the player's progress file alone -----------------------------------------------------------
+            string progressFile = ProjectSettings.GlobalizePath(ScenarioStore.ProgressPath);
+            DateTime progressBefore = File.GetLastWriteTimeUtc(progressFile); // a fixed date when there is no file
+            ScenarioStore.SaveProgress();
+            Check("a scripted run does not write the player's progress", File.GetLastWriteTimeUtc(progressFile) == progressBefore);
+
             // ---- a manual save, a change, a load: the load gives the saved checksum -----------------------------------------------
             _world.Submit(Player, new Scan());
             _world.Step(45);

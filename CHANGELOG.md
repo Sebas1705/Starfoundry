@@ -77,6 +77,7 @@ First public build: no version has been released yet (`VERSION` is 0.1.0). The l
 
 ### Fixed
 
+- The interface audit and the other scripted runs no longer write to your scenario progress or sandbox presets: the audit used to record a made-up win of `03_under_siege` (25:23, two stars).
 - A stack dropped from the inventory lands in front of you and below, whatever the ship's attitude (it used the world's axes, so on a tilted ship it could end up beside or above you).
 - Research that did nothing ([ADR 0069](docs/adr/0069-a-shorter-opening-fair-outliers-and-research-that-does-something.md)): the ship hull bonuses now toughen the modules of your ship (new worlds), and the research panel no longer lists ore ports that need no research or drills that cannot be built in a structure world.
 - Late waves no longer get weaker ([ADR 0066](docs/adr/0066-wave-overflow-and-a-held-first-wave.md)): past the 60 enemy cap the heaviest types spawn first and the rest of the wave becomes their hit points (before, a wave around number 60 had about a quarter of the hit points of wave 19).
